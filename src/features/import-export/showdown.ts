@@ -52,10 +52,17 @@ function parseHeader(line: string): { species: string; item?: string } {
   return { species: name, item };
 }
 
+/** Mega formes whose name spells out the base's DEFAULT forme, which the
+ *  roster lists unsuffixed ("Tatsugiri-Curly-Mega" evolves from "Tatsugiri"). */
+const DEFAULT_FORME_BASES: Record<string, string> = {
+  'Tatsugiri-Curly': 'Tatsugiri',
+  'Meowstic-M': 'Meowstic',
+};
+
 /** Mega formes come in as their own species name ("Garchomp-Mega"). */
 function splitMegaForme(species: string): { species: string; megaStone?: string } {
   const m = species.match(/^(.*)-Mega(-[XYZ])?$/);
-  return m ? { species: m[1], megaStone: species } : { species };
+  return m ? { species: DEFAULT_FORME_BASES[m[1]] ?? m[1], megaStone: species } : { species };
 }
 
 export function parsePaste(paste: string): ChampionsSet[] {

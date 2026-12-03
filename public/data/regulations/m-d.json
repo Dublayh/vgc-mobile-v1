@@ -1,0 +1,647 @@
+{
+  "id": "m-d",
+  "label": "Regulation M-D",
+  "dateRange": [
+    "2026-12-02",
+    "2027-03-03"
+  ],
+  "allowedSpecies": [
+    "Venusaur",
+    "Charizard",
+    "Blastoise",
+    "Beedrill",
+    "Pidgeot",
+    "Arbok",
+    "Pikachu",
+    "Raichu",
+    "Raichu-Alola",
+    "Clefable",
+    "Ninetales",
+    "Ninetales-Alola",
+    "Wigglytuff",
+    "Vileplume",
+    "Persian",
+    "Persian-Alola",
+    "Perrserker",
+    "Arcanine",
+    "Arcanine-Hisui",
+    "Politoed",
+    "Alakazam",
+    "Machamp",
+    "Victreebel",
+    "Slowbro",
+    "Slowbro-Galar",
+    "Slowking",
+    "Slowking-Galar",
+    "Farfetch’d",
+    "Sirfetch’d",
+    "Gengar",
+    "Steelix",
+    "Rhyperior",
+    "Kangaskhan",
+    "Starmie",
+    "Mr. Mime",
+    "Mr. Rime",
+    "Scizor",
+    "Kleavor",
+    "Pinsir",
+    "Tauros",
+    "Tauros-Paldea-Combat",
+    "Tauros-Paldea-Blaze",
+    "Tauros-Paldea-Aqua",
+    "Gyarados",
+    "Ditto",
+    "Vaporeon",
+    "Jolteon",
+    "Flareon",
+    "Espeon",
+    "Umbreon",
+    "Leafeon",
+    "Glaceon",
+    "Sylveon",
+    "Porygon-Z",
+    "Aerodactyl",
+    "Snorlax",
+    "Dragonite",
+    "Meganium",
+    "Typhlosion",
+    "Typhlosion-Hisui",
+    "Feraligatr",
+    "Ariados",
+    "Ampharos",
+    "Azumarill",
+    "Farigiraf",
+    "Forretress",
+    "Gliscor",
+    "Qwilfish",
+    "Overqwil",
+    "Heracross",
+    "Weavile",
+    "Sneasler",
+    "Mamoswine",
+    "Skarmory",
+    "Houndoom",
+    "Wyrdeer",
+    "Tyranitar",
+    "Sceptile",
+    "Blaziken",
+    "Swampert",
+    "Pelipper",
+    "Gardevoir",
+    "Gallade",
+    "Sableye",
+    "Mawile",
+    "Aggron",
+    "Medicham",
+    "Manectric",
+    "Roserade",
+    "Swalot",
+    "Sharpedo",
+    "Camerupt",
+    "Torkoal",
+    "Grumpig",
+    "Flygon",
+    "Altaria",
+    "Zangoose",
+    "Seviper",
+    "Milotic",
+    "Castform",
+    "Kecleon",
+    "Banette",
+    "Chimecho",
+    "Absol",
+    "Glalie",
+    "Froslass",
+    "Salamence",
+    "Metagross",
+    "Regirock",
+    "Regice",
+    "Registeel",
+    "Latias",
+    "Latios",
+    "Torterra",
+    "Infernape",
+    "Empoleon",
+    "Staraptor",
+    "Luxray",
+    "Rampardos",
+    "Bastiodon",
+    "Lopunny",
+    "Spiritomb",
+    "Garchomp",
+    "Lucario",
+    "Hippowdon",
+    "Toxicroak",
+    "Abomasnow",
+    "Rotom",
+    "Rotom-Heat",
+    "Rotom-Wash",
+    "Rotom-Frost",
+    "Rotom-Fan",
+    "Rotom-Mow",
+    "Heatran",
+    "Regigigas",
+    "Serperior",
+    "Emboar",
+    "Samurott",
+    "Samurott-Hisui",
+    "Watchog",
+    "Liepard",
+    "Simisage",
+    "Simisear",
+    "Simipour",
+    "Musharna",
+    "Excadrill",
+    "Audino",
+    "Conkeldurr",
+    "Scolipede",
+    "Whimsicott",
+    "Basculegion",
+    "Basculegion-F",
+    "Krookodile",
+    "Scrafty",
+    "Cofagrigus",
+    "Runerigus",
+    "Garbodor",
+    "Zoroark",
+    "Zoroark-Hisui",
+    "Reuniclus",
+    "Vanilluxe",
+    "Emolga",
+    "Eelektross",
+    "Chandelure",
+    "Beartic",
+    "Cryogonal",
+    "Stunfisk",
+    "Stunfisk-Galar",
+    "Golurk",
+    "Hydreigon",
+    "Volcarona",
+    "Cobalion",
+    "Terrakion",
+    "Virizion",
+    "Chesnaught",
+    "Delphox",
+    "Greninja",
+    "Greninja-Bond",
+    "Diggersby",
+    "Talonflame",
+    "Vivillon",
+    "Pyroar",
+    "Floette-Eternal",
+    "Florges",
+    "Gogoat",
+    "Pangoro",
+    "Furfrou",
+    "Meowstic",
+    "Meowstic-F",
+    "Aegislash",
+    "Aromatisse",
+    "Slurpuff",
+    "Malamar",
+    "Barbaracle",
+    "Dragalge",
+    "Clawitzer",
+    "Heliolisk",
+    "Tyrantrum",
+    "Aurorus",
+    "Hawlucha",
+    "Dedenne",
+    "Goodra",
+    "Goodra-Hisui",
+    "Klefki",
+    "Trevenant",
+    "Gourgeist",
+    "Gourgeist-Small",
+    "Gourgeist-Large",
+    "Gourgeist-Super",
+    "Avalugg",
+    "Avalugg-Hisui",
+    "Noivern",
+    "Decidueye",
+    "Decidueye-Hisui",
+    "Incineroar",
+    "Primarina",
+    "Toucannon",
+    "Crabominable",
+    "Lycanroc",
+    "Lycanroc-Midnight",
+    "Lycanroc-Dusk",
+    "Toxapex",
+    "Mudsdale",
+    "Araquanid",
+    "Salazzle",
+    "Tsareena",
+    "Oranguru",
+    "Passimian",
+    "Golisopod",
+    "Mimikyu",
+    "Drampa",
+    "Kommo-o",
+    "Rillaboom",
+    "Cinderace",
+    "Inteleon",
+    "Corviknight",
+    "Thievul",
+    "Flapple",
+    "Appletun",
+    "Sandaconda",
+    "Toxtricity",
+    "Toxtricity-Low-Key",
+    "Grapploct",
+    "Polteageist",
+    "Hatterene",
+    "Grimmsnarl",
+    "Alcremie",
+    "Falinks",
+    "Pincurchin",
+    "Indeedee",
+    "Indeedee-F",
+    "Morpeko",
+    "Dragapult",
+    "Regieleki",
+    "Regidrago",
+    "Meowscarada",
+    "Skeledirge",
+    "Quaquaval",
+    "Houndstone",
+    "Espathra",
+    "Dondozo",
+    "Palafin",
+    "Arboliva",
+    "Scovillain",
+    "Bellibolt",
+    "Orthworm",
+    "Maushold",
+    "Baxcalibur",
+    "Tatsugiri",
+    "Tatsugiri-Droopy",
+    "Tatsugiri-Stretchy",
+    "Pawmot",
+    "Squawkabilly",
+    "Squawkabilly-Blue",
+    "Squawkabilly-Yellow",
+    "Squawkabilly-White",
+    "Flamigo",
+    "Garganacl",
+    "Glimmora",
+    "Grafaiai",
+    "Mabosstiff",
+    "Gholdengo",
+    "Tinkaton",
+    "Armarouge",
+    "Ceruledge",
+    "Kingambit",
+    "Annihilape",
+    "Sinistcha",
+    "Archaludon",
+    "Hydrapple"
+  ],
+  "allowedMegas": [
+    "Venusaur",
+    "Charizard",
+    "Blastoise",
+    "Beedrill",
+    "Pidgeot",
+    "Raichu",
+    "Clefable",
+    "Alakazam",
+    "Victreebel",
+    "Slowbro",
+    "Gengar",
+    "Steelix",
+    "Kangaskhan",
+    "Starmie",
+    "Scizor",
+    "Pinsir",
+    "Gyarados",
+    "Aerodactyl",
+    "Dragonite",
+    "Meganium",
+    "Feraligatr",
+    "Ampharos",
+    "Heracross",
+    "Skarmory",
+    "Houndoom",
+    "Tyranitar",
+    "Sceptile",
+    "Blaziken",
+    "Swampert",
+    "Gardevoir",
+    "Gallade",
+    "Sableye",
+    "Mawile",
+    "Aggron",
+    "Medicham",
+    "Manectric",
+    "Sharpedo",
+    "Camerupt",
+    "Altaria",
+    "Banette",
+    "Chimecho",
+    "Absol",
+    "Glalie",
+    "Froslass",
+    "Salamence",
+    "Metagross",
+    "Latias",
+    "Latios",
+    "Staraptor",
+    "Lopunny",
+    "Garchomp",
+    "Lucario",
+    "Abomasnow",
+    "Heatran",
+    "Emboar",
+    "Excadrill",
+    "Audino",
+    "Scolipede",
+    "Scrafty",
+    "Eelektross",
+    "Chandelure",
+    "Golurk",
+    "Chesnaught",
+    "Delphox",
+    "Greninja",
+    "Pyroar",
+    "Floette-Eternal",
+    "Meowstic",
+    "Meowstic-F",
+    "Malamar",
+    "Barbaracle",
+    "Dragalge",
+    "Hawlucha",
+    "Crabominable",
+    "Golisopod",
+    "Drampa",
+    "Falinks",
+    "Scovillain",
+    "Baxcalibur",
+    "Tatsugiri",
+    "Tatsugiri-Droopy",
+    "Tatsugiri-Stretchy",
+    "Glimmora"
+  ],
+  "megaFormes": {
+    "Venusaur": [
+      "Venusaur-Mega"
+    ],
+    "Charizard": [
+      "Charizard-Mega-X",
+      "Charizard-Mega-Y"
+    ],
+    "Blastoise": [
+      "Blastoise-Mega"
+    ],
+    "Beedrill": [
+      "Beedrill-Mega"
+    ],
+    "Pidgeot": [
+      "Pidgeot-Mega"
+    ],
+    "Raichu": [
+      "Raichu-Mega-X",
+      "Raichu-Mega-Y"
+    ],
+    "Clefable": [
+      "Clefable-Mega"
+    ],
+    "Alakazam": [
+      "Alakazam-Mega"
+    ],
+    "Victreebel": [
+      "Victreebel-Mega"
+    ],
+    "Slowbro": [
+      "Slowbro-Mega"
+    ],
+    "Gengar": [
+      "Gengar-Mega"
+    ],
+    "Steelix": [
+      "Steelix-Mega"
+    ],
+    "Kangaskhan": [
+      "Kangaskhan-Mega"
+    ],
+    "Starmie": [
+      "Starmie-Mega"
+    ],
+    "Scizor": [
+      "Scizor-Mega"
+    ],
+    "Pinsir": [
+      "Pinsir-Mega"
+    ],
+    "Gyarados": [
+      "Gyarados-Mega"
+    ],
+    "Aerodactyl": [
+      "Aerodactyl-Mega"
+    ],
+    "Dragonite": [
+      "Dragonite-Mega"
+    ],
+    "Meganium": [
+      "Meganium-Mega"
+    ],
+    "Feraligatr": [
+      "Feraligatr-Mega"
+    ],
+    "Ampharos": [
+      "Ampharos-Mega"
+    ],
+    "Heracross": [
+      "Heracross-Mega"
+    ],
+    "Skarmory": [
+      "Skarmory-Mega"
+    ],
+    "Houndoom": [
+      "Houndoom-Mega"
+    ],
+    "Tyranitar": [
+      "Tyranitar-Mega"
+    ],
+    "Sceptile": [
+      "Sceptile-Mega"
+    ],
+    "Blaziken": [
+      "Blaziken-Mega"
+    ],
+    "Swampert": [
+      "Swampert-Mega"
+    ],
+    "Gardevoir": [
+      "Gardevoir-Mega"
+    ],
+    "Gallade": [
+      "Gallade-Mega"
+    ],
+    "Sableye": [
+      "Sableye-Mega"
+    ],
+    "Mawile": [
+      "Mawile-Mega"
+    ],
+    "Aggron": [
+      "Aggron-Mega"
+    ],
+    "Medicham": [
+      "Medicham-Mega"
+    ],
+    "Manectric": [
+      "Manectric-Mega"
+    ],
+    "Sharpedo": [
+      "Sharpedo-Mega"
+    ],
+    "Camerupt": [
+      "Camerupt-Mega"
+    ],
+    "Altaria": [
+      "Altaria-Mega"
+    ],
+    "Banette": [
+      "Banette-Mega"
+    ],
+    "Chimecho": [
+      "Chimecho-Mega"
+    ],
+    "Absol": [
+      "Absol-Mega",
+      "Absol-Mega-Z"
+    ],
+    "Glalie": [
+      "Glalie-Mega"
+    ],
+    "Froslass": [
+      "Froslass-Mega"
+    ],
+    "Salamence": [
+      "Salamence-Mega"
+    ],
+    "Metagross": [
+      "Metagross-Mega"
+    ],
+    "Latias": [
+      "Latias-Mega"
+    ],
+    "Latios": [
+      "Latios-Mega"
+    ],
+    "Staraptor": [
+      "Staraptor-Mega"
+    ],
+    "Lopunny": [
+      "Lopunny-Mega"
+    ],
+    "Garchomp": [
+      "Garchomp-Mega",
+      "Garchomp-Mega-Z"
+    ],
+    "Lucario": [
+      "Lucario-Mega",
+      "Lucario-Mega-Z"
+    ],
+    "Abomasnow": [
+      "Abomasnow-Mega"
+    ],
+    "Heatran": [
+      "Heatran-Mega"
+    ],
+    "Emboar": [
+      "Emboar-Mega"
+    ],
+    "Excadrill": [
+      "Excadrill-Mega"
+    ],
+    "Audino": [
+      "Audino-Mega"
+    ],
+    "Scolipede": [
+      "Scolipede-Mega"
+    ],
+    "Scrafty": [
+      "Scrafty-Mega"
+    ],
+    "Eelektross": [
+      "Eelektross-Mega"
+    ],
+    "Chandelure": [
+      "Chandelure-Mega"
+    ],
+    "Golurk": [
+      "Golurk-Mega"
+    ],
+    "Chesnaught": [
+      "Chesnaught-Mega"
+    ],
+    "Delphox": [
+      "Delphox-Mega"
+    ],
+    "Greninja": [
+      "Greninja-Mega"
+    ],
+    "Pyroar": [
+      "Pyroar-Mega"
+    ],
+    "Floette-Eternal": [
+      "Floette-Mega"
+    ],
+    "Meowstic": [
+      "Meowstic-M-Mega"
+    ],
+    "Meowstic-F": [
+      "Meowstic-F-Mega"
+    ],
+    "Malamar": [
+      "Malamar-Mega"
+    ],
+    "Barbaracle": [
+      "Barbaracle-Mega"
+    ],
+    "Dragalge": [
+      "Dragalge-Mega"
+    ],
+    "Hawlucha": [
+      "Hawlucha-Mega"
+    ],
+    "Crabominable": [
+      "Crabominable-Mega"
+    ],
+    "Golisopod": [
+      "Golisopod-Mega"
+    ],
+    "Drampa": [
+      "Drampa-Mega"
+    ],
+    "Falinks": [
+      "Falinks-Mega"
+    ],
+    "Scovillain": [
+      "Scovillain-Mega"
+    ],
+    "Baxcalibur": [
+      "Baxcalibur-Mega"
+    ],
+    "Tatsugiri": [
+      "Tatsugiri-Curly-Mega"
+    ],
+    "Tatsugiri-Droopy": [
+      "Tatsugiri-Droopy-Mega"
+    ],
+    "Tatsugiri-Stretchy": [
+      "Tatsugiri-Stretchy-Mega"
+    ],
+    "Glimmora": [
+      "Glimmora-Mega"
+    ]
+  },
+  "bannedItems": [],
+  "clauses": [
+    "species",
+    "item"
+  ],
+  "generatedAt": "2026-12-02T23:42:55.108Z"
+}

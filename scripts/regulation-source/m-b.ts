@@ -25,7 +25,12 @@ export const REGULATION_M_B = {
   label: 'Regulation M-B',
   dateRange: ['2026-06-17', '2026-09-02'] as [string, string],
   clauses: ['species', 'item'],
-  bannedItems: [] as string[],
+  // The Champions item pool is global (vendor/champions-items.ts) and Reg M-D
+  // unlocked these — Showdown's M-C banlist; M-B never had them either.
+  bannedItems: [
+    'Adrenaline Orb', 'Assault Vest', 'Choice Band', 'Choice Specs', 'Flame Orb', 'Mirror Herb',
+    'Toxic Orb', 'Weakness Policy', 'Heatranite', 'Latiasite', 'Latiosite', 'Tatsugirinite',
+  ] as string[],
 
   // Species names as Showdown recognizes them (235 species).
   allowedSpecies: [

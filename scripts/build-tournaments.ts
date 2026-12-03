@@ -39,10 +39,19 @@ const FETCH_DELAY_MS = 300;
 // Limitless spellings → @pkmn/dex names (keyed by toID of the source name).
 const ITEM_ALIASES: Record<string, string> = {
   staraptorite: 'Staraptite',
+  king: "King's Rock", // Limitless truncates at the apostrophe
 };
 const SPECIES_ALIASES: Record<string, string> = {
   eternalflowerfloette: 'Floette-Eternal',
+  // Limitless sometimes spells appliance Rotoms game-style ("Wash Rotom").
+  heatrotom: 'Rotom-Heat',
+  washrotom: 'Rotom-Wash',
+  frostrotom: 'Rotom-Frost',
+  fanrotom: 'Rotom-Fan',
+  mowrotom: 'Rotom-Mow',
 };
+// Placeholder strings organizers type into the item field for "nothing held".
+const NO_ITEM = new Set(['noitem', 'none', 'nothing']);
 // Decklists are sometimes hand-entered by organizers — catch common typos.
 const MOVE_ALIASES: Record<string, string> = {
   mysticfire: 'Mystical Fire',
@@ -160,7 +169,7 @@ function toTeam(row: ApiStanding, eventName: string): TournamentTeam | null {
       return null;
     }
     const mon: TournamentTeam['mons'][number] = { species: species.name };
-    if (raw.item) mon.item = normItem(raw.item);
+    if (raw.item && !NO_ITEM.has(toID(raw.item))) mon.item = normItem(raw.item);
     if (raw.ability) mon.ability = normAbility(raw.ability);
     if (raw.nature) {
       const nature = Dex.natures.get(raw.nature);
@@ -178,12 +187,32 @@ function toTeam(row: ApiStanding, eventName: string): TournamentTeam | null {
 
 async function main(): Promise<void> {
   const meta = JSON.parse(readFileSync(join(DATA_DIR, 'meta.json'), 'utf8'));
-  const regulation: string = meta.currentRegulation; // e.g. "m-b"
+  // REG overrides the target — e.g. REG=m-c refreshes the previous reg's
+  // bundle, which the app serves until the new reg has its own data.
+  const regulation: string = process.env.REG ?? meta.currentRegulation; // e.g. "m-b"
   const formatId = regulation.toUpperCase(); // Limitless format id, e.g. "M-B"
   // Regulation start date gates the name-matched rollover fallback below.
-  const regStart: string = JSON.parse(
+  const [regStart, regEnd]: [string, string] = JSON.parse(
     readFileSync(join(DATA_DIR, 'regulations', `${regulation}.json`), 'utf8'),
-  ).dateRange[0];
+  ).dateRange;
+  const regLetter = regulation.split('-')[1].toLowerCase();
+
+  // Organizers keep the old format tag for a while after a rollover (the
+  // first M-D events were tagged M-C), so the tag alone can't be trusted:
+  // drop events whose name names a DIFFERENT regulation ("(Reg M-D)",
+  // "REG MD", "- M-D") or that start after this regulation ended.
+  const namedRegs = (name: string): string[] =>
+    [...name.matchAll(/(?:\breg\.?\s*m[\s.-]?|(?:^|[^a-z0-9])m-)([a-z])(?![a-z0-9])/gi)].map(
+      (m) => m[1].toLowerCase(),
+    );
+  const belongsElsewhere = (t: ApiTournament): string | null => {
+    if (t.date.slice(0, 10) > regEnd) return `dated after ${formatId} ended (${regEnd})`;
+    const regs = namedRegs(t.name);
+    if (regs.length > 0 && !regs.includes(regLetter)) {
+      return `name says Reg M-${regs[0].toUpperCase()}`;
+    }
+    return null;
+  };
 
   const events: TournamentEvent[] = [];
   let teamsDropped = 0;
@@ -192,6 +221,11 @@ async function main(): Promise<void> {
   // teamlists. formatLabel overrides the API's format tag for name-matched
   // fallback events (tagged with the OLD reg id or CUSTOM on Limitless).
   const processEvent = async (t: ApiTournament, formatLabel?: string): Promise<void> => {
+    const elsewhere = belongsElsewhere(t);
+    if (elsewhere) {
+      console.log(`  Skipping "${t.name}" (${t.date.slice(0, 10)}): ${elsewhere}`);
+      return;
+    }
     await sleep(FETCH_DELAY_MS);
 
     let standings: ApiStanding[];

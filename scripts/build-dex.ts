@@ -105,6 +105,8 @@ const PS_ABILITIES_URL =
  */
 const NEW_ABILITY_DESCS: Record<string, string> = {
   auraguard: 'This Pokemon takes half damage from contact moves.',
+  // Mega Tatsugiri (Reg M-D) — Showdown data/text/abilities.ts.
+  specialorder: "On switch-in, this Pokemon's Sp. Atk is raised by 1 stage.",
 };
 
 interface SpeciesOverride {
@@ -319,15 +321,18 @@ const items = Dex.items
     return !i.isNonstandard;
   })
   .map((i) => {
-    // @pkmn/dex models mega stones as { [baseSpecies]: megaForme }.
-    const megaEvolves = i.megaStone ? Object.keys(i.megaStone)[0] : undefined;
+    // @pkmn/dex models mega stones as { [baseSpecies]: megaForme }. Almost
+    // every stone has one entry; Tatsugirinite (Reg M-D) has one per forme
+    // (Tatsugiri → -Curly-Mega, Tatsugiri-Droopy → -Droopy-Mega, ...), so the
+    // full map ships too whenever there's more than one.
+    const stoneMap = i.megaStone as Record<string, string> | undefined;
+    const megaEvolves = stoneMap ? Object.keys(stoneMap)[0] : undefined;
     return {
       id: i.id,
       name: i.name,
       shortDesc: i.shortDesc || i.desc,
-      ...(megaEvolves
-        ? { megaEvolves, megaForme: (i.megaStone as Record<string, string>)[megaEvolves] }
-        : {}),
+      ...(megaEvolves ? { megaEvolves, megaForme: stoneMap![megaEvolves] } : {}),
+      ...(stoneMap && Object.keys(stoneMap).length > 1 ? { megaFormesByBase: stoneMap } : {}),
     };
   })
   .sort((a, b) => a.name.localeCompare(b.name));

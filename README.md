@@ -1,7 +1,7 @@
 # Champions Team Builder
 
 A free, installable PWA for building and analyzing teams for Pokémon Champions ranked
-(currently Reg M-C), with accurate damage calcs using the Champions Stat Point (SP) system.
+(currently Reg M-D), with accurate damage calcs using the Champions Stat Point (SP) system.
 No backend, no runtime AI — everything runs client-side against static data bundles.
 
 Full project plan: `champions-teambuilder-plan.md` (domain model, data pipeline, milestones).
@@ -90,16 +90,23 @@ Full project plan: `champions-teambuilder-plan.md` (domain model, data pipeline,
   this repo to GitHub and enabling Pages).
 - ✅ **M6 — Regulation swap proven, then done for real**: multi-regulation
   pipeline swaps the whole app (header, dex roster, legality, meta) with zero
-  code changes. **Reg M-C is live and current** (2026-09-09 →, Season M-6):
-  real roster in `scripts/regulation-source/m-c.ts` extracted from Showdown's
-  champions mod + cross-checked on Serebii — a strict superset of M-B: +25
-  species (Salamence, Rillaboom, Cinderace, Inteleon, Baxcalibur, Golisopod,
-  Toxtricity, ...), +3 mega lines (Salamence/Golisopod/Baxcalibur), and the new
-  **Mega-Z formes** (Absol-/Garchomp-/Lucario-Mega-Z with their own Z stones).
-  Until Smogon publishes M-C's first ladder month (~Oct 5), `useUsage()` serves
-  the final M-B month (2026-08, doubles + singles) flagged via
-  `staleRegulation` and bannered in the Meta tab; the monthly data cron picks
-  up real M-C stats automatically once they exist.
+  code changes. **Reg M-D is live and current** (2026-12-02 → 2027-03-03,
+  Season M-9 onward): real roster in `scripts/regulation-source/m-d.ts` from
+  Showdown's champions mod (M-C is now that mod + a banlist, which IS the diff)
+  cross-checked on Serebii — a strict superset of M-C: +24 species, the first
+  sub-legendaries (Latias, Latios, Heatran, all six Regis, Cobalion/Terrakion/
+  Virizion) plus Porygon-Z, Flygon, Dondozo, Tatsugiri ×3 formes, Greninja-Bond,
+  ...; +4 mega lines (Latias, Latios, Heatran → Water Compaction, Tatsugiri →
+  new ability **Special Order**, one Tatsugirinite for all three formes); +8
+  items (Choice Band/Specs, Assault Vest, Weakness Policy, Flame/Toxic Orb,
+  Mirror Herb, Adrenaline Orb), banned retroactively in M-B/M-C.
+  Until Smogon publishes M-D's first ladder month (2026-12 stats, ~Jan 3),
+  `useUsage()` serves the final M-C month (2026-11, doubles + singles) flagged
+  via `staleRegulation` and bannered in the Meta tab; the monthly data cron
+  picks up real M-D stats automatically once they exist. Tournament teams are
+  already M-D (opening-day events, matched by name until Limitless tags them).
+  Previous: Reg M-C (2026-09-09 → 12-02) added 25 species, Salamence/Golisopod/
+  Baxcalibur megas and the **Mega-Z formes** (Absol-/Garchomp-/Lucario-Mega-Z).
 
 - ✅ **Tournament teams (ProvenTeams)**: Meta → Tourney lists recent high-placing
   Champions tournament teams from the Limitless public API (documented, keyless —
@@ -158,8 +165,8 @@ npm run data:all     # regenerate public/data/*.json from scripts/regulation-sou
 
 ```
 scripts/
-  regulation-source/m-b.ts   real Reg M-B roster (frozen); m-c.ts is current
-  build-regulation.ts        → public/data/regulations/m-b.json + meta.json
+  regulation-source/m-*.ts   real Reg M-B/M-C rosters (frozen); m-d.ts is current
+  build-regulation.ts        → public/data/regulations/m-*.json + meta.json
   build-dex.ts               → public/data/dex.json (trimmed to reg roster)
 src/engine/
   types.ts      ChampionsSet / SPSpread / Alignments (natures) / Regulation
@@ -187,7 +194,7 @@ src/storage/    Dexie (IndexedDB) schema for saved teams
 
 ## Open TODOs before M1 sign-off
 
-1. ~~Replace the starter roster~~ — RESOLVED: real rosters for M-B and M-C are in
+1. ~~Replace the starter roster~~ — RESOLVED: real rosters for M-B, M-C and M-D are in
    `scripts/regulation-source/`, extracted from Showdown's champions mod.
 2. ~~Verify the SP rounding mode~~ — RESOLVED: engine matches Showdown's champions
    mod formula exactly (SP added before the alignment multiplier; differential

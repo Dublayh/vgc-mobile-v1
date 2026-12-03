@@ -29,17 +29,22 @@
  *   mod) — it is listed explicitly here, with its own mega, as in M-B.
  * - Toxtricity-Low-Key and the Squawkabilly plumages are explicitly Illegal in
  *   the mod; only the base formes are listed.
- * - dateRange start is Season M-6's opening day per Serebii (2026-09-09); the
- *   end date extends as later seasons keep the regulation.
+ * - dateRange per Serebii: Seasons M-6..M-8, 2026-09-09 → 2026-12-02 (the
+ *   day Reg M-D took over).
  * - Regenerate downstream JSON with `npm run data:all`.
  */
 
 export const REGULATION_M_C = {
   id: 'm-c',
   label: 'Regulation M-C',
-  dateRange: ['2026-09-09', '2026-10-07'] as [string, string],
+  dateRange: ['2026-09-09', '2026-12-02'] as [string, string],
   clauses: ['species', 'item'],
-  bannedItems: [] as string[],
+  // The Champions item pool is global (vendor/champions-items.ts) and Reg M-D
+  // unlocked these — Showdown's M-C banlist; M-B never had them either.
+  bannedItems: [
+    'Adrenaline Orb', 'Assault Vest', 'Choice Band', 'Choice Specs', 'Flame Orb', 'Mirror Herb',
+    'Toxic Orb', 'Weakness Policy', 'Heatranite', 'Latiasite', 'Latiosite', 'Tatsugirinite',
+  ] as string[],
 
   // Species names as Showdown recognizes them (260 species).
   allowedSpecies: [

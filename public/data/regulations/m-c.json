@@ -3,7 +3,7 @@
   "label": "Regulation M-C",
   "dateRange": [
     "2026-09-09",
-    "2026-10-07"
+    "2026-12-02"
   ],
   "allowedSpecies": [
     "Venusaur",
@@ -584,10 +584,23 @@
       "Glimmora-Mega"
     ]
   },
-  "bannedItems": [],
+  "bannedItems": [
+    "Adrenaline Orb",
+    "Assault Vest",
+    "Choice Band",
+    "Choice Specs",
+    "Flame Orb",
+    "Mirror Herb",
+    "Toxic Orb",
+    "Weakness Policy",
+    "Heatranite",
+    "Latiasite",
+    "Latiosite",
+    "Tatsugirinite"
+  ],
   "clauses": [
     "species",
     "item"
   ],
-  "generatedAt": "2026-09-11T20:37:50.525Z"
+  "generatedAt": "2026-12-02T23:42:55.105Z"
 }

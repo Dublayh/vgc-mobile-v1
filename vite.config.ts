@@ -18,7 +18,7 @@ export default defineConfig({
         name: 'Champions Team Builder',
         short_name: 'Champions TB',
         description:
-          'Team builder, damage calculator and meta browser for Pokémon Champions ranked (Reg M-B)',
+          'Team builder, damage calculator and meta browser for Pokémon Champions ranked (Reg M-D)',
         display: 'standalone',
         orientation: 'portrait',
         theme_color: '#0f172a',

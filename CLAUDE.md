@@ -18,7 +18,11 @@ and milestones. `README.md` tracks current status and open TODOs.
   (Staraptor-Mega, Raichu-Mega-X/Y, Sceptile-Mega, ...) — verified, no override layer needed.
   Reg M-C added **-Mega-Z formes** (Absol/Garchomp/Lucario-Mega-Z, own stones like
   "Garchompite Z"): any mega-forme regex must accept `(-[XYZ])?`, and
-  build-regulation resolves the `-Mega-Z` suffix.
+  build-regulation resolves the `-Mega-Z` suffix. Reg M-D added the first
+  ONE-STONE-MANY-FORMES mega: Tatsugirinite → Tatsugiri-Curly/-Droopy/-Stretchy-Mega
+  (Meowsticite was already M/F). dex.json items carry `megaFormesByBase` for
+  those; always go through `lookup.stoneFormes(item)` / `stoneFor(forme)`,
+  never `item.megaForme` alone (it's only the first entry).
 - $0 runtime: static hosting only, no backend, no runtime AI/API calls ever.
 
 ## Design system — read `docs/design-system.md` before writing any UI
@@ -60,20 +64,30 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
 - Learnsets = mainline gen-9 learnsets ∪ Champions-specific TM/tutor additions
   from Showdown's champions mod, vendored at `scripts/vendor/champions-learnsets.ts`
   (refresh: `REFRESH_MODS=1 npm run data:dex`). Items likewise: the Champions
-  pool is `champions-items.ts` verdicts over gen-9 ("Past" = not in game — most
-  mainline staples like Choice Specs/Band, Assault Vest, Covert Cloak, Clear
-  Amulet, Safety Goggles, Eviolite are NOT in Champions; Scarf/Life Orb are).
-  Never assume a mainline item exists here. Megas MUST hold their stone
+  pool is `champions-items.ts` verdicts over gen-9 ("Past" = not in game — many
+  mainline staples like Covert Cloak, Clear Amulet, Safety Goggles, Eviolite are
+  NOT in Champions; Scarf/Life Orb are). The pool is GLOBAL (latest reg): items
+  a newer reg unlocked go in older regs' `bannedItems` (Choice Band/Specs,
+  Assault Vest, Weakness Policy, Flame/Toxic Orb, Mirror Herb, Adrenaline Orb
+  arrived in M-D and are banned in m-b/m-c; the item picker hides banned
+  items). Never assume a mainline item exists here. Megas MUST hold their stone
   (ladder-verified: mega formes show 100% stone usage) — the builder locks the
   item slot for mega sets and legality enforces it (`mega-item`). build-dex cross-checks every
   ladder-observed usage move against the learnsets and fails if any is missing —
   that failure means the vendored file is stale or a forme's learnset source is
   wrong (megas resolve to base species; Floette-Mega → Floette-Eternal).
-- Rosters in `scripts/regulation-source/` are REAL (m-b and m-c both extracted from
+- Rosters in `scripts/regulation-source/` are REAL (m-b, m-c, m-d all extracted from
   Showdown's champions mod formats-data and cross-checked against Serebii; the
-  `champions` mod always IS the current regulation — old regs get frozen into
-  suffixed mods like `championsregmb`). Current reg = m-c
-  (`DEFAULT_REGULATION` in regulation-source/index.ts). A brand-new regulation
+  `champions` mod always IS the current regulation. Old regs are frozen EITHER
+  into suffixed mods like `championsregmb`, OR — as M-C was at the M-D rollover —
+  kept on the `champions` mod with a `banlist` in config/formats.ts, in which
+  case that banlist is exactly the old→new diff). Drop battle-only formes
+  (Castform-Sunny, Aegislash-Blade) the mod lists. Current reg = m-d
+  (`DEFAULT_REGULATION` in regulation-source/index.ts). `REG=m-c npm run
+  data:usage` / `data:tournaments` refresh a non-current reg's bundle (e.g. the
+  fallback). Tournament import skips events whose NAME names a different reg
+  or that start after the reg ended — organizers keep the old Limitless tag
+  for days after a rollover. A brand-new regulation
   has no ladder stats until Smogon publishes its first month: meta.json carries
   `previousRegulation`, `useUsage()` falls back to that reg's bundle and sets
   `lookup.staleRegulation` (the Meta tab banners it), and build-dex cross-checks

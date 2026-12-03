@@ -14,10 +14,13 @@ export function tournamentMonToSet(m: TournamentMon, lookup: DexLookup): Champio
   // the stone pins the exact forme, so mark the set as that mega.
   let megaForme = sp.baseSpecies ? sp.name : undefined;
   if (!megaForme && m.item) {
+    // A stone can cover several formes (Tatsugirinite) — pick the one whose
+    // roster-legal base is this mon.
     const stone = lookup.getItem(m.item);
-    if (stone?.megaForme && (lookup.megaBaseOf(stone.megaForme) ?? stone.megaEvolves) === base) {
-      megaForme = lookup.getSpecies(stone.megaForme)?.name;
-    }
+    const hit = stone
+      ? lookup.stoneFormes(stone).find(([evolver, f]) => (lookup.megaBaseOf(f) ?? evolver) === base)
+      : undefined;
+    if (hit) megaForme = lookup.getSpecies(hit[1])?.name;
   }
 
   return formeSet(sp, lookup, {

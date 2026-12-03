@@ -1,6 +1,6 @@
 {
   "source": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/pokedex.ts",
-  "generatedAt": "2026-10-02T08:45:34.019Z",
+  "generatedAt": "2026-12-02T23:40:19.480Z",
   "species": {
     "absolmegaz": {
       "abilities": [
@@ -17,6 +17,11 @@
         "Aura Guard"
       ]
     },
+    "heatranmega": {
+      "abilities": [
+        "Water Compaction"
+      ]
+    },
     "golisopodmega": {
       "abilities": [
         "Tough Claws"
@@ -26,12 +31,31 @@
       "abilities": [
         "Thermal Exchange"
       ]
+    },
+    "tatsugiricurlymega": {
+      "abilities": [
+        "Special Order"
+      ]
+    },
+    "tatsugiridroopymega": {
+      "abilities": [
+        "Special Order"
+      ]
+    },
+    "tatsugiristretchymega": {
+      "abilities": [
+        "Special Order"
+      ]
     }
   },
   "abilities": {
     "auraguard": {
       "name": "Aura Guard",
       "shortDesc": "This Pokemon takes half damage from contact moves."
+    },
+    "specialorder": {
+      "name": "Special Order",
+      "shortDesc": "On switch-in, this Pokemon's Sp. Atk is raised by 1 stage."
     }
   }
 }

@@ -45,7 +45,9 @@ export function useSetUsage(set: ChampionsSet | undefined, lookup: DexLookup) {
   }, [mon, lookup]);
   const itemOptions = useMemo(
     () =>
-      [...lookup.items].sort(
+      // The item pool is global; a regulation's bans (e.g. Choice Band
+      // before M-D) stay out of the picker, legality still flags imports.
+      lookup.items.filter((i) => !lookup.regulation.bannedItems.includes(i.name)).sort(
         (a, b) =>
           (itemUsage.get(b.id) ?? -1) - (itemUsage.get(a.id) ?? -1) || a.name.localeCompare(b.name),
       ),

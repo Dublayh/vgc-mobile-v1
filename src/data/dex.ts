@@ -36,6 +36,9 @@ export interface DexItem {
   shortDesc: string;
   megaEvolves?: string;
   megaForme?: string;
+  /** stones shared by several formes (Tatsugirinite): base forme → mega forme.
+   *  megaEvolves/megaForme hold the first entry. Read via DexLookup.stoneFormes. */
+  megaFormesByBase?: Record<string, string>;
 }
 
 export interface DexAbility {
@@ -100,7 +103,13 @@ export class DexLookup {
   /** The stone a mega forme must hold (ladder-verified: megas hold their stone). */
   stoneFor(formeNameOrId: string): DexItem | undefined {
     const id = toId(formeNameOrId);
-    return this.items.find((i) => i.megaForme && toId(i.megaForme) === id);
+    return this.items.find((i) => this.stoneFormes(i).some(([, f]) => toId(f) === id));
+  }
+
+  /** Every [evolving species, mega forme] pair a stone covers (usually one). */
+  stoneFormes(item: DexItem): [string, string][] {
+    if (item.megaFormesByBase) return Object.entries(item.megaFormesByBase);
+    return item.megaEvolves && item.megaForme ? [[item.megaEvolves, item.megaForme]] : [];
   }
 
   getSpecies(nameOrId: string): DexSpecies | undefined {
@@ -131,9 +140,7 @@ export class DexLookup {
       bannedItems: new Set(this.regulation.bannedItems),
       legalItems: new Set(this.items.map((i) => i.name)),
       stoneOf: new Map(
-        this.items
-          .filter((i): i is DexItem & { megaForme: string } => !!i.megaForme)
-          .map((i) => [i.megaForme, i.name]),
+        this.items.flatMap((i) => this.stoneFormes(i).map(([, forme]) => [forme, i.name] as const)),
       ),
       clauses: this.regulation.clauses,
       learnsets: new Map(this.species.map((s) => [s.name, new Set(s.learnset)])),

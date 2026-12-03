@@ -309,7 +309,9 @@ async function buildTarget(formatBase: string, outFile: string): Promise<void> {
 
 async function main(): Promise<void> {
   const meta = JSON.parse(readFileSync(join(DATA_DIR, 'meta.json'), 'utf8'));
-  const regulation: string = meta.currentRegulation; // e.g. "m-b"
+  // REG overrides the target — e.g. REG=m-c refreshes the previous reg's
+  // bundle, which the app serves until the new reg has its own data.
+  const regulation: string = process.env.REG ?? meta.currentRegulation; // e.g. "m-b"
   const regId = regulation.replace(/-/g, '');
 
   // Doubles (the primary VGC ladder) — REQUIRED, failure kills the run.
