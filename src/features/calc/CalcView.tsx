@@ -39,6 +39,15 @@ interface SlotOption {
   set: ChampionsSet;
 }
 
+/** "Flame Orb active" chip for an orb holder — on = statused (end of turn 1 on),
+ *  off = turn 1, before the orb fires. Immunity is handled by the engine. */
+function orbToggle(sel: CalcSelection | null, value: boolean, onChange: (v: boolean) => void) {
+  const item = sel?.set.item;
+  return item === 'Flame Orb' || item === 'Toxic Orb'
+    ? [{ label: `${item} active`, value, onChange }]
+    : [];
+}
+
 export function CalcView({ lookup }: { lookup: DexLookup }) {
   const teams = useLiveQuery(() => db.teams.toArray(), []);
   const calc = useCalc();
@@ -101,11 +110,16 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
             boosts={calc.attackerBoosts}
             onBoosts={(attackerBoosts) => calc.patch({ attackerBoosts })}
             boostStats={['atk', 'spa']}
-            extraToggle={{
-              label: 'Burned',
-              value: calc.attackerBurned,
-              onChange: (attackerBurned) => calc.patch({ attackerBurned }),
-            }}
+            extraToggles={[
+              {
+                label: 'Burned',
+                value: calc.attackerBurned,
+                onChange: (attackerBurned) => calc.patch({ attackerBurned }),
+              },
+              ...orbToggle(calc.attacker, calc.attackerOrbActive, (attackerOrbActive) =>
+                calc.patch({ attackerOrbActive }),
+              ),
+            ]}
           />
 
           {/* Partner/combined damage is a doubles concept. */}
@@ -161,6 +175,9 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
             boosts={calc.defenderBoosts}
             onBoosts={(defenderBoosts) => calc.patch({ defenderBoosts })}
             boostStats={['def', 'spd']}
+            extraToggles={orbToggle(calc.defender, calc.defenderOrbActive, (defenderOrbActive) =>
+              calc.patch({ defenderOrbActive }),
+            )}
           />
 
           <FieldControls />
@@ -205,7 +222,7 @@ function PokemonPanel({
   boosts,
   onBoosts,
   boostStats,
-  extraToggle,
+  extraToggles,
 }: {
   role: string;
   selected: CalcSelection | null;
@@ -218,7 +235,7 @@ function PokemonPanel({
   boosts: BoostState;
   onBoosts: (b: BoostState) => void;
   boostStats: (keyof BoostState)[];
-  extraToggle?: { label: string; value: boolean; onChange: (v: boolean) => void };
+  extraToggles?: { label: string; value: boolean; onChange: (v: boolean) => void }[];
 }) {
   const usage = useUsage();
   const [picking, setPicking] = useState(false);
@@ -301,7 +318,7 @@ function PokemonPanel({
           boosts={boosts}
           onBoosts={onBoosts}
           boostStats={boostStats}
-          extraToggle={extraToggle}
+          extraToggles={extraToggles}
         />
       )}
     </Panel>
@@ -315,7 +332,7 @@ function SelectedSummary({
   boosts,
   onBoosts,
   boostStats,
-  extraToggle,
+  extraToggles,
 }: {
   selected: CalcSelection;
   lookup: DexLookup;
@@ -323,7 +340,7 @@ function SelectedSummary({
   boosts: BoostState;
   onBoosts: (b: BoostState) => void;
   boostStats: (keyof BoostState)[];
-  extraToggle?: { label: string; value: boolean; onChange: (v: boolean) => void };
+  extraToggles?: { label: string; value: boolean; onChange: (v: boolean) => void }[];
 }) {
   const { set } = selected;
   const [editing, setEditing] = useState(false);
@@ -430,11 +447,11 @@ function SelectedSummary({
             </button>
           </div>
         ))}
-        {extraToggle && (
-          <Chip active={extraToggle.value} onClick={() => extraToggle.onChange(!extraToggle.value)}>
-            {extraToggle.label}
+        {extraToggles?.map((t) => (
+          <Chip key={t.label} active={t.value} onClick={() => t.onChange(!t.value)}>
+            {t.label}
           </Chip>
-        )}
+        ))}
       </div>
     </div>
   );

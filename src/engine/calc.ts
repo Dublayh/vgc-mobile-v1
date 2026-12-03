@@ -47,9 +47,33 @@ export interface CalcPokemonOptions {
   /** Use the mega forme (Omni Ring). Caller passes the resolved forme name. */
   formeName?: string;
   boosts?: Partial<StatsTable>;
-  status?: 'slp' | 'psn' | 'brn' | 'frz' | 'par' | 'tox' | '';
+  /** Explicit status. When omitted, a held Flame/Toxic Orb applies its status
+   *  (see orbStatus); pass '' to force a healthy mon. */
+  status?: CalcStatus;
+  /** false = the orb hasn't activated yet (turn 1). Default true. */
+  orbActive?: boolean;
   curHPPercent?: number; // 0–100
   spMode?: SPRoundingMode;
+}
+
+export type CalcStatus = 'slp' | 'psn' | 'brn' | 'frz' | 'par' | 'tox' | '';
+
+const ORB_STATUS: Record<string, 'brn' | 'tox'> = { 'Flame Orb': 'brn', 'Toxic Orb': 'tox' };
+const STATUS_PROOF = new Set(['Comatose', 'Purifying Salt']);
+const BURN_PROOF = new Set(['Water Veil', 'Water Bubble', 'Thermal Exchange']);
+const POISON_PROOF = new Set(['Immunity', 'Pastel Veil']);
+
+/**
+ * The status a held Flame/Toxic Orb leaves its holder in from the end of
+ * turn 1 on — the state Guts, Toxic Boost, Flare Boost, Marvel Scale, Quick
+ * Feet and Facade sets are built around. '' when there's no orb or the holder
+ * is immune (Fire types vs. burn, Poison/Steel vs. poison, blocking abilities).
+ */
+export function orbStatus(item: string | undefined, types: readonly string[], ability: string): 'brn' | 'tox' | '' {
+  const status = item ? ORB_STATUS[item] : undefined;
+  if (!status || STATUS_PROOF.has(ability)) return '';
+  if (status === 'brn') return types.includes('Fire') || BURN_PROOF.has(ability) ? '' : 'brn';
+  return types.includes('Poison') || types.includes('Steel') || POISON_PROOF.has(ability) ? '' : 'tox';
 }
 
 /**
@@ -103,7 +127,11 @@ export function toCalcPokemon(set: ChampionsSet, opts: CalcPokemonOptions = {}):
     nature: 'Serious' as NatureName, // alignment already applied in computeStats
     overrides: { baseStats: invertedBase },
     boosts: opts.boosts,
-    status: opts.status || '',
+    status:
+      opts.status ??
+      (opts.orbActive === false
+        ? ''
+        : orbStatus(set.item, probe.species.types as string[], ability)),
     moves: set.moves.filter((m): m is string => !!m) as MoveName[],
     curHP:
       opts.curHPPercent !== undefined

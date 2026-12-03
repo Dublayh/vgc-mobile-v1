@@ -1,7 +1,7 @@
 import { Pokemon } from '@smogon/calc';
 import { describe, expect, test } from 'vitest';
 import { registerSpeciesAbilities } from './abilityRegistry';
-import { buildField, calcSets, GEN, runCalc, toCalcPokemon } from './calc';
+import { buildField, calcSets, GEN, orbStatus, runCalc, toCalcPokemon } from './calc';
 import { computeStats } from './stats';
 import { EMPTY_SP, type ChampionsSet } from './types';
 
@@ -178,5 +178,56 @@ describe('golden damage calcs', () => {
       { formeName: 'Staraptor-Mega' },
     );
     expect(p.species.baseStats).toMatchObject({ atk: 140, spe: 110 });
+  });
+});
+
+describe('Flame/Toxic Orb status (Guts, Toxic Boost, Facade, Marvel Scale)', () => {
+  const max = (atk: ChampionsSet, def: ChampionsSet, move: string, opts = {}) =>
+    runCalc(toCalcPokemon(atk, opts), toCalcPokemon(def), move, buildField()).maxPercent;
+  const CONK = set({
+    species: 'Conkeldurr',
+    ability: 'Guts',
+    item: 'Flame Orb',
+    alignment: 'Adamant',
+    sp: { hp: 32, atk: 32, def: 0, spa: 0, spd: 0, spe: 2 },
+    moves: ['Drain Punch', 'Facade'],
+  });
+
+  test('a held orb statuses its holder by default; immunities respected', () => {
+    expect(toCalcPokemon(CONK).status).toBe('brn');
+    expect(toCalcPokemon(CONK, { orbActive: false }).status).toBe('');
+    expect(toCalcPokemon(CONK, { status: '' }).status).toBe('');
+    expect(toCalcPokemon({ ...CONK, item: 'Toxic Orb' }).status).toBe('tox');
+    expect(orbStatus('Flame Orb', ['Fire'], 'Guts')).toBe('');
+    expect(orbStatus('Toxic Orb', ['Steel'], 'Guts')).toBe('');
+    expect(orbStatus('Toxic Orb', ['Ground', 'Flying'], 'Poison Heal')).toBe('tox');
+    expect(orbStatus('Flame Orb', ['Water'], 'Water Veil')).toBe('');
+    expect(orbStatus('Leftovers', ['Normal'], 'Guts')).toBe('');
+  });
+
+  test('Guts: the orb burn is a 1.5× boost, not a halving', () => {
+    const active = max(CONK, DONDOZO, 'Drain Punch');
+    const turn1 = max(CONK, DONDOZO, 'Drain Punch', { orbActive: false });
+    expect(active / turn1).toBeCloseTo(1.5, 1);
+  });
+
+  test('Facade doubles under orb status; a non-Guts burn still halves other moves', () => {
+    const noGuts = { ...CONK, ability: 'Iron Fist' };
+    expect(max(noGuts, DONDOZO, 'Facade') / max(noGuts, DONDOZO, 'Facade', { orbActive: false })).toBeCloseTo(2, 1);
+    expect(max(noGuts, DONDOZO, 'Drain Punch') / max(noGuts, DONDOZO, 'Drain Punch', { orbActive: false })).toBeLessThan(0.6);
+  });
+
+  test('Toxic Boost powers up physical moves under Toxic Orb', () => {
+    const zangoose = set({ species: 'Zangoose', ability: 'Toxic Boost', item: 'Toxic Orb', moves: ['Close Combat'] });
+    const ratio = max(zangoose, DONDOZO, 'Close Combat') / max(zangoose, DONDOZO, 'Close Combat', { orbActive: false });
+    expect(ratio).toBeCloseTo(1.5, 1);
+  });
+
+  test('Marvel Scale: an orb-statused defender takes less physical damage', () => {
+    const milotic = set({ species: 'Milotic', ability: 'Marvel Scale', item: 'Flame Orb' });
+    const atk = toCalcPokemon(GARCHOMP);
+    const statused = runCalc(atk, toCalcPokemon(milotic), 'Earthquake', buildField()).maxPercent;
+    const healthy = runCalc(atk, toCalcPokemon(milotic, { orbActive: false }), 'Earthquake', buildField()).maxPercent;
+    expect(statused).toBeLessThan(healthy * 0.75);
   });
 });

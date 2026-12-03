@@ -25,14 +25,19 @@ export const attackerPokemon = (s: CalcState, sel: CalcSelection) =>
   toCalcPokemon(sel.set, {
     formeName: sel.set.megaStone,
     boosts: s.attackerBoosts,
-    status: s.attackerBurned ? 'brn' : '',
+    status: s.attackerBurned ? 'brn' : undefined,
+    orbActive: s.attackerOrbActive,
   });
 
 export const partnerPokemon = (s: CalcState, sel: CalcSelection) =>
   toCalcPokemon(sel.set, { formeName: sel.set.megaStone, boosts: s.attacker2Boosts });
 
 export const defenderPokemon = (s: CalcState, sel: CalcSelection) =>
-  toCalcPokemon(sel.set, { formeName: sel.set.megaStone, boosts: s.defenderBoosts });
+  toCalcPokemon(sel.set, {
+    formeName: sel.set.megaStone,
+    boosts: s.defenderBoosts,
+    orbActive: s.defenderOrbActive,
+  });
 
 export function combatantsFromState(s: CalcState, attacker: CalcSelection, defender: CalcSelection) {
   return { field: fieldFromState(s), atk: attackerPokemon(s, attacker), def: defenderPokemon(s, defender) };

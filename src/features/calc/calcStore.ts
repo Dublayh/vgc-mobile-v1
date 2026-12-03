@@ -41,6 +41,9 @@ export interface CalcState {
   friendGuard: boolean;
   screens: { reflect: boolean; lightScreen: boolean; auroraVeil: boolean };
   attackerBurned: boolean;
+  /** held Flame/Toxic Orb has fired (default) — off calcs turn 1 */
+  attackerOrbActive: boolean;
+  defenderOrbActive: boolean;
   attackerBoosts: BoostState;
   defenderBoosts: BoostState;
   isCrit: boolean;
@@ -63,6 +66,8 @@ const initial = {
   friendGuard: false,
   screens: { reflect: false, lightScreen: false, auroraVeil: false },
   attackerBurned: false,
+  attackerOrbActive: true,
+  defenderOrbActive: true,
   attackerBoosts: { ...NO_BOOSTS },
   defenderBoosts: { ...NO_BOOSTS },
   isCrit: false,
@@ -80,6 +85,8 @@ export const useCalc = create<CalcState>((set) => ({
       attackerBoosts: { ...NO_BOOSTS },
       defenderBoosts: { ...NO_BOOSTS },
       attackerBurned: false,
+      attackerOrbActive: s.defenderOrbActive,
+      defenderOrbActive: s.attackerOrbActive,
       expandedMove: null,
     })),
 }));
