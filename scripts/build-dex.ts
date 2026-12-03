@@ -303,9 +303,20 @@ const moves = [...usedMoves].sort().map((id) => {
   };
 });
 
+/**
+ * Existing abilities whose Champions behavior differs from mainline (Showdown
+ * data/mods/champions/abilities.ts) — @pkmn/dex text describes mainline.
+ * Damage-relevant ones must also be handled in src/engine/calc.ts.
+ */
+const CHAMPIONS_ABILITY_DESCS: Record<string, string> = {
+  toxicboost: 'While this Pokemon is poisoned, its physical attacks have 2x power.',
+};
+
 const abilities = [...usedAbilities].sort().map((name) => {
   const a = Dex.abilities.get(name);
-  if (a.exists) return { id: a.id, name: a.name, shortDesc: a.shortDesc };
+  if (a.exists) {
+    return { id: a.id, name: a.name, shortDesc: CHAMPIONS_ABILITY_DESCS[a.id] ?? a.shortDesc };
+  }
   const vendored = overrides.abilities[toId(name)];
   if (!vendored) throw new Error(`Ability "${name}" unknown to @pkmn/dex and not vendored — REFRESH_MODS=1`);
   return { id: toId(name), name: vendored.name, shortDesc: vendored.shortDesc };

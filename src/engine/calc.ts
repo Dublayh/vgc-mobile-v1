@@ -174,11 +174,32 @@ export function runCalc(
   field: Field = buildField(),
   moveOptions: { isCrit?: boolean; hits?: number } = {},
 ): DamageResult {
-  const move = new Move(GEN, moveName, {
+  let move = new Move(GEN, moveName, {
     isCrit: moveOptions.isCrit,
     hits: moveOptions.hits,
   });
-  const result = calculate(GEN, attacker, defender, move, field);
+
+  // Champions buffs Toxic Boost to 2× (mainline 1.5×) base power on physical
+  // moves while poisoned — Showdown data/mods/champions/abilities.ts. The
+  // library hardcodes 1.5×, so hand it a no-op ability and a doubled base
+  // power instead: a 2× BP modifier is exact (8192/4096), so this matches
+  // Showdown's onBasePower chainModify(2) roll for roll.
+  const champToxicBoost =
+    attacker.hasAbility('Toxic Boost') &&
+    (attacker.status === 'psn' || attacker.status === 'tox') &&
+    move.category === 'Physical' &&
+    move.bp > 0;
+  let calcAttacker = attacker;
+  if (champToxicBoost) {
+    calcAttacker = attacker.clone();
+    calcAttacker.ability = 'Pressure' as Pokemon['ability']; // no damage effect
+    move = new Move(GEN, moveName, {
+      isCrit: moveOptions.isCrit,
+      hits: moveOptions.hits,
+      overrides: { basePower: move.bp * 2 },
+    });
+  }
+  const result = calculate(GEN, calcAttacker, defender, move, field);
 
   const damage = ([] as number[]).concat(...([result.damage].flat() as number[]));
   const maxHP = defender.maxHP();
@@ -191,6 +212,8 @@ export function runCalc(
   let description = '';
   try {
     description = spDescription(result.fullDesc('%', false), attacker, defender);
+    // The ability was swapped out for the calc — put it back in the text.
+    if (champToxicBoost) description = description.replace(`${attacker.name} `, `Toxic Boost ${attacker.name} `);
     koChance = result.kochance().text ?? '';
   } catch {
     // Status moves / zero-damage results have no KO chance.

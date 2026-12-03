@@ -217,10 +217,27 @@ describe('Flame/Toxic Orb status (Guts, Toxic Boost, Facade, Marvel Scale)', () 
     expect(max(noGuts, DONDOZO, 'Drain Punch') / max(noGuts, DONDOZO, 'Drain Punch', { orbActive: false })).toBeLessThan(0.6);
   });
 
-  test('Toxic Boost powers up physical moves under Toxic Orb', () => {
+  test('Toxic Boost is 2× in Champions (mainline 1.5×), physical only', () => {
+    // Showdown data/mods/champions/abilities.ts: onBasePower chainModify(2)
+    // for psn/tox + Physical. The library hardcodes 1.5×; runCalc corrects it.
     const zangoose = set({ species: 'Zangoose', ability: 'Toxic Boost', item: 'Toxic Orb', moves: ['Close Combat'] });
     const ratio = max(zangoose, DONDOZO, 'Close Combat') / max(zangoose, DONDOZO, 'Close Combat', { orbActive: false });
-    expect(ratio).toBeCloseTo(1.5, 1);
+    expect(ratio).toBeCloseTo(2, 1);
+    // Special moves get nothing.
+    expect(max(zangoose, DONDOZO, 'Flamethrower')).toBe(
+      max(zangoose, DONDOZO, 'Flamethrower', { orbActive: false }),
+    );
+    // Same 2× BP as a plain no-ability attacker — roll for roll.
+    const atk = toCalcPokemon(zangoose);
+    const r = runCalc(atk, toCalcPokemon(DONDOZO), 'Close Combat', buildField());
+    expect(r.description).toMatch(/Toxic Boost Zangoose Close Combat/);
+    expect(atk.ability).toBe('Toxic Boost'); // caller's Pokemon untouched
+  });
+
+  test('Toxic Boost stacks with Facade (both double, like Showdown)', () => {
+    const zangoose = set({ species: 'Zangoose', ability: 'Toxic Boost', item: 'Toxic Orb', moves: ['Facade'] });
+    const ratio = max(zangoose, DONDOZO, 'Facade') / max(zangoose, DONDOZO, 'Facade', { orbActive: false });
+    expect(ratio).toBeCloseTo(4, 0);
   });
 
   test('Marvel Scale: an orb-statused defender takes less physical damage', () => {

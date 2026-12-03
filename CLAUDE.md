@@ -48,7 +48,12 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   HP base = final−75 at L50/IV31/EV0/neutral). Never mutate `Pokemon.rawStats`
   post-construction: `calculate()` clones its inputs and recomputes stats, so only
   constructor `overrides` survive (regression-tested in calc.test.ts). Never
-  construct `@smogon/calc` Pokemon with EVs directly.
+  construct `@smogon/calc` Pokemon with EVs directly. Champions changes some
+  existing abilities (Showdown `data/mods/champions/abilities.ts`; the library
+  only knows mainline): damage-relevant ones are corrected in `runCalc`
+  (Toxic Boost = 2×, not 1.5×) and their dex text in build-dex's
+  `CHAMPIONS_ABILITY_DESCS`. A held Flame/Toxic Orb statuses its holder by
+  default (`orbStatus`, immunities respected; `orbActive: false` = turn 1).
 - Regulation/dex data is generated, never hand-edited: edit
   `scripts/regulation-source/*.ts`, then `npm run data:all` → `public/data/*.json`.
 - `@pkmn/dex` is a SNAPSHOT that lags Showdown's live data: new formes can
