@@ -6,7 +6,7 @@
  * Run build-regulation.ts first (npm run data:all does both in order).
  */
 import { Dex } from '@pkmn/dex';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DATA_DIR = join(import.meta.dirname, '..', 'public', 'data');
@@ -81,6 +81,56 @@ async function loadModItems(): Promise<Map<string, string | null>> {
 }
 
 const modItems = await loadModItems();
+
+/**
+ * Champions also drops ~190 mainline moves (Tera Blast / Tera Starstorm —
+ * no Terastallization — plus Doom Desire, Fleur Cannon, Chloroblast, …),
+ * re-enables a few, and REBALANCES others (Psyshield Bash 90 BP, Rock Slide
+ * 95% acc, Snap Trap Steel-type, Moonblast 10% drop…). Showdown encodes it
+ * all in data/mods/champions/moves.ts as per-move diffs over gen 9:
+ *   isNonstandard "Past" = not in Champions · null = re-enabled ·
+ *   basePower/accuracy/type/… = Champions values, applied to dex.json — which
+ *   the calc engine reads too (src/engine/moveRegistry.ts), so the dex, the
+ *   calc and every analysis agree.
+ * Fetched when missing or with REFRESH_MODS=1.
+ */
+const MOD_MOVES_URL =
+  'https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/moves.ts';
+
+type ModMove = Record<string, unknown> & { isNonstandard?: string | null };
+
+async function loadModMoves(): Promise<Map<string, ModMove>> {
+  const vendored = join(VENDOR_DIR, 'champions-moves.ts');
+  if (process.env.REFRESH_MODS || !existsSync(vendored)) {
+    const res = await fetch(MOD_MOVES_URL);
+    if (!res.ok) {
+      console.error(`✗ failed to refresh champions moves (${res.status})`);
+      process.exit(1);
+    }
+    writeFileSync(vendored, await res.text());
+    console.log('↻ refreshed vendor/champions-moves.ts');
+  }
+  const mod = (await import(new URL('./vendor/champions-moves.ts', import.meta.url).href)) as {
+    Moves: Record<string, ModMove>;
+  };
+  return new Map(Object.entries(mod.Moves));
+}
+
+const modMoveEntries = await loadModMoves();
+/** move id → isNonstandard verdict, for moves the mod gives one */
+const modMoves = new Map(
+  [...modMoveEntries]
+    .filter(([, e]) => 'isNonstandard' in e)
+    .map(([id, e]) => [id, e.isNonstandard ?? null] as const),
+);
+/** In Champions? The mod's verdict wins; otherwise gen-9 legality. */
+const moveInChampions = (moveId: string): boolean => {
+  const move = Dex.moves.get(moveId);
+  if (!move.exists) return false;
+  const verdict = modMoves.get(move.id);
+  if (verdict !== undefined) return verdict !== 'Past';
+  return !move.isNonstandard;
+};
 
 /**
  * @pkmn/dex is a periodic snapshot of Showdown's data and lags the live
@@ -239,17 +289,15 @@ async function buildSpecies(name: string): Promise<DexSpecies> {
       : (rosterByBase.get(toId(s.baseSpecies)) ?? s.baseSpecies)
     : s.name;
   const data = await Dex.learnsets.get(learnsetSource);
-  const mainline = Object.keys(data?.learnset ?? {}).filter((moveId) => {
-    const move = Dex.moves.get(moveId);
-    // Keep gen-9-legal moves only (drops Hidden Power, Return, etc.).
-    return move.exists && !move.isNonstandard;
-  });
+  // Gen-9-legal moves that Champions kept (drops Hidden Power, Return, and
+  // the mod's "Past" list — Tera Blast etc.).
+  const mainline = Object.keys(data?.learnset ?? {}).filter(moveInChampions);
   // Union in Champions-specific TM/tutor additions (authoritative: the mod).
   const additions = (
     modLearnsets.get(toId(learnsetSource)) ??
     modLearnsets.get(toId(s.name)) ??
     []
-  ).filter((moveId) => Dex.moves.get(moveId).exists);
+  ).filter((moveId) => Dex.moves.get(moveId).exists && modMoves.get(toId(moveId)) !== 'Past');
   const learnset = [...new Set([...mainline, ...additions])];
   for (const m of learnset) usedMoves.add(m);
 
@@ -286,22 +334,57 @@ function moveDrawback(id: string): string | undefined {
   return undefined;
 }
 
+/**
+ * The mod carries no description text: keep mainline's, but fix secondary
+ * chances it changed (Moonblast 30% → 10%) and drop removed effects
+ * (Freeze-Dry no longer freezes).
+ */
+function championsShortDesc(mainline: string, base: { secondary?: unknown }, mod: ModMove): string {
+  if (!('secondary' in mod)) return mainline;
+  const next = mod.secondary as { chance?: number } | undefined;
+  const prev = base.secondary as { chance?: number } | null | undefined;
+  if (!next) {
+    return mainline
+      .split(/(?<=\.)\s+/)
+      .filter((s) => !/% chance/.test(s))
+      .join(' ');
+  }
+  if (prev?.chance && next.chance && prev.chance !== next.chance) {
+    return mainline.replace(`${prev.chance}% chance`, `${next.chance}% chance`);
+  }
+  return mainline;
+}
+
+const rebalanced: string[] = [];
 const moves = [...usedMoves].sort().map((id) => {
   const m = Dex.moves.get(id);
   const drawback = moveDrawback(id);
-  return {
+  const mod = modMoveEntries.get(m.id) ?? {};
+  const pick = <T,>(key: string, base: T): T => (key in mod ? (mod[key] as T) : base);
+  const accuracy = pick<number | true>('accuracy', m.accuracy);
+  const entry = {
     id: m.id,
     name: m.name,
-    type: m.type,
-    category: m.category,
-    basePower: m.basePower,
-    accuracy: m.accuracy === true ? null : m.accuracy,
-    priority: m.priority,
-    target: m.target,
-    shortDesc: m.shortDesc,
+    type: pick<string>('type', m.type),
+    category: pick<string>('category', m.category),
+    basePower: pick<number>('basePower', m.basePower),
+    accuracy: accuracy === true ? null : accuracy,
+    priority: pick<number>('priority', m.priority),
+    target: pick<string>('target', m.target),
+    shortDesc: championsShortDesc(m.shortDesc, m, mod),
     ...(drawback ? { drawback } : {}),
   };
+  if (
+    entry.basePower !== m.basePower ||
+    entry.type !== m.type ||
+    entry.category !== m.category ||
+    entry.accuracy !== (m.accuracy === true ? null : m.accuracy) ||
+    entry.shortDesc !== m.shortDesc
+  )
+    rebalanced.push(m.id);
+  return entry;
 });
+console.log(`  Champions rebalances applied to ${rebalanced.length} moves: ${rebalanced.join(', ')}`);
 
 /**
  * Existing abilities whose Champions behavior differs from mainline (Showdown

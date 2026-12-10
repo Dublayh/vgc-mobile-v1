@@ -9,6 +9,9 @@ import { TeamsScreen } from '../features/teams/TeamsScreen';
 const CalcView = lazy(() =>
   import('../features/calc/CalcView').then((m) => ({ default: m.CalcView })),
 );
+const DraftScreen = lazy(() =>
+  import('../features/draft/DraftScreen').then((m) => ({ default: m.DraftScreen })),
+);
 const MetaScreen = lazy(() =>
   import('../features/meta/MetaScreen').then((m) => ({ default: m.MetaScreen })),
 );
@@ -24,6 +27,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'calc', label: 'Calc', icon: 'calc' },
   { id: 'dex', label: 'Dex', icon: 'dex' },
   { id: 'meta', label: 'Meta', icon: 'meta' },
+  { id: 'draft', label: 'Draft', icon: 'draft' },
 ];
 
 interface InstallPromptEvent extends Event {
@@ -117,6 +121,12 @@ export function App() {
           >
             <CalcView lookup={lookup} />
           </Suspense>
+        ) : tab === 'draft' ? (
+          <Suspense
+            fallback={<p className="mt-16 text-center text-sm text-ink-500">Loading draft…</p>}
+          >
+            <DraftScreen lookup={lookup} />
+          </Suspense>
         ) : (
           <Suspense
             fallback={<p className="mt-16 text-center text-sm text-ink-500">Loading meta…</p>}
@@ -127,7 +137,7 @@ export function App() {
       </main>
 
       <nav className="sticky bottom-0 border-t border-ink-800 bg-ink-900/95 backdrop-blur">
-        <div className="mx-auto grid max-w-xl grid-cols-4">
+        <div className="mx-auto grid max-w-xl grid-cols-5">
           {TABS.map((t) => {
             const isActive = tab === t.id && !showGallery;
             return (

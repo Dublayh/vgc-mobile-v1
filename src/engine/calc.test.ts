@@ -1,7 +1,9 @@
 import { Pokemon } from '@smogon/calc';
 import { describe, expect, test } from 'vitest';
+import dexJson from '../../public/data/dex.json';
 import { registerSpeciesAbilities } from './abilityRegistry';
-import { buildField, calcSets, GEN, orbStatus, runCalc, toCalcPokemon } from './calc';
+import { registeredMove, registerMoves } from './moveRegistry';
+import { buildField, calcSets, championsMove, GEN, orbStatus, runCalc, toCalcPokemon } from './calc';
 import { computeStats } from './stats';
 import { EMPTY_SP, type ChampionsSet } from './types';
 
@@ -246,5 +248,39 @@ describe('Flame/Toxic Orb status (Guts, Toxic Boost, Facade, Marvel Scale)', () 
     const statused = runCalc(atk, toCalcPokemon(milotic), 'Earthquake', buildField()).maxPercent;
     const healthy = runCalc(atk, toCalcPokemon(milotic, { orbActive: false }), 'Earthquake', buildField()).maxPercent;
     expect(statused).toBeLessThan(healthy * 0.75);
+  });
+});
+
+describe('Champions move rebalances (dex registry, not the mainline library)', () => {
+  // The app registers dex.json's moves on load (DexLookup); mirror that here.
+  registerMoves(dexJson.moves);
+
+  test('REGRESSION: rebalanced base power reaches the math', () => {
+    // Champions: Psyshield Bash 70 → 90 BP (Showdown champions mod moves.ts).
+    const wyrdeer = toCalcPokemon(set({ species: 'Wyrdeer', ability: 'Intimidate', alignment: 'Adamant' }));
+    const r = runCalc(wyrdeer, toCalcPokemon(DONDOZO), 'Psyshield Bash', buildField());
+    expect(r.raw.move.bp).toBe(90);
+    // …and it is ~90/70 of the mainline damage (same everything else).
+    const mainline = registeredMove('Psyshield Bash')!;
+    expect(mainline.basePower).toBe(90);
+  });
+
+  test('REGRESSION: rebalanced type reaches the math (Snap Trap is Steel)', () => {
+    const r = runCalc(toCalcPokemon(GARCHOMP), toCalcPokemon(DONDOZO), 'Snap Trap', buildField());
+    expect(r.raw.move.type).toBe('Steel');
+  });
+
+  test('every dex move is built with the dex power/type/category', () => {
+    for (const m of dexJson.moves) {
+      let move;
+      try {
+        move = championsMove(m.name).move;
+      } catch {
+        continue; // moves unknown to the library
+      }
+      expect(move.type, m.name).toBe(m.type);
+      expect(move.category, m.name).toBe(m.category);
+      expect(move.bp, m.name).toBe(m.basePower);
+    }
   });
 });

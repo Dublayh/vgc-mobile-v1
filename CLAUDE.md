@@ -54,6 +54,11 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   (Toxic Boost = 2×, not 1.5×) and their dex text in build-dex's
   `CHAMPIONS_ABILITY_DESCS`. A held Flame/Toxic Orb statuses its holder by
   default (`orbStatus`, immunities respected; `orbActive: false` = turn 1).
+  Champions also REBALANCES moves (champions mod moves.ts: Psyshield Bash 90 BP,
+  Snap Trap Steel, Rock Slide 95%…): build-dex writes them into dex.json, and the
+  calc takes power/type/category from that same data via `engine/moveRegistry.ts`
+  (registered by `DexLookup`) — always build calc Moves with `championsMove()`,
+  never `new Move()` directly, or the library's mainline numbers leak back in.
 - Regulation/dex data is generated, never hand-edited: edit
   `scripts/regulation-source/*.ts`, then `npm run data:all` → `public/data/*.json`.
 - `@pkmn/dex` is a SNAPSHOT that lags Showdown's live data: new formes can
@@ -68,7 +73,9 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   ability; anything else on the set is trusted (regression-tested).
 - Learnsets = mainline gen-9 learnsets ∪ Champions-specific TM/tutor additions
   from Showdown's champions mod, vendored at `scripts/vendor/champions-learnsets.ts`
-  (refresh: `REFRESH_MODS=1 npm run data:dex`). Items likewise: the Champions
+  (refresh: `REFRESH_MODS=1 npm run data:dex`), MINUS the mod's moves.ts "Past" list
+  (vendored `champions-moves.ts`: ~190 mainline moves are gone — Tera Blast, Doom
+  Desire, Fleur Cannon… — never assume a gen-9 move exists here). Items likewise: the Champions
   pool is `champions-items.ts` verdicts over gen-9 ("Past" = not in game — many
   mainline staples like Covert Cloak, Clear Amulet, Safety Goggles, Eviolite are
   NOT in Champions; Scarf/Life Orb are). The pool is GLOBAL (latest reg): items

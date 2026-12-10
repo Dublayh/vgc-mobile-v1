@@ -5,8 +5,8 @@ import './index.css';
 
 async function boot() {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('seed')) {
-    const { seedDemoTeam } = await import('./dev/seed');
-    await seedDemoTeam();
+    const { seedDemoTeam, seedDemoRosters } = await import('./dev/seed');
+    await Promise.all([seedDemoTeam(), seedDemoRosters()]);
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

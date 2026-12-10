@@ -14,6 +14,7 @@ import {
 } from '@smogon/calc';
 import type { MoveName, NatureName } from '@smogon/calc/dist/data/interface';
 import { knownAbilities } from './abilityRegistry';
+import { registeredMove } from './moveRegistry';
 import { computeStats, DEFAULT_SP_MODE, type SPRoundingMode } from './stats';
 import {
   CHAMPIONS_LEVEL,
@@ -167,6 +168,35 @@ export interface DamageResult {
   raw: Result;
 }
 
+type MoveOverrides = Partial<{ basePower: number; type: Move['type']; category: Move['category'] }>;
+
+/**
+ * A calc Move carrying CHAMPIONS data: the library ships mainline move data,
+ * while dex.json carries the champions mod's rebalances (see moveRegistry).
+ * Only fields that differ are overridden, so variable-power/-type moves keep
+ * the library's own handling. The ONE way the engine builds a Move.
+ */
+export function championsMove(
+  moveName: string,
+  opts: { isCrit?: boolean; hits?: number } = {},
+  extra: MoveOverrides = {},
+): { move: Move; overrides: MoveOverrides } {
+  const base = new Move(GEN, moveName, { isCrit: opts.isCrit, hits: opts.hits });
+  const champ = registeredMove(moveName);
+  const overrides: MoveOverrides = {};
+  if (champ) {
+    if (champ.basePower !== base.bp) overrides.basePower = champ.basePower;
+    if (champ.type !== base.type) overrides.type = champ.type as Move['type'];
+    if (champ.category !== base.category) overrides.category = champ.category as Move['category'];
+  }
+  const all = { ...overrides, ...extra };
+  if (Object.keys(all).length === 0) return { move: base, overrides };
+  return {
+    move: new Move(GEN, moveName, { isCrit: opts.isCrit, hits: opts.hits, overrides: all }),
+    overrides,
+  };
+}
+
 export function runCalc(
   attacker: Pokemon,
   defender: Pokemon,
@@ -174,10 +204,8 @@ export function runCalc(
   field: Field = buildField(),
   moveOptions: { isCrit?: boolean; hits?: number } = {},
 ): DamageResult {
-  let move = new Move(GEN, moveName, {
-    isCrit: moveOptions.isCrit,
-    hits: moveOptions.hits,
-  });
+  const built = championsMove(moveName, moveOptions);
+  let move = built.move;
 
   // Champions buffs Toxic Boost to 2× (mainline 1.5×) base power on physical
   // moves while poisoned — Showdown data/mods/champions/abilities.ts. The
@@ -193,11 +221,7 @@ export function runCalc(
   if (champToxicBoost) {
     calcAttacker = attacker.clone();
     calcAttacker.ability = 'Pressure' as Pokemon['ability']; // no damage effect
-    move = new Move(GEN, moveName, {
-      isCrit: moveOptions.isCrit,
-      hits: moveOptions.hits,
-      overrides: { basePower: move.bp * 2 },
-    });
+    move = championsMove(moveName, moveOptions, { basePower: move.bp * 2 }).move;
   }
   const result = calculate(GEN, calcAttacker, defender, move, field);
 

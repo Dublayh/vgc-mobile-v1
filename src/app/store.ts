@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type Tab = 'teams' | 'calc' | 'dex' | 'meta';
+export type Tab = 'teams' | 'calc' | 'dex' | 'meta' | 'draft';
 export type MetaSegment = 'usage' | 'speed' | 'threats' | 'tourney';
 export type CalcScreen = 'matchup' | 'sweep';
 export type ThreatView = 'worst' | 'browse';
@@ -12,6 +12,7 @@ export type ThreatView = 'worst' | 'browse';
  *   #calc · #calc/sweep
  *   #dex · #dex/<speciesId> · #dex/<speciesId>/<forme>
  *   #meta/<segment> · #meta/usage/<mon> · #meta/threats/<mon> · #meta/threats/browse
+ *   #draft · #draft/<rosterId> · #draft/<opponentRosterId>/plan
  *   #share/<blob>
  * Forward navigation pushes; popstate re-parses without pushing.
  * ANY nested screen must live here, not in component state, or back won't see it.
@@ -31,6 +32,10 @@ interface NavState {
   /** selected threat name (Meta › Threats) */
   threatName: string | null;
   threatView: ThreatView;
+  /** draft roster being edited / planned against */
+  draftRosterId: string | null;
+  /** bring planner (my roster vs. draftRosterId) */
+  draftPlan: boolean;
 }
 
 interface UIState extends NavState {
@@ -51,6 +56,8 @@ interface UIState extends NavState {
   openThreat: (name: string | null) => void;
   setThreatView: (view: ThreatView) => void;
   setMetaTeamId: (id: string | null) => void;
+  openDraftRoster: (id: string | null) => void;
+  openDraftPlan: (opponentId: string) => void;
 }
 
 const DEFAULT_NAV: NavState = {
@@ -65,9 +72,11 @@ const DEFAULT_NAV: NavState = {
   metaMon: null,
   threatName: null,
   threatView: 'worst',
+  draftRosterId: null,
+  draftPlan: false,
 };
 
-const TABS: readonly Tab[] = ['teams', 'calc', 'dex', 'meta'];
+const TABS: readonly Tab[] = ['teams', 'calc', 'dex', 'meta', 'draft'];
 const SEGMENTS: readonly MetaSegment[] = ['usage', 'speed', 'threats', 'tourney'];
 
 function parseHash(): NavState {
@@ -106,6 +115,9 @@ function parseHash(): NavState {
       if (parts[2] === 'browse') nav.threatView = 'browse';
       else nav.threatName = parts[2] ?? null;
     }
+  } else if (tab === 'draft') {
+    nav.draftRosterId = parts[1] ?? null;
+    nav.draftPlan = !!parts[1] && parts[2] === 'plan';
   }
   return nav;
 }
@@ -130,6 +142,9 @@ function toHash(s: NavState): string {
           ? (s.threatName ?? (s.threatView === 'browse' ? 'browse' : null))
           : null;
     if (leaf) hash += `/${encodeURIComponent(leaf)}`;
+  } else if (s.tab === 'draft' && s.draftRosterId) {
+    hash += `/${encodeURIComponent(s.draftRosterId)}`;
+    if (s.draftPlan) hash += '/plan';
   }
   return hash;
 }
@@ -157,6 +172,10 @@ export const useUI = create<UIState>((set, get) => {
     openThreat: (threatName) => apply({ threatName }),
     setThreatView: (threatView) => apply({ threatView, threatName: null }),
     setMetaTeamId: (metaTeamId) => set({ metaTeamId }),
+    openDraftRoster: (draftRosterId) =>
+      apply({ tab: 'draft', draftRosterId, draftPlan: false, shareBlob: null }),
+    openDraftPlan: (draftRosterId) =>
+      apply({ tab: 'draft', draftRosterId, draftPlan: true, shareBlob: null }),
   };
 });
 

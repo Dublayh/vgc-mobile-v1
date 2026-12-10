@@ -1,5 +1,6 @@
 /** Types + loader for the static /data bundle (dex.json, regulations/*.json). */
 import { registerSpeciesAbilities } from '../engine/abilityRegistry';
+import { registerMoves } from '../engine/moveRegistry';
 import type { LegalityContext } from '../engine/legality';
 import type { Regulation, StatsTable } from '../engine/types';
 
@@ -88,6 +89,8 @@ export class DexLookup {
     // The calc engine resolves forme abilities against the dex, not its own
     // (lagging) library data.
     registerSpeciesAbilities(dex.species);
+    // …and Champions-rebalanced move power/type against the dex, not the library.
+    registerMoves(dex.moves);
     for (const m of dex.moves) this.byMove.set(m.id, m);
     for (const i of dex.items) this.byItem.set(toId(i.name), i);
     for (const [base, formes] of Object.entries(regulation.megaFormes)) {

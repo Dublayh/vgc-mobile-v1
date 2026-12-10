@@ -52,3 +52,25 @@ export async function seedDemoTeam(): Promise<void> {
   };
   await db.teams.put(demo);
 }
+
+/**
+ * Dev fixture: two snake-drafted demo rosters (top 20 of the previous reg's
+ * ladder, picks only) so the draft screens are reachable directly:
+ *   /?seed#draft · /?seed#draft/demo-opponent/plan
+ */
+export async function seedDemoRosters(): Promise<void> {
+  const base = import.meta.env.BASE_URL;
+  const get = async (path: string) => (await fetch(`${base}data/${path}`)).json();
+  const meta = await get('meta.json');
+  const usage = (await get(`usage/${meta.previousRegulation ?? meta.currentRegulation}.json`)) as {
+    mons: { name: string }[];
+  };
+  const mine: string[] = [];
+  const theirs: string[] = [];
+  usage.mons.slice(0, 20).forEach((mon, i) => (i % 4 === 0 || i % 4 === 3 ? mine : theirs).push(mon.name));
+  const createdAt = Date.now();
+  await db.rosters.bulkPut([
+    { id: 'demo-mine', name: 'My roster', owner: 'me', picks: mine, createdAt },
+    { id: 'demo-opponent', name: 'Rival coach', owner: 'opponent', picks: theirs, createdAt },
+  ]);
+}

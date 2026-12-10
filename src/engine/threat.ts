@@ -69,8 +69,14 @@ export function auditMatchup(
   const me = toCalcPokemon(mine, { formeName: mine.megaStone });
   const them = toCalcPokemon(threat, { formeName: threat.megaStone });
 
-  const mySpeed = effectiveSpeed(me.rawStats.spe, { tailwind: ctx.myTailwind });
-  const theirSpeed = effectiveSpeed(them.rawStats.spe, { tailwind: ctx.theirTailwind });
+  const mySpeed = effectiveSpeed(me.rawStats.spe, {
+    tailwind: ctx.myTailwind,
+    choiceScarf: mine.item === 'Choice Scarf',
+  });
+  const theirSpeed = effectiveSpeed(them.rawStats.spe, {
+    tailwind: ctx.theirTailwind,
+    choiceScarf: threat.item === 'Choice Scarf',
+  });
   const speed = mySpeed > theirSpeed ? 'faster' : mySpeed < theirSpeed ? 'slower' : 'tie';
 
   // Trick Room inverts acting order; speed ties are treated as acting second.

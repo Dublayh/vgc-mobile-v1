@@ -88,3 +88,22 @@ describe('auditMatchup', () => {
     expect(bothTw.actsFirst).toBe(true); // still slower under TR → still first
   });
 });
+
+describe('held items in speed order', () => {
+  test('REGRESSION: Choice Scarf multiplies effective speed (1.5×)', () => {
+    // Garchomp mirror: neutral 0-SP loses to Jolly 32-Spe, until it holds a Scarf.
+    const plain = set({ species: 'Garchomp', ability: 'Rough Skin', moves: ['Earthquake'] });
+    const fast = set({
+      species: 'Garchomp',
+      ability: 'Rough Skin',
+      alignment: 'Jolly',
+      sp: { ...EMPTY_SP, spe: 32 },
+      moves: ['Earthquake'],
+    });
+    const scarfed = { ...plain, item: 'Choice Scarf' };
+    expect(auditMatchup(plain, fast).actsFirst).toBe(false);
+    const a = auditMatchup(scarfed, fast);
+    expect(a.mySpeed).toBe(Math.floor(auditMatchup(plain, fast).mySpeed * 1.5));
+    expect(a.actsFirst).toBe(true);
+  });
+});

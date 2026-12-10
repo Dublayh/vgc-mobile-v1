@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react';
 
-export type IconName = 'teams' | 'calc' | 'dex' | 'meta' | 'alert' | 'check' | 'spark';
+export type IconName = 'teams' | 'calc' | 'dex' | 'meta' | 'draft' | 'alert' | 'check' | 'spark';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   // Six team slots, lead slot filled
@@ -34,6 +34,15 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <path d="M4.5 20V13M10 20V4M15.5 20V9M21 20V6.5" />
       <path d="M3 20h19" />
+    </>
+  ),
+  // Draft board: two columns of picks, one taken
+  draft: (
+    <>
+      <path d="M4 3.5h16v17H4Z" />
+      <path d="M12 3.5v17" />
+      <path d="M7 8h2.5M14.5 8H17M7 12.5h2.5M14.5 12.5H17M7 17h2.5" />
+      <rect x="14" y="15.5" width="3.5" height="3" fill="currentColor" stroke="none" />
     </>
   ),
   alert: (

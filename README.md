@@ -132,6 +132,31 @@ Full project plan: `champions-teambuilder-plan.md` (domain model, data pipeline,
   the usage pipeline); calc "Combo" panel: add a partner attacker and get exact
   combined-damage KO odds over all 16×16 roll pairs.
 
+- ✅ **Draft league (Draft tab)**: rosters are PICKS ONLY (up to 10, megas as their
+  own forme; add from the dex or paste a list / Showdown paste — base + own stone =
+  the mega). Sets are never entered: **Plan bring** builds every set per matchup
+  (`draftPipeline.ts`): ladder standard set (generated from the learnset when a mon
+  has no ladder data) → first-pass audit + bring odds for BOTH sides → each side's
+  sets optimized vs. the other's likely bring (`setOptimizer.ts`: attacking moves
+  re-picked from the learnset via `moveTuning.ts` — utility/priority/speed control/
+  situational/drain attacks kept, costly moves discounted, delayed hits never; the
+  spread adjusted from the ladder spread to hit benchmarks — Speed creep to move
+  before a likely foe, bulk to survive its best hit, offense for the next KO tier
+  (attackers only), never trading away the speed tier) → re-audited → plan. Every
+  change lists its gains AND costs vs. the ladder set. Planning (`benchPlan.ts`)
+  scores all 210 six-of-ten sheets per side (graded answer depth, pressure, roles,
+  ladder teammate synergy, meta strength, one usable mega) into softmax bring odds;
+  your best 6 is ranked against theirs. In/Out locks re-plan (their locks also
+  re-optimize); "Optimized / Ladder standard" toggle; matchup grid deep-links into
+  Calc; "Copy paste" / "Save as team" export the 6 with their optimized sets.
+  `?seed` adds demo rosters (`#draft/demo-opponent/plan`).
+- ✅ **Champions move data everywhere**: build-dex applies Showdown's champions mod
+  `moves.ts` (vendored `scripts/vendor/champions-moves.ts`): ~190 removed moves
+  (Tera Blast…) dropped from learnsets, and rebalanced power/accuracy/type/effect
+  chance written into dex.json. The calc reads power/type/category from that same
+  data (`engine/moveRegistry.ts` → `championsMove()` in calc.ts), so the dex, the
+  calc and every analysis agree (calc.test.ts checks every move).
+
 Monthly data refresh (manual until CI exists): `npm run data:usage` (env
 `MONTH=YYYY-MM` to pin a month; fails loudly if Smogon hasn't published; keeps
 the replaced month embedded for trends) and `npm run data:tournaments` for
