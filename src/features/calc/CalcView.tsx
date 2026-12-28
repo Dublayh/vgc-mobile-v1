@@ -671,7 +671,12 @@ function Results({
                   className="flex w-full items-center gap-2 py-2 text-left"
                 >
                   {move && <TypeBadge type={move.type} size="sm" />}
-                  <span className="flex-1 text-sm">{moveName}</span>
+                  <span className="flex-1 text-sm">
+                    {moveName}
+                    {result && result.hits > 1 && (
+                      <span className="stat-num ml-1.5 text-xs text-ink-500">×{result.hits}</span>
+                    )}
+                  </span>
                   {result && result.maxPercent > 0 ? (
                     <>
                       <span className={`stat-num text-sm ${i === best ? 'text-gold-300' : 'text-ink-200'}`}>

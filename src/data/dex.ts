@@ -1,5 +1,5 @@
 /** Types + loader for the static /data bundle (dex.json, regulations/*.json). */
-import { registerSpeciesAbilities } from '../engine/abilityRegistry';
+import { registerSpecies } from '../engine/speciesRegistry';
 import { registerMoves } from '../engine/moveRegistry';
 import type { LegalityContext } from '../engine/legality';
 import type { Regulation, StatsTable } from '../engine/types';
@@ -29,6 +29,14 @@ export interface DexMove {
   shortDesc: string;
   /** set for "could but wouldn't" moves: recharge / charge turn / self-KO / … */
   drawback?: string;
+  /** fixed hit count, or [min, max] */
+  multihit?: number | [number, number];
+  /** natural crit stage when above 1 (high-crit moves) */
+  critRatio?: number;
+  /** full flag list, only for moves whose flags Champions changed */
+  flags?: string[];
+  /** Champions removed the secondary effect (matters for Sheer Force) */
+  noSecondary?: boolean;
 }
 
 export interface DexItem {
@@ -86,9 +94,9 @@ export class DexLookup {
       this.bySpecies.set(s.id, s);
       this.bySpecies.set(toId(s.name), s);
     }
-    // The calc engine resolves forme abilities against the dex, not its own
-    // (lagging) library data.
-    registerSpeciesAbilities(dex.species);
+    // The calc engine takes stats, weight and forme abilities from the dex,
+    // not from its own (lagging) library data.
+    registerSpecies(dex.species);
     // …and Champions-rebalanced move power/type against the dex, not the library.
     registerMoves(dex.moves);
     for (const m of dex.moves) this.byMove.set(m.id, m);

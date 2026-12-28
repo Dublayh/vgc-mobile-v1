@@ -150,3 +150,12 @@ describe('ohkoSweep', () => {
     expect(vsFrail.maxPercent).toBeGreaterThan(vsBulky.maxPercent);
   });
 });
+
+describe('variable-power moves', () => {
+  test('REGRESSION: Low Kick / Heavy Slam are considered despite 0 listed power', () => {
+    const snorlax = prepareDefender({ species: 'Snorlax', ability: 'Immunity', alignment: 'Serious', sp: { ...EMPTY_SP }, moves: [] });
+    const real = lookup.getSpecies('Garchomp')!;
+    const attacker = { ...real, learnset: ['lowkick', 'scratch'].filter((id) => lookup.getMove(id)) };
+    expect(sweepOne(attacker, snorlax, ['Normal'], lookup)?.move).toBe('Low Kick');
+  });
+});

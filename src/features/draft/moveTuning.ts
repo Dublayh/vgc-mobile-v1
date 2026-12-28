@@ -12,7 +12,9 @@
  * suggest a swap that actually gains something.
  */
 import type { DexLookup, DexMove } from '../../data/dex';
-import { buildField, runCalc, toCalcPokemon } from '../../engine/calc';
+import { nominalPower } from '../../data/movePower';
+import { autoField } from '../../engine/autoField';
+import { runCalc, toCalcPokemon } from '../../engine/calc';
 import { effectiveness } from '../../engine/typechart';
 import type { ChampionsSet } from '../../engine/types';
 
@@ -89,7 +91,7 @@ export const koValue = (p: number) =>
   p > 0 ? 1 / hitsToKO(p) + TUNE.damageTerm * Math.min(p, 100) / 100 : 0;
 
 const isUtility = (m: DexMove | undefined) =>
-  !m || m.category === 'Status' || m.priority !== 0 || KEEP.has(m.id) || m.basePower <= 0;
+  !m || m.category === 'Status' || m.priority !== 0 || KEEP.has(m.id) || nominalPower(m) <= 0;
 
 const isSpread = (m: DexMove) => m.target === 'allAdjacentFoes' || m.target === 'allAdjacent';
 
@@ -145,7 +147,7 @@ export function tuneMoves(
       (s, f) =>
         s +
         f.weight *
-          m.basePower *
+          nominalPower(m) *
           effectiveness(m.type, f.types) *
           (species.types.includes(m.type) ? 1.5 : 1),
       0,
@@ -160,7 +162,6 @@ export function tuneMoves(
   if (shortlist.length === 0) return unchanged;
 
   // Real calcs: candidate × foe max %.
-  const field = buildField({ gameType });
   let attacker: ReturnType<typeof toCalcPokemon>;
   try {
     attacker = toCalcPokemon(set, { formeName: set.megaStone });
@@ -180,7 +181,7 @@ export function tuneMoves(
     const pcts = defenders.map((d) => {
       if (!d) return 0;
       try {
-        return runCalc(attacker, d, m.name, field).maxPercent;
+        return runCalc(attacker, d, m.name, autoField(attacker, d, gameType)).maxPercent;
       } catch {
         return 0;
       }

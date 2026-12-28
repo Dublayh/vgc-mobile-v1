@@ -9,6 +9,7 @@
  */
 import type { DexLookup, DexMove, DexSpecies } from '../../data/dex';
 import { formeSet } from '../../data/formes';
+import { nominalPower } from '../../data/movePower';
 import { buildField, runCalc, toCalcPokemon, type FieldOptions } from '../../engine/calc';
 import { effectiveness } from '../../engine/typechart';
 import { EMPTY_SP, type ChampionsSet } from '../../engine/types';
@@ -119,11 +120,11 @@ export function sweepOne(
   // Heuristic pre-rank: BP × type effectiveness × STAB.
   const ranked = attacker.learnset
     .map(getMove)
-    .filter((m): m is DexMove => !!m && m.category !== 'Status' && m.basePower > 0)
+    .filter((m): m is DexMove => !!m && nominalPower(m) > 0)
     .map((m) => ({
       move: m,
       score:
-        m.basePower *
+        nominalPower(m) *
         effectiveness(m.type, defenderTypes) *
         weatherBoost(m.type, opts.weather) *
         (attacker.types.includes(m.type) ? 1.5 : 1),
@@ -138,7 +139,7 @@ export function sweepOne(
   const seen = new Set(ranked.map((c) => c.move.id));
   for (const name of mustVerifyMoves) {
     const m = getMove(name);
-    if (m && m.category !== 'Status' && m.basePower > 0 && !seen.has(m.id)) {
+    if (m && nominalPower(m) > 0 && !seen.has(m.id)) {
       if (effectiveness(m.type, defenderTypes) > 0) candidates.push({ move: m, score: 0 });
       seen.add(m.id);
     }

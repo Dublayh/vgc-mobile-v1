@@ -59,6 +59,18 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   calc takes power/type/category from that same data via `engine/moveRegistry.ts`
   (registered by `DexLookup`) — always build calc Moves with `championsMove()`,
   never `new Move()` directly, or the library's mainline numbers leak back in.
+- Rules `@smogon/calc` lacks or gets wrong live in `engine/championsRules.ts`,
+  applied only by `runCalc`. `DamageResult.rolls` SUMS all hits of a multi-hit
+  move (`hitRolls` = per hit; use `damageOdds()` for KO odds). Never rank or
+  filter moves by raw `basePower` (per hit, and 0 for Low Kick etc.): use
+  `nominalPower()` from `data/movePower.ts`. 1v1 audits take weather, terrain
+  and Speed from `engine/autoField.ts`. Species stats, weights and abilities
+  reach the engine through `engine/speciesRegistry.ts`.
+- Damage is checked against Showdown's real simulator:
+  `engine/showdownDamage.test.ts` runs ~1,150 fixture matchups. After changing a
+  calc rule or refreshing mod data, run `scripts/verify-damage.ts --fuzz` (setup in
+  its header), then `--write` to rebuild the fixture. A rule that needs two things
+  to line up also needs an entry in the script's `COMBOS`.
 - Regulation/dex data is generated, never hand-edited: edit
   `scripts/regulation-source/*.ts`, then `npm run data:all` → `public/data/*.json`.
 - `@pkmn/dex` is a SNAPSHOT that lags Showdown's live data: new formes can
@@ -71,9 +83,11 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   missing from a forme. `@smogon/calc`'s forme data lags the same way, so
   `toCalcPokemon` only "corrects" an ability that is a genuine BASE-forme
   ability; anything else on the set is trusted (regression-tested).
-- Learnsets = mainline gen-9 learnsets ∪ Champions-specific TM/tutor additions
-  from Showdown's champions mod, vendored at `scripts/vendor/champions-learnsets.ts`
-  (refresh: `REFRESH_MODS=1 npm run data:dex`), MINUS the mod's moves.ts "Past" list
+- Learnsets = Showdown's champions mod `learnsets.ts` ALONE, vendored at
+  `scripts/vendor/champions-learnsets.ts` (refresh: `REFRESH_MODS=1 npm run
+  data:dex`). It is each species' COMPLETE list, not a diff: merging in mainline
+  learnsets added 1,752 illegal moves. Formes without an entry use their base
+  species. Minus the mod's moves.ts "Past" list
   (vendored `champions-moves.ts`: ~190 mainline moves are gone — Tera Blast, Doom
   Desire, Fleur Cannon… — never assume a gen-9 move exists here). Items likewise: the Champions
   pool is `champions-items.ts` verdicts over gen-9 ("Past" = not in game — many

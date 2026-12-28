@@ -1,7 +1,7 @@
 import { Pokemon } from '@smogon/calc';
 import { describe, expect, test } from 'vitest';
 import dexJson from '../../public/data/dex.json';
-import { registerSpeciesAbilities } from './abilityRegistry';
+import { registerSpecies } from './speciesRegistry';
 import { registeredMove, registerMoves } from './moveRegistry';
 import { buildField, calcSets, championsMove, GEN, orbStatus, runCalc, toCalcPokemon } from './calc';
 import { computeStats } from './stats';
@@ -155,10 +155,10 @@ describe('golden damage calcs', () => {
   });
 
   test('REGRESSION: forme abilities come from the dex registry, not the lagging calc library', () => {
-    // @smogon/calc 0.11 still lists Golisopod-Mega with Emergency Exit; the
+    // @smogon/calc can lag here: 0.11 listed Golisopod-Mega with Emergency Exit; the
     // real (Showdown/ladder) ability is Tough Claws and must reach the math.
     // The app registers dex.json's abilities on load; mirror that here.
-    registerSpeciesAbilities([
+    registerSpecies([
       { name: 'Golisopod-Mega', abilities: ['Tough Claws'] },
       { name: 'Lucario-Mega-Z', abilities: ['Aura Guard'] },
     ]);

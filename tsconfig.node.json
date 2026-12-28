@@ -12,5 +12,5 @@
     "types": ["node"]
   },
   "include": ["vite.config.ts", "scripts"],
-  "exclude": ["scripts/vendor"]
+  "exclude": ["scripts/vendor", "scripts/verify-damage.ts"]
 }
