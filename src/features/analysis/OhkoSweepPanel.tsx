@@ -1,5 +1,5 @@
 /**
- * "Who OHKOs this?" — sweeps the ENTIRE regulation (every forme, mega included)
+ * "Who can OHKO this?" — sweeps the ENTIRE regulation (every forme, mega included)
  * against one defender seeded with its most common ladder set (item and
  * ability included — the same defender Calc › Sweep uses), at a pickable
  * spread. Every row jumps into the Calc for verification.
@@ -9,9 +9,9 @@ import { Button } from '../../app/ui/Button';
 import { Panel } from '../../app/ui/Panel';
 import type { DexLookup } from '../../data/dex';
 import { useUsage } from '../../data/useUsage';
-import { EMPTY_SP, type AlignmentName, type SPSpread } from '../../engine/types';
+import type { AlignmentName, SPSpread } from '../../engine/types';
 import { seedSelection } from '../calc/jumpToCalc';
-import { SpreadChips, type SpreadOption } from '../teams/fields';
+import { SpreadChips, sweepSpreads } from '../teams/fields';
 import { SweepResults } from './SweepResults';
 import { useOhkoSweep, useVerifyInCalc, type SweepTarget } from './useOhkoSweep';
 
@@ -38,22 +38,20 @@ export function OhkoSweepPanel({
   if (!species) return null;
   const mon = usage?.get(defenderName);
 
-  const spreadOptions: SpreadOption[] = [
-    ...(mon?.spreads.slice(0, 3) ?? []),
-    { alignment: 'Serious', sp: { ...EMPTY_SP }, label: '0 SP' },
-  ];
+  const spreadOptions = sweepSpreads(mon);
   const active = spread ?? { alignment: spreadOptions[0].alignment as AlignmentName, sp: spreadOptions[0].sp };
   const seeded = seedSelection(species, usage, lookup);
   const target: SweepTarget = {
     species,
     set: { ...seeded.set, alignment: active.alignment, sp: { ...active.sp } },
     sourceLabel: seeded.sourceLabel,
+    edited: !!spread,
   };
   const ohkoCount = sweep.rows?.filter((r) => r.score >= 100).length ?? 0;
 
   return (
     <Panel
-      title={`Who OHKOs ${species.name}?`}
+      title={`Who can OHKO ${species.name}?`}
       aside={
         sweep.rows !== null ? <span className="stat-num text-xs text-illegal">{ohkoCount} can</span> : undefined
       }

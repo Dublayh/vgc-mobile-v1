@@ -9,8 +9,9 @@ import { pct, spreadLabel } from '../../app/ui/format';
 import { SearchSelect } from '../../app/ui/SearchSelect';
 import { TypeBadge } from '../../app/ui/TypeBadge';
 import type { DexItem, DexLookup, DexMove, DexSpecies } from '../../data/dex';
+import type { UsageMon } from '../../data/usage';
 import { useUsage } from '../../data/useUsage';
-import type { AlignmentName, ChampionsSet, SPSpread } from '../../engine/types';
+import { EMPTY_SP, type AlignmentName, type ChampionsSet, type SPSpread } from '../../engine/types';
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -84,6 +85,16 @@ export interface SpreadOption {
   pct?: number;
   /** replaces the generated "Alignment 32/32/2" text */
   label?: string;
+}
+
+/** Defender spreads for the OHKO sweeps: top 3 ladder, uninvested, max bulk per side. */
+export function sweepSpreads(mon: UsageMon | undefined): SpreadOption[] {
+  return [
+    ...(mon?.spreads.slice(0, 3) ?? []),
+    { alignment: 'Serious', sp: { ...EMPTY_SP }, label: '0 SP' },
+    { alignment: 'Bold', sp: { ...EMPTY_SP, hp: 32, def: 32, spd: 2 }, label: 'Max Def' },
+    { alignment: 'Calm', sp: { ...EMPTY_SP, hp: 32, def: 2, spd: 32 }, label: 'Max SpD' },
+  ];
 }
 
 /** One-tap spread presets (meta spreads, sweep "as" spreads). */

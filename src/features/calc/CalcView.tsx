@@ -32,13 +32,6 @@ import { seedSelection } from './jumpToCalc';
 import { MultiSweep } from './MultiSweep';
 import { OptimizerPanel } from './OptimizerPanel';
 
-interface SlotOption {
-  teamId: string;
-  slot: number;
-  team: Team;
-  set: ChampionsSet;
-}
-
 /** "Flame Orb active" chip for an orb holder — on = statused (end of turn 1 on),
  *  off = turn 1, before the orb fires. Immunity is handled by the engine. */
 function orbToggle(sel: CalcSelection | null, value: boolean, onChange: (v: boolean) => void) {
@@ -55,21 +48,8 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
   const { calcScreen, openCalc } = useUI();
   const [showPartner, setShowPartner] = useState(calc.attacker2 !== null);
 
-  const slotOptions: SlotOption[] = useMemo(
-    () =>
-      (teams ?? []).flatMap((team) =>
-        team.sets.map((set, slot) => ({ teamId: team.id, slot, team, set })),
-      ),
-    [teams],
-  );
-
   if (!teams) return null;
 
-  const pickSlot = (o: SlotOption): CalcSelection => ({
-    set: structuredClone(o.set),
-    sourceLabel: o.team.name,
-    fromTeam: true,
-  });
   const pickSpecies = (sp: DexSpecies) => seedSelection(sp, usage, lookup);
 
   const updateSet =
@@ -89,7 +69,7 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
         value={calcScreen}
         options={[
           { value: 'matchup', label: 'Matchup' },
-          { value: 'sweep', label: 'OHKO sweep' },
+          { value: 'sweep', label: 'Who can OHKO?' },
         ]}
         onChange={openCalc}
       />
@@ -101,10 +81,9 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
           <PokemonPanel
             role="Attacker"
             selected={calc.attacker}
-            slotOptions={slotOptions}
+            teams={teams}
             lookup={lookup}
             onPick={(attacker) => calc.patch({ attacker, customMove: null, expandedMove: null })}
-            pickSlot={pickSlot}
             pickSpecies={pickSpecies}
             onUpdateSet={updateSet('attacker')}
             boosts={calc.attackerBoosts}
@@ -128,10 +107,9 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
               <PokemonPanel
                 role="Partner attacker"
                 selected={calc.attacker2}
-                slotOptions={slotOptions}
+                teams={teams}
                 lookup={lookup}
                 onPick={(attacker2) => calc.patch({ attacker2 })}
-                pickSlot={pickSlot}
                 pickSpecies={pickSpecies}
                 onUpdateSet={updateSet('attacker2')}
                 boosts={calc.attacker2Boosts}
@@ -166,10 +144,9 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
           <PokemonPanel
             role="Defender"
             selected={calc.defender}
-            slotOptions={slotOptions}
+            teams={teams}
             lookup={lookup}
             onPick={(defender) => calc.patch({ defender, expandedMove: null })}
-            pickSlot={pickSlot}
             pickSpecies={pickSpecies}
             onUpdateSet={updateSet('defender')}
             boosts={calc.defenderBoosts}
@@ -213,10 +190,9 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
 function PokemonPanel({
   role,
   selected,
-  slotOptions,
+  teams,
   lookup,
   onPick,
-  pickSlot,
   pickSpecies,
   onUpdateSet,
   boosts,
@@ -226,10 +202,9 @@ function PokemonPanel({
 }: {
   role: string;
   selected: CalcSelection | null;
-  slotOptions: SlotOption[];
+  teams: Team[];
   lookup: DexLookup;
   onPick: (sel: CalcSelection) => void;
-  pickSlot: (o: SlotOption) => CalcSelection;
   pickSpecies: (sp: DexSpecies) => CalcSelection;
   onUpdateSet: (patch: Partial<ChampionsSet>) => void;
   boosts: BoostState;
@@ -239,7 +214,12 @@ function PokemonPanel({
 }) {
   const usage = useUsage();
   const [picking, setPicking] = useState(false);
-  const [source, setSource] = useState<'teams' | 'dex'>(slotOptions.length ? 'teams' : 'dex');
+  const filledTeams = teams.filter((t) => t.sets.length > 0);
+  const [source, setSource] = useState<'teams' | 'dex'>(filledTeams.length ? 'teams' : 'dex');
+  // Kept here so "Change" reopens on the team picked from last.
+  const [openTeamId, setOpenTeamId] = useState<string | null>(
+    filledTeams.length === 1 ? filledTeams[0].id : null,
+  );
 
   const showPicker = picking || !selected;
 
@@ -258,44 +238,26 @@ function PokemonPanel({
             className="mb-2"
             value={source}
             options={[
-              { value: 'teams', label: `Teams (${slotOptions.length})` },
+              { value: 'teams', label: `Teams (${filledTeams.length})` },
               { value: 'dex', label: 'Dex' },
             ]}
             onChange={setSource}
           />
 
           {source === 'teams' ? (
-            slotOptions.length === 0 ? (
+            filledTeams.length === 0 ? (
               <p className="py-2 text-sm text-ink-500">No saved sets — use Dex, or build a team.</p>
             ) : (
-              <ul className="max-h-64 overflow-y-auto">
-                {slotOptions.map((o) => {
-                  const sp = lookup.getSpecies(o.set.megaStone ?? o.set.species);
-                  if (!sp) return null;
-                  return (
-                    <li key={`${o.teamId}-${o.slot}`}>
-                      <button
-                        onClick={() => {
-                          onPick(pickSlot(o));
-                          setPicking(false);
-                        }}
-                        className="flex w-full items-center gap-2.5 border-b border-ink-800/60 px-1 py-1.5 text-left hover:bg-ink-850"
-                      >
-                        <Sprite spriteId={sp.spriteId} size={32} />
-                        <span className="flex-1">
-                          <span className="font-display text-sm font-semibold tracking-wide uppercase">
-                            {sp.name}
-                          </span>
-                          <span className="block text-xs text-ink-500">
-                            {o.team.name} · {o.set.alignment} {spreadLabel(o.set.sp)}
-                          </span>
-                        </span>
-                        {o.set.item && <span className="text-xs text-ink-400">{o.set.item}</span>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <TeamPicker
+                teams={filledTeams}
+                lookup={lookup}
+                openId={openTeamId}
+                onOpen={setOpenTeamId}
+                onPick={(set, team) => {
+                  onPick({ set: structuredClone(set), sourceLabel: team.name, fromTeam: true });
+                  setPicking(false);
+                }}
+              />
             )
           ) : (
             <SpeciesSearch
@@ -322,6 +284,83 @@ function PokemonPanel({
         />
       )}
     </Panel>
+  );
+}
+
+/** Saved teams as an accordion: tap a team to expand it, then tap a mon. */
+function TeamPicker({
+  teams,
+  lookup,
+  openId,
+  onOpen,
+  onPick,
+}: {
+  teams: Team[];
+  lookup: DexLookup;
+  openId: string | null;
+  onOpen: (id: string | null) => void;
+  onPick: (set: ChampionsSet, team: Team) => void;
+}) {
+  return (
+    <ul className="max-h-96 overflow-y-auto">
+      {teams.map((team) => {
+        const open = team.id === openId;
+        const members = team.sets.flatMap((set, slot) => {
+          const sp = lookup.getSpecies(set.megaStone ?? set.species);
+          return sp ? [{ set, slot, sp }] : [];
+        });
+        return (
+          <li key={team.id} className="border-b border-ink-800/60 last:border-0">
+            <button
+              onClick={() => onOpen(open ? null : team.id)}
+              aria-expanded={open}
+              className="flex w-full items-center gap-2 px-1 py-2 text-left hover:bg-ink-850"
+            >
+              <span
+                className={`min-w-0 flex-1 truncate font-display text-sm font-semibold tracking-wide uppercase ${
+                  open ? 'text-gold-300' : ''
+                }`}
+              >
+                {team.name}
+              </span>
+              {!open && (
+                <span className="flex shrink-0">
+                  {members.map(({ sp, slot }) => (
+                    <Sprite key={slot} spriteId={sp.spriteId} size={26} />
+                  ))}
+                </span>
+              )}
+              <span className="w-4 shrink-0 text-center text-xs text-gold-400" aria-hidden>
+                {open ? '▾' : '▸'}
+              </span>
+            </button>
+            {open && (
+              <ul className="mb-2 ml-1 border-l border-gold-600/50 pl-2">
+                {members.map(({ set, slot, sp }) => (
+                  <li key={slot}>
+                    <button
+                      onClick={() => onPick(set, team)}
+                      className="flex w-full items-center gap-2.5 px-1 py-1.5 text-left hover:bg-ink-850"
+                    >
+                      <Sprite spriteId={sp.spriteId} size={32} />
+                      <span className="flex-1">
+                        <span className="font-display text-sm font-semibold tracking-wide uppercase">
+                          {sp.name}
+                        </span>
+                        <span className="block text-xs text-ink-500">
+                          {set.alignment} {spreadLabel(set.sp)}
+                        </span>
+                      </span>
+                      {set.item && <span className="text-xs text-ink-400">{set.item}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

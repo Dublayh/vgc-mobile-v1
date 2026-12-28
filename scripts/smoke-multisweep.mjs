@@ -10,7 +10,7 @@ page.on('console', (m) => {
 });
 
 await page.goto('http://localhost:5173/?seed#calc', { waitUntil: 'networkidle' });
-await page.getByRole('button', { name: 'OHKO sweep', exact: true }).click();
+await page.getByRole('button', { name: 'Who can OHKO?', exact: true }).click();
 
 const addTarget = async (name) => {
   await page.getByPlaceholder(/Add a target/).fill(name);
@@ -20,9 +20,31 @@ const addTarget = async (name) => {
 await addTarget('tyranitar');
 await addTarget('kingambit');
 
-await page.getByRole('button', { name: /Who OHKOs all 2/ }).click();
+await page.getByRole('button', { name: /Who can OHKO all 2/ }).click();
 await page.waitForSelector('text=/\\d+ can/', { timeout: 120000 });
 const canText = await page.getByText(/\d+ can/).first().textContent();
+
+// Items: Life Orb on attackers must add qualifiers; itemless targets re-run clean.
+const count = async () => {
+  await page.getByRole('button', { name: /Who can OHKO all 2/ }).click();
+  await page.waitForSelector('text=/\\d+ can$/', { timeout: 120000 });
+  return parseInt(await page.getByText(/^\d+ can$/).first().textContent());
+};
+await page.getByRole('button', { name: 'Target items', exact: true }).click();
+const itemless = await count();
+await page.getByRole('button', { name: 'Target items', exact: true }).click();
+await page.getByRole('button', { name: 'Attacker item', exact: true }).click();
+const withOrb = await count();
+console.log('can OHKO — default:', parseInt(canText), '| targets itemless:', itemless, '| Life Orb:', withOrb);
+if (withOrb <= parseInt(canText)) errors.push('Life Orb did not add qualifiers');
+
+// Spread + weather: max SpD Tyranitar in sand must cut the list.
+await page.getByRole('button', { name: 'Max SpD', exact: true }).first().click();
+await page.getByRole('button', { name: 'Sand', exact: true }).click();
+const bulkySand = await count();
+console.log('Life Orb vs max SpD Tyranitar in sand:', bulkySand);
+if (bulkySand >= withOrb) errors.push('bulk + sand did not remove qualifiers');
+
 const rows = await page.locator('span.font-display.text-sm').allTextContents();
 const topFive = rows.slice(0, 5);
 await page.screenshot({ path: (process.argv[2] ?? 'ms') + '-list.png', fullPage: true });

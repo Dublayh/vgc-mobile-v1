@@ -115,7 +115,7 @@ Full project plan: `champions-teambuilder-plan.md` (domain model, data pipeline,
   (megas inferred from held stones; SP spreads aren't published, so fill those
   in the editor).
 
-- ✅ **Post-plan additions**: Calc › **OHKO sweep** screen — pick up to 4 targets
+- ✅ **Post-plan additions**: Calc › **Who can OHKO?** screen — pick up to 4 targets
   (usage-seeded meta spreads) and sweep the regulation for attackers that OHKO
   ALL of them (or ANY, toggleable), ranked by weakest/best matchup, with
   attacker filters (type combo + ability) applied pre-sweep for instant filtered
@@ -172,7 +172,7 @@ fresh tournament results.
   `smoke-advisor.mjs` (counters, deep link, completer loop),
   `smoke-share.mjs` (share URL round trip), `smoke-tourney.mjs` (tournament
   list → import → editor, mega-from-stone inference), `smoke-multisweep.mjs`
-  (Calc › OHKO sweep: multi-target intersection + cell verify).
+  (Calc › Who can OHKO?: multi-target intersection + cell verify).
 - Append `?seed` to any dev URL to (re)create the demo team, then deep-link:
   `/?seed#teams/demo-team` (team editor) · `/?seed#teams/demo-team/0` (set editor) ·
   `#dex/garchomp` (dex detail).

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { DexLookup, type RegulationData } from '../../data/dex';
 import { EMPTY_SP, type ChampionsSet } from '../../engine/types';
-import { prepareDefender, sweepOne } from './ohkoSweep';
+import { moveInWeather, prepareDefender, sweepOne } from './ohkoSweep';
 // Real generated bundles — the sweep spans actual regulation data.
 import dexJson from '../../../public/data/dex.json';
 import regJson from '../../../public/data/regulations/m-b.json';
@@ -94,6 +94,52 @@ describe('ohkoSweep', () => {
     const earthPower = entry.alternatives.find((o) => o.move === 'Earth Power');
     expect(earthPower).toBeDefined();
     expect(earthPower!.maxPercent).toBeGreaterThanOrEqual(100); // it OHKOs
+  });
+
+  test('attackerItem boosts attackers but never replaces a mega stone', () => {
+    const types = ['Flying', 'Steel'];
+    const garchomp = lookup.getSpecies('Garchomp')!;
+    const plain = sweepOne(garchomp, defender, types, lookup)!;
+    const orb = sweepOne(garchomp, defender, types, lookup, { attackerItem: 'Life Orb' })!;
+    expect(orb.item).toBe('Life Orb');
+    expect(orb.maxPercent / plain.maxPercent).toBeCloseTo(1.3, 1);
+
+    const mega = lookup.getSpecies('Camerupt-Mega')!;
+    expect(sweepOne(mega, defender, types, lookup, { attackerItem: 'Life Orb' })).toEqual(
+      sweepOne(mega, defender, types, lookup),
+    );
+  });
+
+  test('the defender item counts (Occa Berry halves a super-effective Fire hit)', () => {
+    const camerupt = lookup.getSpecies('Camerupt-Mega')!;
+    const occa = prepareDefender({ ...CORVIKNIGHT, item: 'Occa Berry' });
+    const fire = (d: typeof defender) =>
+      sweepOne(camerupt, d, ['Flying', 'Steel'], lookup, { keepThreshold: 0 })!.alternatives.find(
+        (o) => o.moveType === 'Fire',
+      )!.maxPercent;
+    expect(fire(occa) / fire(defender)).toBeCloseTo(0.5, 1);
+  });
+
+  test('weather: sand bulks Rock types, sun boosts Fire', () => {
+    const ttar = prepareDefender({ ...CORVIKNIGHT, species: 'Tyranitar', ability: 'Sand Stream' });
+    const special = (weather?: 'Sand') =>
+      sweepOne(lookup.getSpecies('Primarina')!, ttar, ['Rock', 'Dark'], lookup, { weather, keepThreshold: 0 })!
+        .alternatives.find((o) => o.move === 'Moonblast')!.maxPercent;
+    expect(special('Sand') / special()).toBeCloseTo(1 / 1.5, 1);
+
+    const camerupt = lookup.getSpecies('Camerupt-Mega')!;
+    const dry = sweepOne(camerupt, defender, ['Flying', 'Steel'], lookup)!;
+    const sun = sweepOne(camerupt, defender, ['Flying', 'Steel'], lookup, { weather: 'Sun' })!;
+    expect(sun.maxPercent / dry.maxPercent).toBeCloseTo(1.5, 1);
+  });
+
+  test('moveInWeather: Weather Ball changes type, charge moves lose the drawback', () => {
+    const ball = lookup.getMove('Weather Ball')!;
+    expect(moveInWeather(ball, 'Rain')).toMatchObject({ type: 'Water', basePower: 100 });
+    expect(moveInWeather(ball, undefined)).toBe(ball);
+    const beam = lookup.getMove('Solar Beam')!;
+    expect(moveInWeather(beam, 'Rain').drawback).toBe('charge turn');
+    expect(moveInWeather(beam, 'Sun').drawback).toBeUndefined();
   });
 
   test('bulky defender spread lowers the numbers vs 0 SP', () => {

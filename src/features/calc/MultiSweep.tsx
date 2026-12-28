@@ -1,18 +1,18 @@
 /**
- * Multi-target OHKO sweep (Calc › Sweep): "who OHKOs Tyranitar AND Kingambit?"
+ * Multi-target OHKO sweep (Calc › Sweep): "who can OHKO Tyranitar AND Kingambit?"
  * Sweeps every regulation forme at max offensive investment against up to four
  * usage-seeded targets and ranks attackers by their WEAKEST matchup, so the
  * top of the list answers the whole core. Same engine + result list as the
- * dex "Who OHKOs this?" panel (useOhkoSweep / SweepResults).
+ * dex "Who can OHKO this?" panel (useOhkoSweep / SweepResults).
  */
-import { useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Button } from '../../app/ui/Button';
-import { Segmented } from '../../app/ui/Chip';
+import { Chip, Segmented } from '../../app/ui/Chip';
 import { Panel } from '../../app/ui/Panel';
 import { SearchSelect } from '../../app/ui/SearchSelect';
 import { Sprite } from '../../app/ui/Sprite';
 import { POKEMON_TYPES, TypeBadge } from '../../app/ui/TypeBadge';
-import type { DexAbility, DexLookup, DexSpecies } from '../../data/dex';
+import type { DexAbility, DexItem, DexLookup, DexSpecies } from '../../data/dex';
 import { useUsage } from '../../data/useUsage';
 import { SweepResults } from '../analysis/SweepResults';
 import {
@@ -22,19 +22,62 @@ import {
   type SweepTarget,
 } from '../analysis/useOhkoSweep';
 import { SpeciesSearch } from '../dex/SpeciesSearch';
+import type { FieldOptions } from '../../engine/calc';
+import type { ChampionsSet } from '../../engine/types';
+import { ItemField, ItemRow, SpreadChips, sweepSpreads, useSetUsage } from '../teams/fields';
 import { seedSelection } from './jumpToCalc';
 
 const MAX_TARGETS = 4;
 
+type Weather = FieldOptions['weather'];
+const WEATHERS: { value: Weather; label: string }[] = [
+  { value: undefined, label: 'None' },
+  { value: 'Sun', label: 'Sun' },
+  { value: 'Rain', label: 'Rain' },
+  { value: 'Sand', label: 'Sand' },
+  { value: 'Snow', label: 'Snow' },
+];
+
+/** Usual damage items, listed first in the attacker picker. */
+const COMMON_ATTACK_ITEMS = ['Life Orb', 'Choice Band', 'Choice Specs', 'Expert Belt'];
+
 export function MultiSweep({ lookup }: { lookup: DexLookup }) {
   const usage = useUsage();
   const sweep = useOhkoSweep(lookup);
-  const verify = useVerifyInCalc(lookup);
+  const [weather, setWeather] = useState<Weather>(undefined);
+  const verify = useVerifyInCalc(lookup, weather);
 
   const [targets, setTargets] = useState<SweepTarget[]>([]);
   const [matchMode, setMatchMode] = useState<MatchMode>('all');
   const [filterTypes, setFilterTypes] = useState<string[]>([]);
   const [filterAbility, setFilterAbility] = useState<DexAbility | undefined>();
+
+  const [attackerItemOn, setAttackerItemOn] = useState(false);
+  const [pickedItem, setPickedItem] = useState<DexItem | undefined>(() => lookup.getItem('Life Orb'));
+  const [targetItemsOn, setTargetItemsOn] = useState(true);
+
+  const attackerItems = useMemo(() => {
+    const rank = (i: DexItem) => {
+      const at = COMMON_ATTACK_ITEMS.indexOf(i.name);
+      return at < 0 ? COMMON_ATTACK_ITEMS.length : at;
+    };
+    return lookup.items
+      .filter((i) => !lookup.regulation.bannedItems.includes(i.name) && lookup.stoneFormes(i).length === 0)
+      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  }, [lookup]);
+  const attackerItem = attackerItemOn ? pickedItem?.name : undefined;
+  // Toggled off, targets are itemless; the picked items are kept for toggling
+  // back on. Megas always hold their stone.
+  const activeTargets = targetItemsOn
+    ? targets
+    : targets.map((t) => (t.set.megaStone || !t.set.item ? t : { ...t, set: { ...t.set, item: undefined }, edited: true }));
+
+  const patchTarget = (id: string, patch: Partial<ChampionsSet>) => {
+    setTargets(
+      targets.map((t) => (t.species.id === id ? { ...t, set: { ...t.set, ...patch }, edited: true } : t)),
+    );
+    sweep.reset();
+  };
 
   const addTarget = (species: DexSpecies) => {
     const { set, sourceLabel } = seedSelection(species, usage, lookup);
@@ -43,8 +86,10 @@ export function MultiSweep({ lookup }: { lookup: DexLookup }) {
   };
   const filtered = filterTypes.length > 0 || !!filterAbility;
   const run = () =>
-    sweep.run(targets, {
+    sweep.run(activeTargets, {
       matchMode,
+      attackerItem,
+      weather,
       attackerFilter: (s) =>
         filterTypes.every((ft) => s.types.some((st) => st.toLowerCase() === ft)) &&
         (!filterAbility || s.abilities.includes(filterAbility.name)),
@@ -88,6 +133,91 @@ export function MultiSweep({ lookup }: { lookup: DexLookup }) {
           />
         )}
       </Panel>
+
+      {targets.length > 0 && (
+        <Panel title={targets.length === 1 ? 'Target spread' : 'Target spreads'}>
+          <div className="flex flex-col gap-3">
+            {targets.map((t) => (
+              <div key={t.species.id}>
+                <p className="label-caps mb-1.5">{t.species.name}</p>
+                <SpreadChips
+                  named
+                  size="xs"
+                  spreads={sweepSpreads(usage?.get(t.species.name))}
+                  current={t.set}
+                  onPick={(alignment, sp) => patchTarget(t.species.id, { alignment, sp })}
+                />
+              </div>
+            ))}
+            <p className="text-xs text-ink-500">
+              Percentages are ladder usage. Max Def is Bold 32 HP / 32 Def / 2 SpD; Max SpD is Calm 32
+              HP / 2 Def / 32 SpD.
+            </p>
+          </div>
+        </Panel>
+      )}
+
+      {targets.length > 0 && (
+        <Panel title="Items & weather">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="label-caps w-16">Weather</span>
+              <Segmented<Weather>
+                value={weather}
+                options={WEATHERS}
+                onChange={(w) => {
+                  setWeather(w);
+                  sweep.reset();
+                }}
+              />
+            </div>
+            <ItemToggle
+              label="Attacker item"
+              on={attackerItemOn}
+              onToggle={(on) => {
+                setAttackerItemOn(on);
+                sweep.reset();
+              }}
+            >
+              <SearchSelect<DexItem>
+                value={pickedItem}
+                placeholder="Pick an item"
+                options={attackerItems}
+                keyOf={(i) => i.id}
+                filter={(i, q) => i.name.toLowerCase().includes(q)}
+                renderValue={(i) => <ItemRow item={i} />}
+                renderOption={(i) => <ItemRow item={i} />}
+                onSelect={(i) => {
+                  setPickedItem(i);
+                  sweep.reset();
+                }}
+              />
+              <p className="mt-1 text-xs text-ink-500">
+                Held by every attacker except megas, which keep their stone.
+              </p>
+            </ItemToggle>
+            <ItemToggle
+              label={targets.length === 1 ? 'Target item' : 'Target items'}
+              on={targetItemsOn}
+              onToggle={(on) => {
+                setTargetItemsOn(on);
+                sweep.reset();
+              }}
+            >
+              <div className="flex flex-col gap-1.5">
+                {targets.map((t) => (
+                  <TargetItem
+                    key={t.species.id}
+                    target={t}
+                    lookup={lookup}
+                    onChange={(item) => patchTarget(t.species.id, { item })}
+                  />
+                ))}
+              </div>
+            </ItemToggle>
+          </div>
+        </Panel>
+      )}
 
       {targets.length > 0 && (
         <Panel title="Attacker filters" aside={<span className="label-caps">optional</span>}>
@@ -163,7 +293,7 @@ export function MultiSweep({ lookup }: { lookup: DexLookup }) {
           <Button variant="primary" onClick={run} disabled={sweep.running}>
             {sweep.running
               ? `Sweeping… ${sweep.progress}%`
-              : `Who OHKOs ${targets.length === 1 ? 'it' : targetLabel}?`}
+              : `Who can OHKO ${targets.length === 1 ? 'it' : targetLabel}?`}
           </Button>
           {sweep.running && (
             <div className="h-1.5 flex-1 bg-ink-800">
@@ -175,7 +305,7 @@ export function MultiSweep({ lookup }: { lookup: DexLookup }) {
 
       {sweep.rows !== null && (
         <Panel
-          title={`OHKOs ${targets.length === 1 ? targetLabel : matchMode === 'all' ? `all ${targets.length} targets` : 'at least one target'}`}
+          title={`Can OHKO ${targets.length === 1 ? targetLabel : matchMode === 'all' ? `all ${targets.length} targets` : 'at least one target'}`}
           aside={
             <span className="stat-num text-xs text-illegal">
               {sweep.rows.filter((r) => r.score >= 100).length} can
@@ -184,14 +314,69 @@ export function MultiSweep({ lookup }: { lookup: DexLookup }) {
         >
           <SweepResults
             rows={sweep.rows}
-            targets={targets}
+            targets={activeTargets}
+            attackerItem={attackerItem}
+            weather={weather}
+            targetItems={targetItemsOn}
             matchMode={matchMode}
             gameMode={sweep.gameMode}
             filtered={filtered}
-            onVerify={(row, idx, option) => verify(row, targets[idx], idx, option)}
+            onVerify={(row, idx, option) => verify(row, activeTargets[idx], idx, option)}
           />
         </Panel>
       )}
+    </div>
+  );
+}
+
+function ItemToggle({
+  label,
+  on,
+  onToggle,
+  children,
+}: {
+  label: string;
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  /** pickers, shown while on */
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <span className="label-caps">{label}</span>
+        <Chip active={on} aria-pressed={on} aria-label={label} onClick={() => onToggle(!on)}>
+          {on ? 'On' : 'Off'}
+        </Chip>
+      </div>
+      {on && <div className="mt-1.5">{children}</div>}
+    </div>
+  );
+}
+
+/** One target's item: starts as its top ladder item, options usage-ranked. */
+function TargetItem({
+  target,
+  lookup,
+  onChange,
+}: {
+  target: SweepTarget;
+  lookup: DexLookup;
+  onChange: (item: string | undefined) => void;
+}) {
+  const { itemOptions, itemUsage } = useSetUsage(target.set, lookup);
+  return (
+    <div className="flex items-center gap-1.5">
+      <Sprite spriteId={target.species.spriteId} size={28} />
+      <div className="flex-1">
+        <ItemField
+          set={target.set}
+          lookup={lookup}
+          itemOptions={itemOptions}
+          itemUsage={itemUsage}
+          onChange={onChange}
+        />
+      </div>
     </div>
   );
 }

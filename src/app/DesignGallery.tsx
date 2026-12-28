@@ -32,7 +32,7 @@ export function DesignGallery() {
             value={segment}
             options={[
               { value: 'matchup', label: 'Matchup' },
-              { value: 'sweep', label: 'OHKO sweep' },
+              { value: 'sweep', label: 'Who can OHKO?' },
             ]}
             onChange={setSegment}
           />

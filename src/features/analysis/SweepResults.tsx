@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Sprite } from '../../app/ui/Sprite';
 import { TypeBadge } from '../../app/ui/TypeBadge';
+import type { FieldOptions } from '../../engine/calc';
 import type { OhkoEntry, OhkoMoveOption } from './ohkoSweep';
 import { isDrawbackOnly, KEEP_THRESHOLD, type MatchMode, type SweepRowData, type SweepTarget } from './useOhkoSweep';
 
@@ -16,6 +17,9 @@ export function SweepResults({
   onVerify,
   gameMode,
   filtered,
+  attackerItem,
+  targetItems = true,
+  weather,
 }: {
   rows: SweepRowData[];
   targets: SweepTarget[];
@@ -24,9 +28,16 @@ export function SweepResults({
   gameMode: 'Doubles' | 'Singles';
   /** attacker filters were applied (wording only) */
   filtered?: boolean;
+  /** item the attackers were swept with (wording only) */
+  attackerItem?: string;
+  /** false = targets were swept itemless (wording only) */
+  targetItems?: boolean;
+  /** weather the sweep ran in (wording only) */
+  weather?: FieldOptions['weather'];
 }) {
   const [showAll, setShowAll] = useState(false);
   const single = targets.length === 1;
+  const sashed = targets.some((t) => t.set.item === 'Focus Sash');
   const ohkos = rows.filter((r) => r.score >= 100);
   const near = rows.filter((r) => r.score < 100 && r.score >= KEEP_THRESHOLD);
   const drawback = single ? rows.filter(isDrawbackOnly) : [];
@@ -43,7 +54,8 @@ export function SweepResults({
         <p className="text-sm text-legal">
           Nothing {filtered ? 'matching the filters' : 'in the regulation'} OHKOs{' '}
           {single ? 'this spread' : matchMode === 'all' ? 'every target' : 'any target'} at max
-          itemless investment{near.length > 0 ? ' — see the closest below' : ''}.
+          investment {attackerItem ? `with ${attackerItem}` : 'without an item'}
+          {near.length > 0 ? ' — see the closest below' : ''}.
         </p>
       )}
       {shownOhkos.map((r) => (
@@ -79,10 +91,13 @@ export function SweepResults({
         </button>
       )}
       <p className="mt-2 text-xs text-ink-500">
-        Max rolls: attackers at 32 SP +nature, no item, best practical learnset move per target (
-        {gameMode.toLowerCase()}). Targets use their top ladder set
-        {single ? ' with the spread picked above' : ''}. Items (Life Orb, Choice) hit harder — tap a
-        line to verify it in the Matchup calc.
+        Max rolls: attackers at 32 SP +nature,{' '}
+        {attackerItem ? `holding ${attackerItem} (megas keep their stone)` : 'no item'}, best practical learnset move per target (
+        {gameMode.toLowerCase()}, {weather ? `in ${weather.toLowerCase()}` : 'no weather'}). Targets use their top ladder set plus any changes above
+        {targetItems ? '' : ', without items'}.
+        {sashed ? ' Focus Sash survival is not counted.' : ''}
+        {attackerItem ? '' : ' Items (Life Orb, Choice) hit harder.'} Tap a line to verify it in the
+        Matchup calc.
       </p>
     </div>
   );
