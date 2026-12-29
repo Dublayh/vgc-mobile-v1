@@ -5,7 +5,8 @@ import regJson from '../../../public/data/regulations/m-c.json';
 import usageJson from '../../../public/data/usage/m-c.json';
 import { DexLookup, type RegulationData } from '../../data/dex';
 import { UsageLookup } from '../../data/usage';
-import { teamViolations } from '../../engine/legality';
+import { setViolations, teamViolations } from '../../engine/legality';
+import { legalFormes, metaFoes, resolveSet } from './suggestedSet';
 import { validateSP } from '../../engine/stats';
 import type { MatchupAudit } from '../../engine/threat';
 import type { ChampionsSet } from '../../engine/types';
@@ -165,7 +166,30 @@ describe('worthIt', () => {
   });
 });
 
-describe('buildToBeat', () => {
+describe('resolveSet', () => {
+  it('has a legal four-move set for every mon in the regulation', () => {
+    const foes = metaFoes(usage, lookup);
+    const ctx = lookup.legalityContext();
+    const formes = legalFormes(lookup);
+    expect(formes.length).toBeGreaterThan(300);
+    for (const { name } of formes) {
+      const found = resolveSet(name, lookup, usage, foes);
+      expect(found, name).not.toBeNull();
+      if (!found!.generated) continue;
+      expect(setViolations(found!.set, ctx), name).toEqual([]);
+      expect(found!.set.moves.filter(Boolean), name).toHaveLength(4);
+      expect(validateSP(found!.set.sp).valid, name).toBe(true);
+    }
+  });
+
+  it('prefers what people really run', () => {
+    expect(resolveSet('Incineroar', lookup, usage)!.generated).toBe(false);
+    expect(resolveSet('Umbreon', lookup, usage)!.generated).toBe(true);
+  });
+});
+
+// A whole build takes seconds, and CI machines are several times slower than a desktop.
+describe('buildToBeat', { timeout: 60_000 }, () => {
   const targets = ['Incineroar', 'Sneasler', 'Whimsicott'];
 
   it('returns different, legal teams of six with a plan for every target', async () => {
@@ -214,6 +238,17 @@ describe('buildToBeat', () => {
       // Gains are about the targets, not some other mon.
       for (const r of tuned!.reasons.filter((x) => x.kind === 'gain'))
         expect(['Garchomp', 'Kingambit', 'Rillaboom']).toContain(r.foe);
+    }
+  });
+
+  it('works with mons nobody has ladder data for, as target and as pick', async () => {
+    const umbreon = resolveSet('Umbreon', lookup, usage)!.set;
+    const teams = (await buildToBeat({ targets: ['Machamp'], locked: [umbreon], usage, lookup }))!;
+    expect(teams.length).toBeGreaterThan(0);
+    for (const t of teams) {
+      expect(t.names).toContain('Umbreon');
+      expect(t.generated[t.names.indexOf('Umbreon')]).toBe(true);
+      expect(t.plans.map((p) => [p.name, p.generated])).toEqual([['Machamp', true]]);
     }
   });
 

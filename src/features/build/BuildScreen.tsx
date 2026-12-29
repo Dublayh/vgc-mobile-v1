@@ -14,19 +14,21 @@ import { Sprite } from '../../app/ui/Sprite';
 import type { DexLookup } from '../../data/dex';
 import { baseSpeciesName } from '../../data/formes';
 import type { UsageLookup } from '../../data/usage';
+import { useNewFormes } from '../../data/useNewFormes';
 import { putTeam } from '../../storage/teams';
 import { VerdictGroup } from '../analysis/VerdictGroup';
 import { SpeciesSearch } from '../dex/SpeciesSearch';
-import { usageMonToSet } from '../meta/threatSet';
 import { useMetaPool } from '../meta/useMetaPool';
 import { buildToBeat, isAvoided, MAX_AVOIDED, MAX_LOCKED, MAX_TARGETS, type BuiltTeam, type TargetPlan } from './buildToBeat';
 import { playText } from './playText';
+import { legalFormes, resolveSet } from './suggestedSet';
 
 /** Survives opening a saved team and coming back (session only). */
 let last: { key: string; teams: BuiltTeam[] } | null = null;
 
 export function BuildScreen({ lookup }: { lookup: DexLookup }) {
   const usage = useMetaPool(lookup);
+  const fresh = useNewFormes(lookup, usage);
   const gameMode = useSettings((s) => s.gameMode);
   const { openBuild, buildTargets: targets, buildKeep: keep, buildAvoid: avoid } = useUI();
   const { setBuildTargets, setBuildKeep, setBuildAvoid } = useUI();
@@ -53,11 +55,8 @@ export function BuildScreen({ lookup }: { lookup: DexLookup }) {
     setError(false);
     setProgress(0);
     try {
-      const locked = keep.flatMap((n) => {
-        const mon = pool.get(n);
-        return (mon && usageMonToSet(mon, lookup)) || [];
-      });
-      const out = await buildToBeat({ targets, locked, avoid, usage: pool, lookup, onProgress: setProgress, cancelled });
+      const locked = keep.flatMap((n) => resolveSet(n, lookup, pool)?.set ?? []);
+      const out = await buildToBeat({ targets, locked, avoid, fresh, usage: pool, lookup, onProgress: setProgress, cancelled });
       if (!out || cancelled()) return;
       last = { key, teams: out };
       setTeams(out);
@@ -87,7 +86,7 @@ export function BuildScreen({ lookup }: { lookup: DexLookup }) {
         <p className="border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">
           This builds doubles teams only. Switch to 2v2 at the top of the screen to use it.
         </p>
-      ) : usage === undefined ? (
+      ) : usage === undefined || !fresh ? (
         <p className="label-caps">Loading usage data…</p>
       ) : usage === null ? (
         <p className="text-sm text-ink-500">This needs usage data, which couldn't be loaded.</p>
@@ -178,9 +177,7 @@ function PickList({
 }) {
   // The optional list starts folded: on a phone two long lists hide the button.
   const [open, setOpen] = useState(!optional || names.length > 0);
-  const species = usage.mons.flatMap((m) =>
-    names.includes(m.name) || (allow && !allow(m.name)) ? [] : (lookup.getSpecies(m.name) ?? []),
-  );
+  const species = legalFormes(lookup).filter((s) => !names.includes(s.name) && (!allow || allow(s.name)));
   return (
     <Panel
       title={title}
@@ -216,11 +213,11 @@ function PickList({
             placeholder={placeholder}
             limit={30}
             showTypes={false}
+            ownUsage
             spriteSize={28}
             listClass="max-h-44 overflow-y-auto"
             onPick={(s) => {
-              const mon = usage.get(s.name);
-              if (mon) onChange([...names, mon.name]);
+              onChange([...names, s.name]);
             }}
           />
         )
@@ -282,7 +279,10 @@ function Results({
                 <span className="block text-xs text-ink-400">
                   {[set.item, set.moves.filter(Boolean).join(' / ')].filter(Boolean).join(' · ')}
                 </span>
-                <SpreadLine set={set} tuned={team.tuned[i]} />
+                {team.generated[i] && (
+                  <span className="block text-xs text-info">Suggested set: no ladder data for this one yet</span>
+                )}
+                <SpreadLine set={set} tuned={team.tuned[i]} generated={team.generated[i]} />
               </span>
             </li>
           ))}
@@ -325,7 +325,15 @@ const MAX_GAINS = 3;
 const MAX_COSTS = 2;
 
 /** The spread, and when it was tuned: what it buys, what it costs, what it was. */
-function SpreadLine({ set, tuned }: { set: BuiltTeam['sets'][number]; tuned: BuiltTeam['tuned'][number] }) {
+function SpreadLine({
+  set,
+  tuned,
+  generated,
+}: {
+  set: BuiltTeam['sets'][number];
+  tuned: BuiltTeam['tuned'][number];
+  generated: boolean;
+}) {
   const line = (s: Pick<typeof set, 'alignment' | 'sp'>) => `${s.alignment} · ${spreadLabel(s.sp, 'named') || '0 SP'}`;
   const list = (kind: 'gain' | 'cost', max: number) =>
     tuned?.reasons.filter((r) => r.kind === kind).slice(0, max).map((r) => r.text).join(', ');
@@ -337,7 +345,7 @@ function SpreadLine({ set, tuned }: { set: BuiltTeam['sets'][number]; tuned: Bui
         <>
           <span className="block text-legal">Tuned: {list('gain', MAX_GAINS)}</span>
           {costs && <span className="block text-warn">Costs: {costs}</span>}
-          <span className="block text-ink-500">Usually {line(tuned.from)}</span>
+          <span className="block text-ink-500">{generated ? 'Before tuning' : 'Usually'} {line(tuned.from)}</span>
         </>
       )}
     </span>
@@ -374,6 +382,9 @@ function PlanCard({ plan, team, lookup }: { plan: TargetPlan; team: BuiltTeam; l
           </li>
         ))}
       </ol>
+      {plan.generated && (
+        <p className="mt-1 text-xs text-info">There is no ladder data for {plan.name}, so its set here is a guess.</p>
+      )}
       {backup && plan.backup && (
         <p className="mt-2 text-xs text-ink-400">
           <span className="label-caps">Backup</span> {backup.join(' + ')}:{' '}
