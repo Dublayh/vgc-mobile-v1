@@ -166,6 +166,26 @@ function normMove(raw: string): string {
   return raw;
 }
 
+const learnsets = new Map<string, string[]>(
+  (
+    JSON.parse(readFileSync(join(DATA_DIR, 'dex.json'), 'utf8')) as {
+      species: { name: string; learnset: string[] }[];
+    }
+  ).species.map((s) => [s.name, s.learnset]),
+);
+
+/**
+ * Limitless lists both genders under one name ("Indeedee"), but their movepools
+ * differ: Follow Me means Indeedee-F. Take the female forme when it can learn
+ * more of the listed moves; equal means unknown, so keep the source's name.
+ */
+function genderForme(species: string, moves: string[] = []): string {
+  const female = `${species}-F`;
+  const known = (name: string) =>
+    moves.filter((m) => learnsets.get(name)?.includes(toID(m))).length;
+  return learnsets.has(female) && known(female) > known(species) ? female : species;
+}
+
 /** Normalize one standings row into a TournamentTeam, or null if it can't ship. */
 function toTeam(row: ApiStanding, eventName: string): TournamentTeam | null {
   if (typeof row.placing !== 'number' || !Array.isArray(row.decklist)) return null;
@@ -192,6 +212,7 @@ function toTeam(row: ApiStanding, eventName: string): TournamentTeam | null {
     if (Array.isArray(raw.attacks) && raw.attacks.length > 0) {
       mon.moves = raw.attacks.map(normMove);
     }
+    mon.species = genderForme(mon.species, mon.moves);
     mons.push(mon);
   }
 

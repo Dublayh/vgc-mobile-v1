@@ -22,13 +22,13 @@ await page.getByRole('button', { name: 'Usage', exact: true }).click(); // back 
 await page.getByRole('button', { name: '‹ Usage' }).click().catch(() => {});
 await page.getByRole('button', { name: 'Speed', exact: true }).click();
 await page.waitForTimeout(400);
-const speedRows = await page.getByText(/max speed/).count();
+const speedRows = await page.getByText(/Against the most used/i).count();
 await page.screenshot({ path: (process.argv[2] ?? 'meta') + '-speed.png', fullPage: true });
 
 // Threat audit — default view is "Worst matchups": wait for the audit ranking.
 await page.getByRole('button', { name: 'Threats', exact: true }).click();
-await page.waitForSelector('text=/lose|shaky|safe/', { timeout: 60000 });
-const worstRows = await page.getByText(/\d+ (lose|shaky)/).count();
+await page.waitForSelector('text=/^(Lose|Shaky|Safe)/', { timeout: 60000 });
+const worstRows = await page.getByText(/^(Lose|Shaky)/).count();
 // Then the browse view still works as before.
 await page.getByRole('button', { name: 'Browse by usage' }).click();
 await page.getByPlaceholder(/pick a threat/i).fill('gholdengo');

@@ -23,41 +23,43 @@ await page.getByText('Earthquake').first().click(); // expand detail
 await page.waitForTimeout(300);
 const hasDescription = await page.getByText(/vs\./).first().isVisible().catch(() => false);
 
-// Panels are located by their heading — loose text matching also hits the
-// Damage panel ("…vs this defender").
+// Phone layout: a compact card per side; "Change" and "Edit set" unfold a
+// panel below the cards.
 const panelByHeading = (name) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) });
+const card = (role) =>
+  page.locator('div.chamfer').filter({ has: page.getByRole('button', { name: `Edit ${role} set` }) });
 
-// Team pick must carry the SAVED spread (demo Garchomp = 66/66) and say so.
-const attackerPanel = panelByHeading('Attacker');
+// Team pick must carry the SAVED spread (demo Garchomp = 222 Atk) and say so.
+const attackerPanel = card('attacker');
 const savedSpreadShown =
-  (await attackerPanel.getByText(/66\/66 SP/).count()) > 0 &&
+  (await attackerPanel.getByText(/222/).count()) > 0 &&
   (await attackerPanel.getByText(/from Sand core/).count()) > 0;
 
 // Defender from the whole dex (not a saved team): switch source and search.
 // Kingambit is #1 in usage, so the pick must seed its real meta set (not 0 SP).
-const defenderPanel = panelByHeading('Defender');
-await defenderPanel.getByRole('button', { name: 'Change' }).click();
-await defenderPanel.getByRole('button', { name: 'Dex', exact: true }).click();
-await defenderPanel.getByPlaceholder('Search the whole dex…').fill('kingambit');
-await defenderPanel.getByRole('button', { name: /kingambit/i }).click();
+await page.getByRole('button', { name: 'Change defender' }).click();
+const picker = panelByHeading('Choose Defender');
+await picker.getByRole('button', { name: 'Dex', exact: true }).click();
+await picker.getByPlaceholder('Search the whole dex…').fill('kingambit');
+await picker.getByRole('button', { name: /kingambit/i }).click();
 await page.waitForTimeout(400);
 const dexDefenderRows = await page.getByText(/%/).count();
-const seedLabel = await defenderPanel.getByText(/\/66 SP/).textContent().catch(() => '');
-const usageSeeded = !!seedLabel && !seedLabel.includes('0/66');
+const seedLabel = await card('defender').getByText(/meta set/).textContent({ timeout: 5000 }).catch(() => '');
+const usageSeeded = !!seedLabel;
 
 // Editing the spread must change the damage result.
-const firstRow = () => page.locator('section', { hasText: 'Damage' }).last().getByText(/\d+(\.\d+)? - \d+(\.\d+)?%/).first().textContent();
+const firstRow = () => panelByHeading('Damage').getByText(/\d+(\.\d+)? - \d+(\.\d+)?%/).first().textContent();
 const before = await firstRow();
-await defenderPanel.getByRole('button', { name: 'Edit set' }).click();
-await defenderPanel.getByText('Clear', { exact: true }).click(); // 0 SP preset (not the item ✕)
+await page.getByRole('button', { name: 'Edit defender set' }).click();
+await panelByHeading('Edit Defender').getByText('Clear', { exact: true }).click(); // 0 SP preset (not the item ✕)
 await page.waitForTimeout(400);
 const after = await firstRow();
 const editChangesDamage = before !== after;
 
 // Team-sourced attacker must be adjustable too (calc-only scratch edit).
-await attackerPanel.getByRole('button', { name: 'Edit set' }).click();
-await attackerPanel.getByText('Clear', { exact: true }).click();
+await page.getByRole('button', { name: 'Edit attacker set' }).click();
+await panelByHeading('Edit Attacker').getByText('Clear', { exact: true }).click();
 await page.waitForTimeout(400);
 const afterTeamEdit = await firstRow();
 const teamEditChangesDamage = afterTeamEdit !== after;

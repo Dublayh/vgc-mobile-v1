@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T08:13:57.170Z",
+  "generatedAt": "2026-12-29T08:54:19.882Z",
   "source": "play.limitlesstcg.com",
   "sourceUrl": "https://play.limitlesstcg.com/tournaments/completed?game=VGC&format=M-D",
   "events": [
@@ -2164,7 +2164,7 @@
               ]
             },
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Rocky Helmet",
               "ability": "Psychic Surge",
               "alignment": "Bold",
@@ -2966,7 +2966,7 @@
               ]
             },
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Rocky Helmet",
               "ability": "Psychic Surge",
               "alignment": "Relaxed",
@@ -4102,7 +4102,7 @@
               ]
             },
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Colbur Berry",
               "ability": "Psychic Surge",
               "alignment": "Bold",
@@ -4970,7 +4970,7 @@
               ]
             },
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Sitrus Berry",
               "ability": "Psychic Surge",
               "alignment": "Bold",
@@ -6136,7 +6136,7 @@
               ]
             },
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Rocky Helmet",
               "ability": "Psychic Surge",
               "alignment": "Sassy",
@@ -6238,7 +6238,7 @@
               ]
             },
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Rocky Helmet",
               "ability": "Psychic Surge",
               "alignment": "Relaxed",
@@ -8826,7 +8826,7 @@
               ]
             },
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Sitrus Berry",
               "ability": "Psychic Surge",
               "alignment": "Relaxed",
@@ -8940,7 +8940,7 @@
               ]
             },
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Rocky Helmet",
               "ability": "Psychic Surge",
               "alignment": "Bold",
@@ -9204,7 +9204,7 @@
           "player": "Magic_rana",
           "mons": [
             {
-              "species": "Indeedee",
+              "species": "Indeedee-F",
               "item": "Sitrus Berry",
               "ability": "Psychic Surge",
               "alignment": "Bold",

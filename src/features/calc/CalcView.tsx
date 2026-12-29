@@ -429,13 +429,10 @@ function SideCard({
           </span>
         ))}
       </p>
-      {(selected.fromTeam || selected.edited) && (
-        <p className="truncate text-xs text-ink-500">
-          {selected.fromTeam ? `from ${selected.sourceLabel}` : ''}
-          {selected.fromTeam && selected.edited ? ' · ' : ''}
-          {selected.edited ? 'edited here only' : ''}
-        </p>
-      )}
+      <p className="text-xs text-ink-500">
+        {selected.fromTeam ? `from ${selected.sourceLabel}` : selected.sourceLabel}
+        {selected.edited ? ' · edited (calc only)' : ''}
+      </p>
       <button
         onClick={() => onOpen('edit')}
         aria-expanded={open === 'edit'}
