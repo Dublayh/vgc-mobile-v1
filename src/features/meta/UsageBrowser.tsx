@@ -8,7 +8,7 @@ import { TypeBadge } from '../../app/ui/TypeBadge';
 import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
 import type { UsageLookup, UsageMon } from '../../data/usage';
-import { STAT_IDS, STAT_LABELS } from '../../engine/types';
+import { ALIGNMENTS, STAT_IDS, STAT_LABELS, type AlignmentName } from '../../engine/types';
 import { useJumpToCalc } from '../calc/jumpToCalc';
 
 const OhkoSweepPanel = lazy(() =>
@@ -176,18 +176,52 @@ function MonUsageDetail({
   const abilities = <RankedList title="Abilities" entries={mon.abilities} />;
   const spreads = mon.spreads.length > 0 && (
     <Panel title="Spreads (SP)">
-      <ul className="flex flex-col gap-1.5">
-        {mon.spreads.map((s, i) => (
-          <li key={i} className="flex items-center gap-2 text-sm">
-            <span className="label-caps w-16 text-gold-400">{s.alignment}</span>
-            <span className="stat-num flex-1 text-xs text-ink-300">
-              {STAT_IDS.map((id) => `${s.sp[id] || '·'}`).join(' / ')}
-            </span>
-            <span className="stat-num w-12 text-right text-xs text-ink-300">{pct(s.pct)}</span>
-          </li>
-        ))}
-        <li className="label-caps pt-0.5">{STAT_IDS.map((id) => STAT_LABELS[id]).join(' / ')}</li>
-      </ul>
+      <table className="w-full text-right text-sm">
+        <thead>
+          <tr className="label-caps">
+            <th className="pb-1.5 text-left font-semibold">Align</th>
+            {STAT_IDS.map((id) => (
+              <th key={id} className="pb-1.5 font-semibold">
+                {STAT_LABELS[id]}
+              </th>
+            ))}
+            <th className="pb-1.5 font-semibold">Sets</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mon.spreads.map((s, i) => {
+            const { plus, minus } = ALIGNMENTS[s.alignment as AlignmentName] ?? {};
+            return (
+              <tr key={i} className="border-t border-ink-800/60">
+                <th className="py-2 text-left font-display font-semibold tracking-wide text-ink-200">
+                  {s.alignment}
+                </th>
+                {STAT_IDS.map((id) => {
+                  const sp = s.sp[id];
+                  const color =
+                    id === plus
+                      ? 'text-gold-300'
+                      : id === minus
+                        ? 'text-info'
+                        : sp
+                          ? 'text-ink-200'
+                          : 'text-ink-500';
+                  return (
+                    <td key={id} className={`stat-num py-2 ${color} ${sp >= 20 ? 'font-bold' : ''}`}>
+                      {sp}
+                    </td>
+                  );
+                })}
+                <td className="stat-num py-2 text-xs text-ink-300">{pct(s.pct)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-ink-400">
+        <span className="text-gold-300">Gold</span>: +10% stat.{' '}
+        <span className="text-info">Blue</span>: −10% stat.
+      </p>
     </Panel>
   );
   const sweep = (

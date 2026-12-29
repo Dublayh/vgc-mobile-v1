@@ -24,9 +24,15 @@ import { coverageGaps, teamCoverage, type CoverageGaps } from './coverage';
 
 export type Archetype = 'Trick Room' | 'Rain' | 'Sun' | 'Sand' | 'Snow' | 'Tailwind';
 
+/** Everything a set can have active: a mega may be stored with its base forme's ability. */
+const abilitiesOf = (set: ChampionsSet, lookup: DexLookup): string[] => [
+  set.ability,
+  ...(set.megaStone ? (lookup.getSpecies(set.megaStone)?.abilities ?? []) : []),
+];
+
 export function detectArchetypes(sets: ChampionsSet[], lookup: DexLookup): Archetype[] {
   const tags = new Set<Archetype>();
-  const abilities = sets.map((s) => s.ability);
+  const abilities = sets.flatMap((s) => abilitiesOf(s, lookup));
   const moves = sets.flatMap((s) => s.moves.filter(Boolean).map((m) => m!.toLowerCase()));
   if (abilities.includes('Drizzle')) tags.add('Rain');
   if (abilities.includes('Drought')) tags.add('Sun');
@@ -125,6 +131,15 @@ export interface ThreatRef {
 
 export type Verdict = 'safe' | 'shaky' | 'loses';
 
+/** Something the candidate and the locked slots can't both have at once. */
+export interface Clash {
+  kind: 'weather' | 'terrain' | 'mega';
+  /** short tag: "Sun vs sand", "2nd mega" */
+  label: string;
+  /** one sentence saying what it costs */
+  note: string;
+}
+
 export interface Suggestion {
   name: string; // forme display name
   /** roster-legal base species (one suggestion per base) */
@@ -136,6 +151,12 @@ export interface Suggestion {
   /** fit × usagePrior(usage) — the ranking key */
   score: number;
   evidence: string[];
+  /** the short version for a list row: best partner share first */
+  why: string[];
+  /** ways it works against the locked slots (empty = none) */
+  clashes: Clash[];
+  /** a mon only tournament teams show: usage is a share of those teams, its SP spread a guess */
+  tournament?: UsageMon['tournament'];
   /** calc-backed matchup evidence (set by auditSuggestion) */
   audit?: {
     beats: string[];
@@ -214,15 +235,26 @@ const archetypeFit = (
   return { bonus: 0 };
 };
 
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** A partner share worth telling the user about. */
+const WHY_MIN_SHARE = 0.2;
+
 const pctOf = (v: number) => `${Math.round(v * 100)}%`;
 
-/** Co-occurrence between a locked forme and a candidate, from EITHER mon's teammate list. */
-function coOccurrence(locked: UsageMon | undefined, candidate: UsageMon, lockedName: string): number {
+/**
+ * Co-occurrence between a locked forme and a candidate, from EITHER mon's
+ * teammate list. `own` = the share is of the CANDIDATE's teams, not the locked mon's.
+ */
+function coOccurrence(
+  locked: UsageMon | undefined,
+  candidate: UsageMon,
+  lockedName: string,
+): { share: number; own: boolean } {
   const forward = locked?.teammates.find(([n]) => n === candidate.name)?.[1] ?? 0;
   const lockedBase = lockedName.replace(/-Mega(-[XYZ])?$/, '');
   const backward =
     candidate.teammates.find(([n]) => n === lockedName || n === lockedBase)?.[1] ?? 0;
-  return Math.max(forward, backward);
+  return { share: Math.max(forward, backward), own: backward > forward };
 }
 
 export function suggestPartners(
@@ -243,9 +275,10 @@ export function suggestPartners(
   );
   const lockedItems = new Set(locked.flatMap((s) => (s.item ? [s.item] : [])));
   const lockedFormeNames = locked.map((s) => s.megaStone ?? s.species);
-  const teamHasMega = locked.some((s) => s.megaStone);
-  const teamWeather = locked.map((s) => WEATHER[s.ability]).find(Boolean);
-  const teamTerrain = locked.map((s) => TERRAIN[s.ability]).find(Boolean);
+  const teamMegas = locked.filter((s) => s.megaStone).length;
+  const teamAbilities = locked.flatMap((s) => abilitiesOf(s, lookup));
+  const teamWeather = teamAbilities.map((a) => WEATHER[a]).filter(Boolean);
+  const teamTerrain = teamAbilities.map((a) => TERRAIN[a]).filter(Boolean);
 
   const byBase = new Map<string, Suggestion>();
   for (const mon of usage.mons) {
@@ -258,14 +291,24 @@ export function suggestPartners(
     if (lockedBases.has(base)) continue; // species clause
 
     const evidence: string[] = [];
+    const clashes: Clash[] = [];
+    const why: string[] = [];
     let fit = 1;
 
     // Teammate co-occurrence with every locked slot (the statistical core).
+    let bestShare = 0;
     for (const lockedName of lockedFormeNames) {
-      const share = coOccurrence(usage.get(lockedName), mon, lockedName);
+      const { share, own } = coOccurrence(usage.get(lockedName), mon, lockedName);
       if (share >= 0.05) {
         fit += share * WEIGHTS.partner;
-        evidence.push(`on ${pctOf(share)} of ${lockedName} teams`);
+        const text = own
+          ? `${pctOf(share)} of its teams run ${lockedName}`
+          : `on ${pctOf(share)} of ${lockedName} teams`;
+        evidence.push(text);
+        if (share >= WHY_MIN_SHARE && share > bestShare) {
+          bestShare = share;
+          why[0] = text;
+        }
       }
     }
 
@@ -285,6 +328,7 @@ export function suggestPartners(
     if (covers.length) {
       fit += Math.min(1, covers.reduce((s, [, w]) => s + w, 0)) * WEIGHTS.coverage;
       evidence.push(`covers ${covers.slice(0, 3).map(([t]) => t).join(', ')}`);
+      why.push(`hits ${covers.slice(0, 2).map(([t]) => t).join(' and ')}`);
     }
 
     // Defensive patching: resists the types the team is stacked weak to,
@@ -297,44 +341,69 @@ export function suggestPartners(
     if (resists.length) {
       fit += Math.min(1, resists.reduce((s, [, w]) => s + w, 0)) * WEIGHTS.resist;
       evidence.push(`resists ${resists.map(([t]) => t).join(', ')} (team weak)`);
+      why.push(`resists ${resists.slice(0, 2).map(([t]) => t).join(' and ')}`);
     }
 
     // Role gaps.
-    for (const role of rolesOf(set)) {
-      if (!roles.has(role)) {
-        fit += WEIGHTS.role[role];
-        evidence.push(`adds ${role}`);
-      }
+    const added = rolesOf(set).filter((role) => !roles.has(role));
+    for (const role of added) {
+      fit += WEIGHTS.role[role];
+      evidence.push(`adds ${role}`);
     }
+    if (added.length) why.push(`adds ${added.join(' and ')}`);
     const weather = WEATHER[set.ability];
-    if (weather && teamWeather) {
-      const same = weather === teamWeather;
+    if (weather && teamWeather.length) {
+      const same = teamWeather.includes(weather);
       fit += same ? WEIGHTS.setterDuplicate : WEIGHTS.setterConflict;
-      evidence.push(same ? `second ${weather} setter` : `${weather} conflicts with ${teamWeather}`);
+      evidence.push(same ? `second ${weather} setter` : `${weather} conflicts with ${teamWeather[0]}`);
+      if (!same)
+        clashes.push({
+          kind: 'weather',
+          label: `${cap(weather)} vs ${teamWeather[0]}`,
+          note: `Its ${weather} replaces your ${teamWeather[0]}.`,
+        });
     }
     const terrain = TERRAIN[set.ability];
-    if (terrain && teamTerrain) {
-      const same = terrain === teamTerrain;
+    if (terrain && teamTerrain.length) {
+      const same = teamTerrain.includes(terrain);
       fit += same ? WEIGHTS.setterDuplicate : WEIGHTS.setterConflict;
       evidence.push(
-        same ? `second ${terrain} terrain setter` : `${terrain} terrain conflicts with ${teamTerrain}`,
+        same ? `second ${terrain} terrain setter` : `${terrain} terrain conflicts with ${teamTerrain[0]}`,
       );
+      if (!same)
+        clashes.push({
+          kind: 'terrain',
+          label: `${cap(terrain)} vs ${teamTerrain[0]}`,
+          note: `Its ${cap(terrain)} Terrain replaces your ${cap(teamTerrain[0])} Terrain.`,
+        });
     }
 
     // Archetype fit.
     const speed = computeStats(species.baseStats, set.sp, set.alignment).spe;
     const af = archetypeFit(archetypes, species.types, set.ability, speed);
     fit += af.bonus;
-    if (af.note) evidence.push(af.note);
+    if (af.note) {
+      evidence.push(af.note);
+      why.push(af.note);
+    }
 
     // Clause frictions (soft): flag rather than exclude.
     if (set.item && lockedItems.has(set.item)) {
       fit += WEIGHTS.itemClash;
       evidence.push(`item clash: ${set.item}`);
+      why.push(`${set.item} already used`);
     }
-    if (set.megaStone && teamHasMega) {
+    // Two megas is normal (two of three tournament teams bring a pair and pick
+    // one per battle); nobody brings three.
+    if (set.megaStone && teamMegas > 0) {
       fit += WEIGHTS.secondMega;
-      evidence.push('second mega');
+      evidence.push(teamMegas > 1 ? 'third mega' : 'second mega');
+      if (teamMegas > 1)
+        clashes.push({
+          kind: 'mega',
+          label: '3rd mega',
+          note: 'You already have two megas, and only one can Mega Evolve per battle.',
+        });
     }
 
     const candidate: Suggestion = {
@@ -345,6 +414,9 @@ export function suggestPartners(
       fit,
       score: fit * usagePrior(mon.usage),
       evidence,
+      why,
+      clashes,
+      tournament: mon.tournament,
     };
     const prev = byBase.get(base);
     if (!prev || candidate.score > prev.score) byBase.set(base, candidate);
@@ -352,6 +424,18 @@ export function suggestPartners(
 
   const suggestions = [...byBase.values()].sort((a, b) => b.score - a.score);
   return { suggestions: suggestions.slice(0, opts.limit ?? 8), gaps, archetypes, roles, weights };
+}
+
+/**
+ * Picks that work with the team, and strong ones that work against it (they
+ * would have made the first `shown` rows on score alone).
+ */
+export function splitClashes(
+  suggestions: Suggestion[],
+  shown: number,
+): { fits: Suggestion[]; clashing: Suggestion[] } {
+  const fits = suggestions.filter((s) => s.clashes.length === 0);
+  return { fits, clashing: suggestions.slice(0, shown).filter((s) => s.clashes.length > 0) };
 }
 
 /* ---------------------------------------------------------------- audit */

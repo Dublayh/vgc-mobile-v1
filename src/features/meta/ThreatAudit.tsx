@@ -18,6 +18,7 @@ import { db } from '../../storage/db';
 import { AdviceButton } from '../analysis/AdviceButton';
 import { threatAdvicePrompt } from '../analysis/adviceExport';
 import { detectArchetypes } from '../analysis/completer';
+import { VerdictGroup } from '../analysis/VerdictGroup';
 import { VERDICT_STYLE } from '../analysis/verdictStyle';
 import type { Verdict } from '../analysis/completer';
 import { rankWorstThreats, type WorstRow } from '../analysis/worstThreats';
@@ -187,7 +188,10 @@ export function ThreatAudit({
                             <VerdictGroup
                               key={v}
                               verdict={v}
-                              sets={team.sets.filter((_, slot) => r.verdicts[slot] === v)}
+                              label={VERDICT_LABEL[v]}
+                              names={team.sets
+                                .filter((_, slot) => r.verdicts[slot] === v)
+                                .map((s) => s.megaStone ?? s.species)}
                               lookup={lookup}
                             />
                           ))}
@@ -375,32 +379,6 @@ export function ThreatAudit({
 }
 
 const VERDICT_LABEL: Record<Verdict, string> = { loses: 'Lose', shaky: 'Shaky', safe: 'Safe' };
-
-/** The team slots sharing a verdict, so a row says WHO loses, not just how many. */
-function VerdictGroup({
-  verdict,
-  sets,
-  lookup,
-}: {
-  verdict: Verdict;
-  sets: ChampionsSet[];
-  lookup: DexLookup;
-}) {
-  const mons = sets.flatMap((s) => lookup.getSpecies(s.megaStone ?? s.species) ?? []);
-  if (mons.length === 0) return null;
-  return (
-    <span
-      title={mons.map((m) => m.name).join(', ')}
-      className={`chamfer-sm flex items-center pl-1.5 font-display text-xs font-semibold ${VERDICT_STYLE[verdict]}`}
-    >
-      {VERDICT_LABEL[verdict]}
-      <span className="sr-only">: {mons.map((m) => m.name).join(', ')}</span>
-      {mons.map((m, i) => (
-        <Sprite key={i} spriteId={m.spriteId} size={24} />
-      ))}
-    </span>
-  );
-}
 
 /** Ranked, calc-backed answers to the threat from across the meta. */
 function CounterFinder({

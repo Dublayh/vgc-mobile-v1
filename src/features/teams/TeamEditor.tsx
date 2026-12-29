@@ -71,6 +71,9 @@ export function TeamEditor({
     setTimeout(() => setExportNote(''), 2500);
   };
 
+  // Suggestions are about the team as a whole: shrink it to one row above them.
+  const strip = !desktop && showCompleter;
+
   return (
     <div className="flex flex-col gap-3">
       <button
@@ -104,7 +107,7 @@ export function TeamEditor({
       )}
 
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-4 xl:grid-cols-[16rem_minmax(0,1fr)]">
-        <div className="grid grid-cols-2 gap-2 lg:sticky lg:top-[4.5rem] lg:grid-cols-1">
+        <div className={`grid gap-2 lg:sticky lg:top-[4.5rem] lg:grid-cols-1 ${strip ? 'grid-cols-6' : 'grid-cols-2'}`}>
           {desktop && (
             <Chip size="md" active={slot === null} onClick={() => openSlot(null)} className="py-2">
               Team overview
@@ -118,7 +121,12 @@ export function TeamEditor({
                 key={i}
                 onClick={() => openSlot(i)}
                 aria-current={slot === i || undefined}
-                className={`chamfer relative flex min-h-28 flex-col items-start border p-2.5 text-left lg:min-h-16 lg:py-1.5 ${
+                aria-label={strip ? `Slot ${i + 1}${species ? `: ${species.name}` : ''}` : undefined}
+                className={`relative flex border text-left ${
+                  strip
+                    ? 'min-h-14 items-center justify-center'
+                    : 'chamfer min-h-28 flex-col items-start p-2.5 lg:min-h-16 lg:py-1.5'
+                } ${
                   slot === i ? 'bg-gold-950' : 'bg-ink-900'
                 } ${
                   slotIssues.length
@@ -128,7 +136,13 @@ export function TeamEditor({
                       : 'border-ink-800'
                 } hover:border-gold-600/60`}
               >
-                {set && species && desktop ? (
+                {strip ? (
+                  species ? (
+                    <Sprite spriteId={species.spriteId} size={44} />
+                  ) : (
+                    <span className="stat-num text-ink-500">{i + 1}</span>
+                  )
+                ) : set && species && desktop ? (
                   <span className="flex w-full items-center gap-2.5">
                     <Sprite spriteId={species.spriteId} size={44} />
                     <span className="min-w-0 flex-1">

@@ -22,6 +22,7 @@ import { AdviceButton } from '../analysis/AdviceButton';
 import { completeTeamPrompt } from '../analysis/adviceExport';
 import {
   auditSuggestion,
+  splitClashes,
   suggestPartners,
   TARGET_AUDIT,
   WORST_AUDIT,
@@ -29,14 +30,15 @@ import {
   type ThreatRef,
 } from '../analysis/completer';
 import { provenTeams } from '../analysis/provenTeams';
-import { VERDICT_STYLE } from '../analysis/verdictStyle';
+import { VerdictGroup } from '../analysis/VerdictGroup';
 import { rankWorstThreats, type WorstRow } from '../analysis/worstThreats';
 import { SpeciesSearch } from '../dex/SpeciesSearch';
 import { usageMonToSet } from '../meta/threatSet';
 import { tournamentMonToSet } from '../meta/tournamentSets';
+import { withTournamentMons } from '../meta/tournamentUsage';
 import { updateSet } from '../../storage/teams';
 
-const SHORTLIST = 24; // statistical candidates that get calc-audited
+const SHORTLIST = 40; // statistical candidates that get calc-audited
 const SHORTLIST_TARGETED = 60; // wider net when the user names what to cover
 const SHOWN = 8;
 const WORST_THREATS = 10;
@@ -50,9 +52,15 @@ interface Audited {
 }
 
 export function TeamCompleter({ team, lookup }: { team: Team; lookup: DexLookup }) {
-  const usage = useUsage();
+  const ladder = useUsage();
   const tournaments = useTournaments();
   const { gameMode } = useSettings();
+  // In a new regulation its own mons are only on tournament teams (doubles data).
+  const usage = useMemo(() => {
+    if (!ladder || gameMode !== 'Doubles') return ladder;
+    return tournaments === undefined ? undefined : withTournamentMons(ladder, tournaments, lookup);
+  }, [ladder, tournaments, lookup, gameMode]);
+  const [more, setMore] = useState(false);
   const { completerTargets: targets, setCompleterTargets: setTargets } = useUI();
   const full = team.sets.length >= 6;
   const targeted = targets.length > 0;
@@ -141,7 +149,7 @@ export function TeamCompleter({ team, lookup }: { team: Team; lookup: DexLookup 
     [team.sets.length, teamKey, tournaments, lookup],
   );
 
-  if (!usage || !analysis) {
+  if (!ladder || !usage || !analysis) {
     return (
       <p className="text-sm text-ink-500">
         {usage === null
@@ -153,7 +161,15 @@ export function TeamCompleter({ team, lookup }: { team: Team; lookup: DexLookup 
 
   const { gaps, archetypes, roles } = analysis;
   const isAudited = audited?.key === teamKey;
-  const shown = (isAudited ? audited.suggestions : analysis.suggestions).slice(0, SHOWN);
+  const { fits, clashing } = splitClashes(
+    isAudited ? audited.suggestions : analysis.suggestions,
+    SHOWN,
+  );
+  const shown = fits.slice(0, more ? 3 * SHOWN : SHOWN);
+  const hasNew = usage.mons.length > ladder.mons.length;
+  const row = (s: Suggestion) => (
+    <SuggestionRow key={s.name} s={s} lookup={lookup} targeted={targeted} onAdd={() => addSet(s.set)} />
+  );
   const addSet = (set: ChampionsSet) => updateSet(team.id, team.sets.length, set);
   const metaSpecies = usage.mons
     .filter((m) => !targets.includes(m.name))
@@ -253,16 +269,14 @@ export function TeamCompleter({ team, lookup }: { team: Team; lookup: DexLookup 
           <p className="mt-2 text-xs text-ink-500">
             {targeted
               ? 'Suggestions are re-ranked by how many of these each candidate beats (calc vs. its most common set), then by fit.'
-              : 'Pick one or more meta mons to cover; otherwise suggestions are audited against your worst matchups.'}
+              : 'Pick one or more meta mons to cover; otherwise suggestions are checked against your worst matchups.'}
           </p>
         </Panel>
       )}
 
       <Panel
         title={full ? 'Team is full' : `Slot ${team.sets.length + 1} suggestions`}
-        aside={
-          <span className="label-caps">{isAudited ? 'calc-audited' : 'evidence-ranked'}</span>
-        }
+        aside={<span className="label-caps">{isAudited ? 'calc-checked' : 'checking'}</span>}
       >
         {full ? (
           <p className="text-sm text-ink-500">
@@ -273,71 +287,36 @@ export function TeamCompleter({ team, lookup }: { team: Team; lookup: DexLookup 
             {isAudited ? (
               <p className="mb-2 text-xs text-ink-500">
                 {targeted
-                  ? `Audited vs. your picks: ${targets.join(', ')}.`
-                  : `Audited vs. your worst matchups: ${
-                      audited.threats.length
-                        ? audited.threats.map((t) => t.name).join(', ')
-                        : 'none — nothing in the top 80 beats this core'
-                    }.`}
+                  ? 'Checked against the mons you picked above.'
+                  : audited.threats.length
+                    ? `Checked against the ${audited.threats.length} mons your team struggles with most.`
+                    : 'Nothing in the top 80 beats this core.'}
+                {hasNew &&
+                  ` Includes new ${lookup.regulation.id.toUpperCase()} mons from tournaments.`}
               </p>
             ) : (
               <div className="mb-2 flex items-center gap-3">
-                <span className="label-caps">Auditing vs. {targeted ? 'your picks' : 'meta'}…</span>
+                <span className="label-caps">Checking matchups…</span>
                 <div className="h-1.5 flex-1 bg-ink-800">
                   <div className="h-full bg-gold-500" style={{ width: `${progress}%` }} />
                 </div>
               </div>
             )}
-            <ul className="flex flex-col gap-2.5">
-              {shown.map((s) => {
-                const species = lookup.getSpecies(s.name);
-                return (
-                  <li
-                    key={s.name}
-                    className="flex items-start gap-2.5 border-b border-ink-800/60 pb-2.5 last:border-0 last:pb-0"
-                  >
-                    {species && <Sprite spriteId={species.spriteId} size={40} />}
-                    <div className="flex-1 text-xs lg:text-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="font-display text-sm font-semibold tracking-wide uppercase">
-                          {s.name}
-                        </span>
-                        <span className="flex gap-1">
-                          {species?.types.map((t) => <TypeBadge key={t} type={t} size="sm" />)}
-                        </span>
-                        <span className="stat-num ml-auto text-ink-500">{pct(s.usage)}</span>
-                      </div>
-                      {targeted && s.audit && (
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {s.audit.verdicts.map(({ name, verdict }) => (
-                            <span
-                              key={name}
-                              className={`chamfer-sm px-1.5 py-0.5 font-display text-[0.65rem] font-semibold tracking-[0.06em] uppercase ${VERDICT_STYLE[verdict]}`}
-                              title={`${verdict} vs ${name}`}
-                            >
-                              {name}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <p className="mt-0.5 text-ink-400">
-                        {s.evidence.length ? s.evidence.join(' · ') : 'high usage'}
-                      </p>
-                    </div>
-                    <Button
-                      variant="secondary"
-                      className="shrink-0 !px-2.5 !py-1"
-                      onClick={() => addSet(s.set)}
-                    >
-                      + Add
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="flex flex-col gap-2.5">{shown.map(row)}</ul>
+            {fits.length > SHOWN && (
+              <Button variant="ghost" className="mt-2 !px-0 text-gold-400" onClick={() => setMore(!more)}>
+                {more ? 'Show fewer' : 'Show more'}
+              </Button>
+            )}
           </>
         )}
       </Panel>
+
+      {!full && isAudited && clashing.length > 0 && (
+        <Panel title="Strong, but fights your team">
+          <ul className="flex flex-col gap-2.5">{clashing.map(row)}</ul>
+        </Panel>
+      )}
 
       {proven.length > 0 && (
         <Panel title="Proven with this core" aside={<span className="label-caps">tournament top cuts</span>}>
@@ -388,15 +367,76 @@ export function TeamCompleter({ team, lookup }: { team: Team; lookup: DexLookup 
               gaps,
               archetypes,
               roles,
-              suggestions: shown,
+              suggestions: fits.slice(0, SHOWN),
               threats: isAudited ? audited.threats : undefined,
               targets: targeted ? targets : undefined,
             },
-            usage,
+            ladder,
             { regulationLabel: lookup.regulation.label, gameMode },
           )
         }
       />
     </div>
+  );
+}
+
+const TAG = 'chamfer-sm px-1.5 py-0.5 font-display text-[0.7rem] font-semibold tracking-[0.08em] uppercase';
+
+/** One candidate: who it beats and loses to, then why it fits (or what it fights). */
+function SuggestionRow({
+  s,
+  lookup,
+  targeted,
+  onAdd,
+}: {
+  s: Suggestion;
+  lookup: DexLookup;
+  /** the user named the mons to cover, so close calls matter too */
+  targeted: boolean;
+  onAdd: () => void;
+}) {
+  const species = lookup.getSpecies(s.name);
+  const why = s.clashes.length ? s.clashes.map((c) => c.note).join(' ') : s.why.join(' · ');
+  return (
+    <li className="flex items-start gap-2.5 border-b border-ink-800/60 pb-2.5 last:border-0 last:pb-0">
+      {species && <Sprite spriteId={species.spriteId} size={40} />}
+      <div className="min-w-0 flex-1 text-xs lg:text-sm">
+        <div className="flex items-baseline gap-2">
+          <span className="font-display text-base font-semibold tracking-wide uppercase">{s.name}</span>
+          <span className="stat-num ml-auto shrink-0 text-xs text-ink-400">
+            {s.tournament ? `${s.tournament.teams}/${s.tournament.of} teams` : pct(s.usage)}
+          </span>
+        </div>
+        <div className="mt-0.5 flex flex-wrap gap-1">
+          {species?.types.map((t) => <TypeBadge key={t} type={t} size="sm" />)}
+          {s.tournament && (
+            <span className={`${TAG} bg-gold-950 text-gold-300`}>
+              New in {lookup.regulation.id.toUpperCase()}
+            </span>
+          )}
+          {s.clashes.map((c) => (
+            <span key={c.kind} className={`${TAG} bg-warn/15 text-warn`}>
+              {c.label}
+            </span>
+          ))}
+        </div>
+        {s.audit && (
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            <VerdictGroup verdict="safe" label="Beats" names={s.audit.beats} lookup={lookup} />
+            {targeted && (
+              <VerdictGroup verdict="shaky" label="Close" names={s.audit.shaky} lookup={lookup} />
+            )}
+            <VerdictGroup verdict="loses" label="Loses" names={s.audit.losesTo} lookup={lookup} />
+          </div>
+        )}
+        <p className="mt-1 text-ink-400 first-letter:uppercase">
+          {why || 'High usage'}
+          {s.tournament && ' · SP spread is a guess'}
+        </p>
+      </div>
+      <Button className="min-h-11 shrink-0 !px-3 !py-1" onClick={onAdd}>
+        + Add
+      </Button>
+    </li>
   );
 }

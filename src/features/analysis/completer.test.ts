@@ -8,6 +8,7 @@ import {
   detectArchetypes,
   metaWeights,
   rolesOf,
+  splitClashes,
   suggestPartners,
   TARGET_AUDIT,
   usagePrior,
@@ -130,7 +131,7 @@ describe('suggestPartners', () => {
     // Reverse direction: Incineroar's list carries the Rillaboom pairing (60%),
     // which is stronger than Rillaboom's own 39% entry — the max wins.
     const r2 = suggestPartners([setOf('Rillaboom')], usage, lookup, { limit: 20 });
-    expect(find(r2, 'Incineroar').evidence).toContain('on 60% of Rillaboom teams');
+    expect(find(r2, 'Incineroar').evidence).toContain('60% of its teams run Rillaboom');
   });
 
   test('a strong proven partner out-ranks a higher-usage mon with no pairing', () => {
@@ -173,9 +174,42 @@ describe('suggestPartners', () => {
     const r = suggestPartners([setOf('Torkoal')], usage, lookup, { limit: 20 });
     const pel = find(r, 'Pelipper');
     expect(pel.evidence).toContain('rain conflicts with sun');
+    expect(pel.clashes.map((c) => c.label)).toEqual(['Rain vs sun']);
     // Same core without the weather ability: identical otherwise, no penalty.
     const noSun = suggestPartners([{ ...setOf('Torkoal'), ability: 'White Smoke' }], usage, lookup, { limit: 20 });
     expect(pel.fit).toBeLessThan(find(noSun, 'Pelipper').fit);
+  });
+
+  test('a mega stored with its base ability still counts as the weather setter', () => {
+    const zard: ChampionsSet = {
+      ...setOf('Torkoal'),
+      species: 'Charizard',
+      megaStone: 'Charizard-Mega-Y',
+      ability: 'Blaze',
+    };
+    expect(detectArchetypes([zard], lookup)).toContain('Sun');
+    const r = suggestPartners([zard], usage, lookup, { limit: 20 });
+    expect(find(r, 'Pelipper').clashes).toHaveLength(1);
+    expect(find(r, 'Torkoal').clashes).toEqual([]); // a second sun setter is only redundant
+  });
+
+  test('a second mega is normal, a third one clashes', () => {
+    const zard = { ...setOf('Torkoal'), species: 'Charizard', megaStone: 'Charizard-Mega-X' };
+    const lucario = { ...setOf('Torkoal'), species: 'Lucario', megaStone: 'Lucario-Mega' };
+    const only = new UsageLookup({ ...usage.data, mons: MONS.filter((m) => m.name !== 'Garchomp') });
+    const chomp = (sets: ChampionsSet[]) =>
+      find(suggestPartners(sets, only, lookup, { limit: 20 }), 'Garchomp-Mega');
+    expect(chomp([zard]).clashes).toEqual([]);
+    expect(chomp([zard, lucario]).clashes.map((c) => c.kind)).toEqual(['mega']);
+  });
+
+  test('splitClashes: clashing picks leave the list, kept only if they would have been shown', () => {
+    const r = suggestPartners([setOf('Torkoal')], usage, lookup, { limit: 20 }).suggestions;
+    const at = r.findIndex((s) => s.name === 'Pelipper');
+    expect(splitClashes(r, at).clashing).toEqual([]);
+    const { fits, clashing } = splitClashes(r, at + 1);
+    expect(clashing.map((s) => s.name)).toEqual(['Pelipper']);
+    expect(fits).toHaveLength(r.length - 1);
   });
 
   test('coverage evidence only names types the meta actually carries', () => {

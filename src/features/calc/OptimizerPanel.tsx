@@ -92,7 +92,7 @@ export function OptimizerPanel({
               {!bestMove
                 ? 'no damaging move'
                 : survive === null
-                  ? 'not reachable within 32 SP / pool'
+                  ? `${surviveStat} SP alone can't do it`
                   : survive === defender.set.sp[surviveStat]
                     ? `current ${survive} SP already survives`
                     : `${survive} SP`}

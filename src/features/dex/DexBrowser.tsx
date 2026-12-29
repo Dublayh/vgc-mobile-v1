@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useUI } from '../../app/store';
-import { Chip } from '../../app/ui/Chip';
+import { Chip, Segmented } from '../../app/ui/Chip';
+import { pct } from '../../app/ui/format';
 import { Panel } from '../../app/ui/Panel';
 import { SearchSelect } from '../../app/ui/SearchSelect';
 import { SplitPane } from '../../app/ui/SplitPane';
@@ -9,8 +10,10 @@ import { POKEMON_TYPES, TypeBadge } from '../../app/ui/TypeBadge';
 import { StatBar } from '../../app/ui/StatBar';
 import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexAbility, DexLookup, DexMove, DexSpecies } from '../../data/dex';
+import { useUsage } from '../../data/useUsage';
 import { STAT_IDS, STAT_LABELS } from '../../engine/types';
 import { useJumpToCalc } from '../calc/jumpToCalc';
+import { bstOf, sortSpecies, speciesUsage, type DexSort } from './dexSort';
 
 // Carries the calc engine — keep it out of the main chunk.
 const OhkoSweepPanel = lazy(() =>
@@ -18,11 +21,12 @@ const OhkoSweepPanel = lazy(() =>
 );
 
 export function DexBrowser({ lookup }: { lookup: DexLookup }) {
-  const { dexSpecies, openDexSpecies } = useUI();
+  const { dexSpecies, openDexSpecies, dexSort } = useUI();
+  const usage = useUsage();
   const desktop = useDesktop();
   const firstSpecies = useMemo(
-    () => [...lookup.roster].sort((a, b) => a.name.localeCompare(b.name))[0],
-    [lookup],
+    () => sortSpecies(lookup.roster, dexSort, (s) => speciesUsage(s, usage, lookup))[0],
+    [lookup, dexSort, usage],
   );
   // Desktop always shows a detail, so it starts on the list's first species.
   const picked =
@@ -63,6 +67,12 @@ function SpeciesList({
   const [ability, setAbility] = useState<DexAbility | undefined>();
   const [moveFilters, setMoveFilters] = useState<DexMove[]>([]); // AND — must learn all
   const [showFilters, setShowFilters] = useState(false);
+  const { dexSort, setDexSort } = useUI();
+  const usage = useUsage();
+  const shares = useMemo(
+    () => new Map(lookup.roster.map((s) => [s.id, speciesUsage(s, usage, lookup)])),
+    [lookup, usage],
+  );
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -72,14 +82,14 @@ function SpeciesList({
       !ability ||
       s.abilities.includes(ability.name) ||
       lookup.megaFormesOf(s.name).some((m) => m.abilities.includes(ability.name));
-    return lookup.roster
+    const matches = lookup.roster
       .filter((s) => !q || s.name.toLowerCase().includes(q))
       .filter((s) => types.every((t) => s.types.some((st) => st.toLowerCase() === t)))
       .filter((s) => !megaOnly || lookup.megaFormesOf(s.name).length > 0)
       .filter(hasAbility)
-      .filter((s) => moveFilters.every((m) => s.learnset.includes(m.id)))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [lookup, query, types, megaOnly, ability, moveFilters]);
+      .filter((s) => moveFilters.every((m) => s.learnset.includes(m.id)));
+    return sortSpecies(matches, dexSort, (s) => shares.get(s.id) ?? null);
+  }, [lookup, query, types, megaOnly, ability, moveFilters, dexSort, shares]);
 
   const activeFilterCount = (ability ? 1 : 0) + moveFilters.length + types.length;
 
@@ -199,6 +209,20 @@ function SpeciesList({
         </div>
       )}
 
+      <div className="flex items-center gap-2">
+        <span className="label-caps">Sort</span>
+        <Segmented<DexSort>
+          value={dexSort}
+          options={[
+            { value: 'usage', label: 'Usage' },
+            { value: 'name', label: 'A–Z' },
+            { value: 'speed', label: 'Speed' },
+            { value: 'bst', label: 'BST' },
+          ]}
+          onChange={setDexSort}
+        />
+      </div>
+
       <ul className="chamfer border border-ink-800 bg-ink-900">
         {rows.map((s) => (
           <li key={s.id}>
@@ -210,8 +234,8 @@ function SpeciesList({
               }`}
             >
               <Sprite spriteId={s.spriteId} size={40} />
-              <span className="flex-1">
-                <span className="flex items-center gap-1.5 font-display text-base font-semibold tracking-wide uppercase">
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-1.5 font-display text-base font-semibold tracking-wide uppercase">
                   {s.name}
                   {lookup.megaFormesOf(s.name).length > 0 && (
                     <span className="chamfer-sm bg-gold-950 px-1 text-[0.65rem] text-gold-400">
@@ -225,13 +249,17 @@ function SpeciesList({
                   ))}
                 </span>
               </span>
-              <span className="text-right">
-                <span className="label-caps block">BST</span>
+              <span className="w-12 text-right">
+                <span className="label-caps block">Use</span>
                 <span className="stat-num text-sm">
-                  {Object.values(s.baseStats).reduce((a, b) => a + b, 0)}
+                  {shares.get(s.id) != null ? pct(shares.get(s.id)!) : <span className="text-ink-500">—</span>}
                 </span>
               </span>
-              <span className="w-10 text-right">
+              <span className="w-8 text-right">
+                <span className="label-caps block">BST</span>
+                <span className="stat-num text-sm">{bstOf(s)}</span>
+              </span>
+              <span className="w-8 text-right">
                 <span className="label-caps block">Spe</span>
                 <span className="stat-num text-sm">{s.baseStats.spe}</span>
               </span>
@@ -240,6 +268,13 @@ function SpeciesList({
         ))}
         {rows.length === 0 && <li className="px-3 py-4 text-sm text-ink-500">No matches</li>}
       </ul>
+      {usage && (
+        <p className="text-xs text-ink-500">
+          Usage is {usage.staleRegulation ? `Reg ${usage.staleRegulation.toUpperCase()} ` : ''}
+          {usage.data.month} ladder data, counting a species' most used forme.
+          {usage.staleRegulation && ' New mons have none yet, so they come after the ranked ones.'}
+        </p>
+      )}
     </div>
   );
 }
@@ -309,7 +344,7 @@ function SpeciesDetail({
                 <p className="mt-2 text-sm text-ink-300">
                   {forme.abilities.map((a, i) => (
                     <span key={a}>
-                      {i > 0 && <span className="text-ink-600"> · </span>}
+                      {i > 0 && <span className="text-ink-500"> · </span>}
                       {a}
                     </span>
                   ))}

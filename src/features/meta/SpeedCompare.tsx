@@ -88,7 +88,7 @@ export function SpeedCompare({ lookup, usage }: { lookup: DexLookup; usage: Usag
     <span
       className={`stat-num text-sm ${
         v === undefined
-          ? 'text-ink-600'
+          ? 'text-ink-500'
           : other !== undefined && v > other
             ? 'text-legal'
             : other !== undefined && v < other

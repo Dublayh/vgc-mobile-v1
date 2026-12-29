@@ -69,7 +69,7 @@ export function CoverageMatrix({ team, lookup }: { team: Team; lookup: DexLookup
                 {weak > 0 && resist > 0 && <span className="w-1" />}
                 {blocks(resist, 'bg-legal')}
                 {weak === 0 && resist === 0 && (
-                  <span className="stat-num text-xs text-ink-600">·</span>
+                  <span className="stat-num text-xs text-ink-500">·</span>
                 )}
               </span>
               {stacked && (

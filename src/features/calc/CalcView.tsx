@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useUI, type CalcScreen } from '../../app/store';
 import { AlignmentPicker } from '../../app/ui/AlignmentPicker';
 import { Chip, Segmented } from '../../app/ui/Chip';
@@ -14,7 +14,7 @@ import type { DexLookup, DexMove, DexSpecies } from '../../data/dex';
 import { useUsage } from '../../data/useUsage';
 import { runCalc, type DamageResult } from '../../engine/calc';
 import { computeStats } from '../../engine/stats';
-import { type ChampionsSet, SP_POOL, STAT_IDS, type Team } from '../../engine/types';
+import { type ChampionsSet, SP_POOL, STAT_IDS, STAT_LABELS, type Team } from '../../engine/types';
 import { db } from '../../storage/db';
 import { SpeciesSearch } from '../dex/SpeciesSearch';
 import {
@@ -35,7 +35,11 @@ import { OptimizerPanel } from './OptimizerPanel';
 
 /** "Flame Orb active" chip for an orb holder — on = statused (end of turn 1 on),
  *  off = turn 1, before the orb fires. Immunity is handled by the engine. */
-function orbToggle(sel: CalcSelection | null, value: boolean, onChange: (v: boolean) => void) {
+function orbToggle(
+  sel: CalcSelection | null,
+  value: boolean,
+  onChange: (v: boolean) => void,
+): Toggle[] {
   const item = sel?.set.item;
   return item === 'Flame Orb' || item === 'Toxic Orb'
     ? [{ label: `${item} active`, value, onChange }]
@@ -47,14 +51,17 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
   const calc = useCalc();
   const usage = useUsage();
   const { calcScreen, openCalc } = useUI();
+  const desktop = useDesktop();
   const [showPartner, setShowPartner] = useState(calc.attacker2 !== null);
+  /** phone: the side whose picker or set editor is unfolded under the cards */
+  const [open, setOpen] = useState<{ role: Role; mode: 'pick' | 'edit' } | null>(null);
 
   if (!teams) return null;
 
   const pickSpecies = (sp: DexSpecies) => seedSelection(sp, usage, lookup);
 
   const updateSet =
-    (role: 'attacker' | 'defender' | 'attacker2') => (patch: Partial<ChampionsSet>) => {
+    (role: Role) => (patch: Partial<ChampionsSet>) => {
       const sel = calc[role];
       if (!sel) return;
       calc.patch({
@@ -62,6 +69,80 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
         expandedMove: null,
       });
     };
+
+  const attacker: Side = {
+    role: 'attacker',
+    title: 'Attacker',
+    selected: calc.attacker,
+    onPick: (sel) => calc.patch({ attacker: sel, customMove: null, expandedMove: null }),
+    onUpdateSet: updateSet('attacker'),
+    boosts: calc.attackerBoosts,
+    onBoosts: (attackerBoosts) => calc.patch({ attackerBoosts }),
+    boostStats: ['atk', 'spa'],
+    toggles: [
+      {
+        label: 'Burned',
+        value: calc.attackerBurned,
+        onChange: (attackerBurned) => calc.patch({ attackerBurned }),
+      },
+      ...orbToggle(calc.attacker, calc.attackerOrbActive, (attackerOrbActive) =>
+        calc.patch({ attackerOrbActive }),
+      ),
+    ],
+  };
+  const defender: Side = {
+    role: 'defender',
+    title: 'Defender',
+    selected: calc.defender,
+    onPick: (sel) => calc.patch({ defender: sel, expandedMove: null }),
+    onUpdateSet: updateSet('defender'),
+    boosts: calc.defenderBoosts,
+    onBoosts: (defenderBoosts) => calc.patch({ defenderBoosts }),
+    boostStats: ['def', 'spd'],
+    toggles: orbToggle(calc.defender, calc.defenderOrbActive, (defenderOrbActive) =>
+      calc.patch({ defenderOrbActive }),
+    ),
+  };
+  const partner: Side = {
+    role: 'attacker2',
+    title: 'Partner attacker',
+    selected: calc.attacker2,
+    onPick: (sel) => calc.patch({ attacker2: sel }),
+    onUpdateSet: updateSet('attacker2'),
+    boosts: calc.attacker2Boosts,
+    onBoosts: (attacker2Boosts) => calc.patch({ attacker2Boosts }),
+    boostStats: ['atk', 'spa'],
+    toggles: [],
+  };
+
+  // Partner/combined damage is a doubles concept.
+  const doubles = calc.gameType === 'Doubles';
+  const partnerOn = doubles && showPartner;
+  const removePartner = () => {
+    calc.patch({ attacker2: null });
+    setShowPartner(false);
+    setOpen(null);
+  };
+  const sides = partnerOn ? [attacker, defender, partner] : [attacker, defender];
+  // The first empty side opens its own picker.
+  const empty = sides.find((side) => !side.selected);
+  const active = open ?? (empty ? { role: empty.role, mode: 'pick' as const } : null);
+  const activeSide = active && sides.find((side) => side.role === active.role);
+  const shared: PickContext = { teams, lookup, pickSpecies };
+
+  const both = calc.attacker && calc.defender && { attacker: calc.attacker, defender: calc.defender };
+  const damage = both && <Results {...both} lookup={lookup} />;
+  const combo = both && doubles && calc.attacker2 && (
+    <ComboPanel {...both} partner={calc.attacker2} lookup={lookup} />
+  );
+  const optimizer = both && (
+    <OptimizerPanel
+      {...both}
+      lookup={lookup}
+      onUpdateAttacker={updateSet('attacker')}
+      onUpdateDefender={updateSet('defender')}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
@@ -89,175 +170,166 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
 
       {calcScreen === 'sweep' && <MultiSweep lookup={lookup} />}
 
-      {/* Phone: one column, in source order. Desktop: attacker | damage + field | defender. */}
-      {calcScreen === 'matchup' && (
-        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
-          <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
-            <PokemonPanel
-              role="Attacker"
-              selected={calc.attacker}
-              teams={teams}
-              lookup={lookup}
-              onPick={(attacker) => calc.patch({ attacker, customMove: null, expandedMove: null })}
-              pickSpecies={pickSpecies}
-              onUpdateSet={updateSet('attacker')}
-              boosts={calc.attackerBoosts}
-              onBoosts={(attackerBoosts) => calc.patch({ attackerBoosts })}
-              boostStats={['atk', 'spa']}
-              extraToggles={[
-                {
-                  label: 'Burned',
-                  value: calc.attackerBurned,
-                  onChange: (attackerBurned) => calc.patch({ attackerBurned }),
-                },
-                ...orbToggle(calc.attacker, calc.attackerOrbActive, (attackerOrbActive) =>
-                  calc.patch({ attackerOrbActive }),
-                ),
-              ]}
-            />
-
-            {/* Partner/combined damage is a doubles concept. */}
-            {calc.gameType === 'Doubles' && showPartner ? (
-              <>
-                <PokemonPanel
-                  role="Partner attacker"
-                  selected={calc.attacker2}
-                  teams={teams}
-                  lookup={lookup}
-                  onPick={(attacker2) => calc.patch({ attacker2 })}
-                  pickSpecies={pickSpecies}
-                  onUpdateSet={updateSet('attacker2')}
-                  boosts={calc.attacker2Boosts}
-                  onBoosts={(attacker2Boosts) => calc.patch({ attacker2Boosts })}
-                  boostStats={['atk', 'spa']}
-                />
-                <button
-                  onClick={() => {
-                    calc.patch({ attacker2: null });
-                    setShowPartner(false);
-                  }}
-                  className="label-caps self-start text-illegal"
-                >
-                  ✕ Remove partner
-                </button>
-              </>
-            ) : (
-              calc.gameType === 'Doubles' &&
-              calc.attacker && (
-                <button
-                  onClick={() => setShowPartner(true)}
-                  className="label-caps self-start text-gold-400"
-                >
-                  + Partner attacker (combined damage)
-                </button>
-              )
-            )}
-          </div>
-
-          <div className="flex justify-center lg:hidden">
-            <Chip active={false} onClick={calc.swap} className="tracking-[0.12em]">
-              ⇅ Swap
-            </Chip>
-          </div>
-
-          <div className="min-w-0 lg:col-start-3 lg:row-start-1">
-            <PokemonPanel
-              role="Defender"
-              selected={calc.defender}
-              teams={teams}
-              lookup={lookup}
-              onPick={(defender) => calc.patch({ defender, expandedMove: null })}
-              pickSpecies={pickSpecies}
-              onUpdateSet={updateSet('defender')}
-              boosts={calc.defenderBoosts}
-              onBoosts={(defenderBoosts) => calc.patch({ defenderBoosts })}
-              boostStats={['def', 'spd']}
-              extraToggles={orbToggle(calc.defender, calc.defenderOrbActive, (defenderOrbActive) =>
-                calc.patch({ defenderOrbActive }),
+      {calcScreen === 'matchup' &&
+        (desktop ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-4">
+            <div className="flex min-w-0 flex-col gap-3">
+              <PokemonPanel side={attacker} {...shared} />
+              {partnerOn ? (
+                <>
+                  <PokemonPanel side={partner} {...shared} />
+                  <button onClick={removePartner} className="label-caps self-start text-illegal">
+                    ✕ Remove partner
+                  </button>
+                </>
+              ) : (
+                doubles &&
+                calc.attacker && (
+                  <button
+                    onClick={() => setShowPartner(true)}
+                    className="label-caps self-start text-gold-400"
+                  >
+                    + Partner attacker (combined damage)
+                  </button>
+                )
               )}
-            />
+            </div>
+            {/* The answer leads, then the field it depends on. */}
+            <div className="flex min-w-0 flex-col gap-4">
+              {damage ?? (
+                <Panel title="Damage">
+                  <p className="text-sm text-ink-400">
+                    Choose an attacker and a defender to see the damage here.
+                  </p>
+                </Panel>
+              )}
+              <FieldControls title="Field" />
+              {combo}
+              {optimizer}
+            </div>
+            <div className="min-w-0">
+              <PokemonPanel side={defender} {...shared} />
+            </div>
           </div>
-
-          <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:gap-4">
-            <FieldControls />
-
-            {calc.attacker && calc.defender ? (
-              <>
-                {/* The answer leads on desktop; on phones it follows the inputs. */}
-                <div className="lg:order-first">
-                  <Results attacker={calc.attacker} defender={calc.defender} lookup={lookup} />
-                </div>
-                {calc.gameType === 'Doubles' && calc.attacker2 && (
-                  <ComboPanel
-                    attacker={calc.attacker}
-                    partner={calc.attacker2}
-                    defender={calc.defender}
-                    lookup={lookup}
-                  />
-                )}
-                <OptimizerPanel
-                  attacker={calc.attacker}
-                  defender={calc.defender}
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              {sides.map((side) => (
+                <SideCard
+                  key={side.role}
+                  side={side}
                   lookup={lookup}
-                  onUpdateAttacker={updateSet('attacker')}
-                  onUpdateDefender={updateSet('defender')}
+                  open={active?.role === side.role ? active.mode : null}
+                  onOpen={(mode) =>
+                    setOpen(
+                      active?.role === side.role && active.mode === mode ? null : { role: side.role, mode },
+                    )
+                  }
                 />
-              </>
-            ) : (
-              <Panel title="Damage" className="hidden lg:order-first lg:block">
-                <p className="text-sm text-ink-400">
-                  Choose an attacker and a defender to see the damage here.
-                </p>
+              ))}
+            </div>
+            {activeSide && (
+              <Panel
+                title={`${active!.mode === 'pick' ? 'Choose' : 'Edit'} ${activeSide.title}`}
+                aside={
+                  activeSide.selected && (
+                    <button onClick={() => setOpen(null)} className="label-caps text-gold-400">
+                      {active!.mode === 'pick' ? 'Cancel' : 'Done'}
+                    </button>
+                  )
+                }
+              >
+                {active!.mode === 'pick' || !activeSide.selected ? (
+                  <Picker
+                    key={activeSide.role}
+                    {...shared}
+                    onPick={(sel) => {
+                      activeSide.onPick(sel);
+                      setOpen(null);
+                    }}
+                  />
+                ) : (
+                  <SetFields selected={activeSide.selected} lookup={lookup} onUpdateSet={activeSide.onUpdateSet} />
+                )}
               </Panel>
             )}
-          </div>
-        </div>
-      )}
+            <div className="flex flex-wrap justify-center gap-2">
+              <Chip active={false} size="md" onClick={calc.swap}>
+                ⇅ Swap
+              </Chip>
+              {doubles &&
+                calc.attacker &&
+                (partnerOn ? (
+                  <Chip active={false} size="md" onClick={removePartner}>
+                    ✕ Remove partner
+                  </Chip>
+                ) : (
+                  <Chip active={false} size="md" onClick={() => setShowPartner(true)}>
+                    + Partner attacker
+                  </Chip>
+                ))}
+            </div>
+            {damage}
+            {combo}
+            <FieldControls
+              title="Field and boosts"
+              aside={damage && <span className="label-caps">updates damage above</span>}
+            >
+              {sides
+                .filter((side) => side.selected)
+                .map((side) => (
+                  <div key={side.role} className="flex flex-col gap-2 border-t border-ink-800 pt-2.5">
+                    <span className="label-caps">{side.title}</span>
+                    <BoostControls side={side} />
+                  </div>
+                ))}
+            </FieldControls>
+            {optimizer}
+          </>
+        ))}
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
+type Role = 'attacker' | 'defender' | 'attacker2';
 
-function PokemonPanel({
-  role,
-  selected,
-  teams,
-  lookup,
-  onPick,
-  pickSpecies,
-  onUpdateSet,
-  boosts,
-  onBoosts,
-  boostStats,
-  extraToggles,
-}: {
-  role: string;
+/** One participant and everything that edits it. */
+interface Side {
+  role: Role;
+  title: string;
   selected: CalcSelection | null;
-  teams: Team[];
-  lookup: DexLookup;
   onPick: (sel: CalcSelection) => void;
-  pickSpecies: (sp: DexSpecies) => CalcSelection;
   onUpdateSet: (patch: Partial<ChampionsSet>) => void;
   boosts: BoostState;
   onBoosts: (b: BoostState) => void;
   boostStats: (keyof BoostState)[];
-  extraToggles?: { label: string; value: boolean; onChange: (v: boolean) => void }[];
-}) {
-  const usage = useUsage();
-  const [picking, setPicking] = useState(false);
-  const filledTeams = teams.filter((t) => t.sets.length > 0);
-  const [source, setSource] = useState<'teams' | 'dex'>(filledTeams.length ? 'teams' : 'dex');
-  // Kept here so "Change" reopens on the team picked from last.
-  const [openTeamId, setOpenTeamId] = useState<string | null>(
-    filledTeams.length === 1 ? filledTeams[0].id : null,
-  );
+  toggles: Toggle[];
+}
 
+interface Toggle {
+  label: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}
+
+/** What every picker needs. */
+interface PickContext {
+  teams: Team[];
+  lookup: DexLookup;
+  pickSpecies: (sp: DexSpecies) => CalcSelection;
+}
+
+// ---------------------------------------------------------------------------
+
+/** Desktop: one side with its picker, set editor and boosts in a column. */
+function PokemonPanel({ side, ...pick }: { side: Side } & PickContext) {
+  const [picking, setPicking] = useState(false);
+  const { selected } = side;
   const showPicker = picking || !selected;
 
   return (
     <Panel
-      title={role}
+      title={side.title}
       aside={
         <button onClick={() => setPicking((v) => !v)} className="label-caps text-gold-400">
           {showPicker && selected ? 'Cancel' : selected ? 'Change' : 'Choose'}
@@ -265,57 +337,175 @@ function PokemonPanel({
       }
     >
       {showPicker ? (
-        <div>
-          <Segmented<'teams' | 'dex'>
-            className="mb-2"
-            value={source}
-            options={[
-              { value: 'teams', label: `Teams (${filledTeams.length})` },
-              { value: 'dex', label: 'Dex' },
-            ]}
-            onChange={setSource}
-          />
-
-          {source === 'teams' ? (
-            filledTeams.length === 0 ? (
-              <p className="py-2 text-sm text-ink-500">No saved sets — use Dex, or build a team.</p>
-            ) : (
-              <TeamPicker
-                teams={filledTeams}
-                lookup={lookup}
-                openId={openTeamId}
-                onOpen={setOpenTeamId}
-                onPick={(set, team) => {
-                  onPick({ set: structuredClone(set), sourceLabel: team.name, fromTeam: true });
-                  setPicking(false);
-                }}
-              />
-            )
-          ) : (
-            <SpeciesSearch
-              species={lookup.species}
-              lookup={lookup}
-              usage={usage}
-              placeholder="Search the whole dex…"
-              onPick={(s) => {
-                onPick(pickSpecies(s));
-                setPicking(false);
-              }}
-            />
-          )}
-        </div>
-      ) : (
-        <SelectedSummary
-          selected={selected}
-          lookup={lookup}
-          onUpdateSet={onUpdateSet}
-          boosts={boosts}
-          onBoosts={onBoosts}
-          boostStats={boostStats}
-          extraToggles={extraToggles}
+        <Picker
+          {...pick}
+          onPick={(sel) => {
+            side.onPick(sel);
+            setPicking(false);
+          }}
         />
+      ) : (
+        <SelectedSummary side={side} selected={selected} lookup={pick.lookup} />
       )}
     </Panel>
+  );
+}
+
+/** Phone: one side at a glance, half the screen wide. */
+function SideCard({
+  side,
+  lookup,
+  open,
+  onOpen,
+}: {
+  side: Side;
+  lookup: DexLookup;
+  /** what is unfolded for this side */
+  open: 'pick' | 'edit' | null;
+  onOpen: (mode: 'pick' | 'edit') => void;
+}) {
+  const { selected } = side;
+  const forme = selected && lookup.getSpecies(selected.set.megaStone ?? selected.set.species);
+  const partner = side.role === 'attacker2';
+  const frame = `chamfer min-w-0 border bg-ink-900 ${open ? 'border-gold-600' : 'border-ink-800'} ${
+    partner ? 'col-span-2' : ''
+  }`;
+  if (!selected || !forme) {
+    return (
+      <button
+        onClick={() => onOpen('pick')}
+        className={`${frame} flex min-h-24 flex-col items-center justify-center gap-1 p-2.5`}
+      >
+        <span className="font-display text-2xl leading-none text-gold-400">+</span>
+        <span className="label-caps">{side.title}</span>
+      </button>
+    );
+  }
+  const { set } = selected;
+  const stats = computeStats(forme.baseStats, set.sp, set.alignment);
+  // An attacker's stats are the ones its moves use.
+  const uses = (category: string) =>
+    set.moves.some((m) => m && lookup.getMove(m)?.category === category);
+  const shown =
+    side.role === 'defender'
+      ? (['hp', 'def', 'spd'] as const)
+      : uses('Special')
+        ? uses('Physical')
+          ? (['atk', 'spa', 'spe'] as const)
+          : (['spa', 'spe'] as const)
+        : (['atk', 'spe'] as const);
+  return (
+    <div className={`${frame} flex flex-col gap-1 p-2.5`}>
+      <div className="flex items-center justify-between gap-1">
+        <span className="label-caps">{side.title}</span>
+        <button
+          onClick={() => onOpen('pick')}
+          aria-label={`Change ${side.title.toLowerCase()}`}
+          className="label-caps -m-2 p-2 text-gold-400"
+        >
+          Change
+        </button>
+      </div>
+      <div className="flex min-h-10 items-center gap-2">
+        <Sprite spriteId={forme.spriteId} size={40} />
+        <span className="min-w-0 font-display text-base leading-tight font-bold tracking-wide break-words uppercase italic">
+          {forme.name}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {forme.types.map((t) => (
+          <TypeBadge key={t} type={t} size="sm" />
+        ))}
+      </div>
+      <p className="text-xs text-ink-200">
+        {set.alignment}
+        {set.item && ` · ${set.item}`}
+      </p>
+      <p className="text-xs text-ink-400">
+        {shown.map((id, i) => (
+          <span key={id}>
+            {i > 0 && ' · '}
+            <span className="stat-num">{stats[id]}</span> {STAT_LABELS[id]}
+          </span>
+        ))}
+      </p>
+      {(selected.fromTeam || selected.edited) && (
+        <p className="truncate text-xs text-ink-500">
+          {selected.fromTeam ? `from ${selected.sourceLabel}` : ''}
+          {selected.fromTeam && selected.edited ? ' · ' : ''}
+          {selected.edited ? 'edited here only' : ''}
+        </p>
+      )}
+      <button
+        onClick={() => onOpen('edit')}
+        aria-expanded={open === 'edit'}
+        aria-label={`Edit ${side.title.toLowerCase()} set`}
+        className="label-caps -mx-2.5 mt-auto -mb-2.5 p-2.5 text-left text-gold-400"
+      >
+        {open === 'edit' ? 'Done' : 'Edit set ›'}
+      </button>
+    </div>
+  );
+}
+
+/** "Change" reopens on the team picked from last. */
+let lastTeamId: string | null = null;
+
+/** Saved teams or the whole dex → a selection. */
+function Picker({
+  teams,
+  lookup,
+  pickSpecies,
+  onPick,
+}: PickContext & { onPick: (sel: CalcSelection) => void }) {
+  const usage = useUsage();
+  const filledTeams = teams.filter((t) => t.sets.length > 0);
+  const [source, setSource] = useState<'teams' | 'dex'>(filledTeams.length ? 'teams' : 'dex');
+  const [openTeamId, setOpenTeamId] = useState<string | null>(
+    lastTeamId && filledTeams.some((t) => t.id === lastTeamId)
+      ? lastTeamId
+      : filledTeams.length === 1
+        ? filledTeams[0].id
+        : null,
+  );
+
+  return (
+    <div>
+      <Segmented<'teams' | 'dex'>
+        className="mb-2"
+        value={source}
+        options={[
+          { value: 'teams', label: `Teams (${filledTeams.length})` },
+          { value: 'dex', label: 'Dex' },
+        ]}
+        onChange={setSource}
+      />
+
+      {source === 'teams' ? (
+        filledTeams.length === 0 ? (
+          <p className="py-2 text-sm text-ink-500">No saved sets — use Dex, or build a team.</p>
+        ) : (
+          <TeamPicker
+            teams={filledTeams}
+            lookup={lookup}
+            openId={openTeamId}
+            onOpen={setOpenTeamId}
+            onPick={(set, team) => {
+              lastTeamId = team.id;
+              onPick({ set: structuredClone(set), sourceLabel: team.name, fromTeam: true });
+            }}
+          />
+        )
+      ) : (
+        <SpeciesSearch
+          species={lookup.species}
+          lookup={lookup}
+          usage={usage}
+          placeholder="Search the whole dex…"
+          onPick={(s) => onPick(pickSpecies(s))}
+        />
+      )}
+    </div>
   );
 }
 
@@ -396,31 +586,21 @@ function TeamPicker({
   );
 }
 
+/** Desktop summary of a chosen mon: the set, its stats, editor and boosts. */
 function SelectedSummary({
+  side,
   selected,
   lookup,
-  onUpdateSet,
-  boosts,
-  onBoosts,
-  boostStats,
-  extraToggles,
 }: {
+  side: Side;
   selected: CalcSelection;
   lookup: DexLookup;
-  onUpdateSet: (patch: Partial<ChampionsSet>) => void;
-  boosts: BoostState;
-  onBoosts: (b: BoostState) => void;
-  boostStats: (keyof BoostState)[];
-  extraToggles?: { label: string; value: boolean; onChange: (v: boolean) => void }[];
 }) {
   const { set } = selected;
-  // Desktop has room for the editor next to the result, so it starts open.
-  const desktop = useDesktop();
-  const [editing, setEditing] = useState(desktop);
-  const { mon, itemUsage, itemOptions } = useSetUsage(set, lookup);
+  // There is room for the editor next to the result, so it starts open.
+  const [editing, setEditing] = useState(true);
   const forme = lookup.getSpecies(set.megaStone ?? set.species);
-  const base = lookup.getSpecies(set.species) ?? forme;
-  if (!forme || !base) return null;
+  if (!forme) return null;
   const stats = computeStats(forme.baseStats, set.sp, set.alignment);
   const spTotal = STAT_IDS.reduce((sum, s) => sum + set.sp[s], 0);
 
@@ -428,9 +608,9 @@ function SelectedSummary({
     <div>
       <div className="flex items-center gap-3">
         <Sprite spriteId={forme.spriteId} size={48} />
-        <div className="flex-1 lg:min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="font-display text-lg font-bold tracking-wide uppercase italic">{forme.name}</p>
-          <div className="mt-0.5 flex items-center gap-1.5 lg:flex-wrap">
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             {forme.types.map((t) => (
               <TypeBadge key={t} type={t} size="sm" />
             ))}
@@ -457,75 +637,125 @@ function SelectedSummary({
         {stats.spe} Spe
       </p>
 
-      {/* One-tap switch between the mon's top ladder spreads (dex-sourced or editing). */}
-      {mon && (!selected.fromTeam || editing) && mon.spreads.length > 0 && (
-        <div className="mt-2">
-          <SpreadChips
-            size="xs"
-            spreads={mon.spreads.slice(0, 5)}
-            current={{ alignment: set.alignment, sp: set.sp }}
-            onPick={(alignment, sp) => onUpdateSet({ alignment, sp })}
-          />
-        </div>
-      )}
-
-      {editing && (
-        <div className="mt-3 flex flex-col gap-3 border-t border-ink-800 pt-3">
-          <Field label="Alignment">
-            <AlignmentPicker value={set.alignment} onChange={(alignment) => onUpdateSet({ alignment })} />
-          </Field>
-          <SPAllocator
-            baseStats={forme.baseStats}
-            sp={set.sp}
-            alignment={set.alignment}
-            onChange={(sp) => onUpdateSet({ sp })}
-          />
-          <Field label="Item">
-            <ItemField
-              set={set}
-              lookup={lookup}
-              itemOptions={itemOptions}
-              itemUsage={itemUsage}
-              onChange={(item) => onUpdateSet({ item })}
-            />
-          </Field>
-          <Field label="Ability">
-            <AbilityField set={set} base={base} forme={forme} onChange={(ability) => onUpdateSet({ ability })} />
-          </Field>
-        </div>
-      )}
-
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        {boostStats.map((stat) => (
-          <div key={stat} className="flex items-center gap-1">
-            <span className="label-caps">{stat}</span>
-            <button
-              onClick={() => onBoosts({ ...boosts, [stat]: Math.max(-6, boosts[stat] - 1) })}
-              className="h-7 w-7 border border-ink-700 font-mono text-sm text-ink-300"
-            >
-              −
-            </button>
-            <span
-              className={`stat-num w-7 text-center text-sm ${
-                boosts[stat] > 0 ? 'text-gold-400' : boosts[stat] < 0 ? 'text-illegal' : 'text-ink-500'
-              }`}
-            >
-              {boosts[stat] > 0 ? `+${boosts[stat]}` : boosts[stat]}
-            </span>
-            <button
-              onClick={() => onBoosts({ ...boosts, [stat]: Math.min(6, boosts[stat] + 1) })}
-              className="h-7 w-7 border border-ink-700 font-mono text-sm text-ink-300"
-            >
-              +
-            </button>
-          </div>
-        ))}
-        {extraToggles?.map((t) => (
-          <Chip key={t.label} active={t.value} onClick={() => t.onChange(!t.value)}>
-            {t.label}
-          </Chip>
-        ))}
+      <div className="mt-2">
+        {editing ? (
+          <SetFields selected={selected} lookup={lookup} onUpdateSet={side.onUpdateSet} />
+        ) : (
+          !selected.fromTeam && (
+            <LadderSpreads set={set} lookup={lookup} onUpdateSet={side.onUpdateSet} />
+          )
+        )}
       </div>
+      <div className="mt-3">
+        <BoostControls side={side} />
+      </div>
+    </div>
+  );
+}
+
+/** One-tap switch between the mon's top ladder spreads. */
+function LadderSpreads({
+  set,
+  lookup,
+  onUpdateSet,
+}: {
+  set: ChampionsSet;
+  lookup: DexLookup;
+  onUpdateSet: (patch: Partial<ChampionsSet>) => void;
+}) {
+  const { mon } = useSetUsage(set, lookup);
+  if (!mon || mon.spreads.length === 0) return null;
+  return (
+    <SpreadChips
+      size="xs"
+      spreads={mon.spreads.slice(0, 5)}
+      current={{ alignment: set.alignment, sp: set.sp }}
+      onPick={(alignment, sp) => onUpdateSet({ alignment, sp })}
+    />
+  );
+}
+
+/** Scratch editor: spreads, alignment, SP, item and ability (never saved to the team). */
+function SetFields({
+  selected,
+  lookup,
+  onUpdateSet,
+}: {
+  selected: CalcSelection;
+  lookup: DexLookup;
+  onUpdateSet: (patch: Partial<ChampionsSet>) => void;
+}) {
+  const { set } = selected;
+  const { itemUsage, itemOptions } = useSetUsage(set, lookup);
+  const forme = lookup.getSpecies(set.megaStone ?? set.species);
+  const base = lookup.getSpecies(set.species) ?? forme;
+  if (!forme || !base) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <LadderSpreads set={set} lookup={lookup} onUpdateSet={onUpdateSet} />
+      <Field label="Alignment">
+        <AlignmentPicker value={set.alignment} onChange={(alignment) => onUpdateSet({ alignment })} />
+      </Field>
+      <SPAllocator
+        baseStats={forme.baseStats}
+        sp={set.sp}
+        alignment={set.alignment}
+        onChange={(sp) => onUpdateSet({ sp })}
+      />
+      <Field label="Item">
+        <ItemField
+          set={set}
+          lookup={lookup}
+          itemOptions={itemOptions}
+          itemUsage={itemUsage}
+          onChange={(item) => onUpdateSet({ item })}
+        />
+      </Field>
+      <Field label="Ability">
+        <AbilityField set={set} base={base} forme={forme} onChange={(ability) => onUpdateSet({ ability })} />
+      </Field>
+    </div>
+  );
+}
+
+/** Stat stage steppers plus the side's own conditions (Burned, an active orb). */
+function BoostControls({ side }: { side: Side }) {
+  const { boosts, onBoosts } = side;
+  const step =
+    'h-9 w-9 border border-ink-700 font-mono text-sm text-ink-300 hover:border-gold-600 lg:h-7 lg:w-7';
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {side.boostStats.map((stat) => (
+        <div key={stat} className="flex items-center gap-1">
+          <span className="label-caps w-8">{STAT_LABELS[stat]}</span>
+          <button
+            onClick={() => onBoosts({ ...boosts, [stat]: Math.max(-6, boosts[stat] - 1) })}
+            aria-label={`Lower ${side.title.toLowerCase()} ${STAT_LABELS[stat]}`}
+            className={step}
+          >
+            −
+          </button>
+          <span
+            className={`stat-num w-7 text-center text-sm ${
+              boosts[stat] > 0 ? 'text-gold-400' : boosts[stat] < 0 ? 'text-illegal' : 'text-ink-500'
+            }`}
+          >
+            {boosts[stat] > 0 ? `+${boosts[stat]}` : boosts[stat]}
+          </span>
+          <button
+            onClick={() => onBoosts({ ...boosts, [stat]: Math.min(6, boosts[stat] + 1) })}
+            aria-label={`Raise ${side.title.toLowerCase()} ${STAT_LABELS[stat]}`}
+            className={step}
+          >
+            +
+          </button>
+        </div>
+      ))}
+      {side.toggles.map((t) => (
+        <Chip key={t.label} active={t.value} onClick={() => t.onChange(!t.value)}>
+          {t.label}
+        </Chip>
+      ))}
     </div>
   );
 }
@@ -535,7 +765,16 @@ function SelectedSummary({
 type Weather = CalcState['weather'];
 type Terrain = CalcState['terrain'];
 
-function FieldControls() {
+function FieldControls({
+  title,
+  aside,
+  children,
+}: {
+  title: string;
+  aside?: ReactNode;
+  /** phone: the boosts live here too, below the answer they change */
+  children?: ReactNode;
+}) {
   const calc = useCalc();
   const flag = (label: string, value: boolean, onChange: (v: boolean) => void) => (
     <Chip active={value} onClick={() => onChange(!value)}>
@@ -543,10 +782,10 @@ function FieldControls() {
     </Chip>
   );
   return (
-    <Panel title="Field">
+    <Panel title={title} aside={aside}>
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="label-caps w-14">Mode</span>
+          <span className="label-caps w-16 shrink-0">Mode</span>
           <Segmented<'Doubles' | 'Singles'>
             value={calc.gameType}
             options={[
@@ -558,7 +797,7 @@ function FieldControls() {
           {flag('Crit', calc.isCrit, (isCrit) => calc.patch({ isCrit }))}
         </div>
         <div className="flex items-start gap-2">
-          <span className="label-caps w-14 pt-1.5">Weather</span>
+          <span className="label-caps w-16 shrink-0 pt-1.5">Weather</span>
           <Segmented<Weather>
             value={calc.weather}
             options={[undefined, 'Sun', 'Rain', 'Sand', 'Snow'].map((w) => ({
@@ -569,7 +808,7 @@ function FieldControls() {
           />
         </div>
         <div className="flex items-start gap-2">
-          <span className="label-caps w-14 pt-1.5">Terrain</span>
+          <span className="label-caps w-16 shrink-0 pt-1.5">Terrain</span>
           <Segmented<Terrain>
             value={calc.terrain}
             options={[undefined, 'Electric', 'Grassy', 'Psychic', 'Misty'].map((t) => ({
@@ -580,7 +819,7 @@ function FieldControls() {
           />
         </div>
         <div className="flex items-start gap-2">
-          <span className="label-caps w-14 pt-1.5">Sides</span>
+          <span className="label-caps w-16 shrink-0 pt-1.5">Sides</span>
           <div className="flex flex-wrap gap-1.5">
             {flag('Helping Hand', calc.helpingHand, (helpingHand) => calc.patch({ helpingHand }))}
             {flag('Reflect', calc.screens.reflect, (v) =>
@@ -595,6 +834,7 @@ function FieldControls() {
             {flag('Friend Guard', calc.friendGuard, (friendGuard) => calc.patch({ friendGuard }))}
           </div>
         </div>
+        {children}
       </div>
     </Panel>
   );
@@ -675,36 +915,31 @@ function Results({
   const heroIdx = calc.expandedMove !== null && rows[calc.expandedMove] ? calc.expandedMove : best;
   const hero = rows[heroIdx];
 
-  return (
-    <Panel title="Damage" aside={copied ? <span className="text-xs text-legal">Copied</span> : undefined}>
-      {learnsetOptions.length > 0 && (
-        <div className="mb-2">
-          <p className="label-caps mb-1.5">
-            {savedMoves.length ? 'Test another move (from learnset)' : 'Attacker move (from learnset)'}
-          </p>
-          <SearchSelect<DexMove>
-            value={calc.customMove ? lookup.getMove(calc.customMove) : undefined}
-            placeholder="Pick a move…"
-            options={learnsetOptions}
-            keyOf={(m) => m.id}
-            filter={(m, q) => m.name.toLowerCase().includes(q)}
-            renderValue={(m) => <MoveRow move={m} />}
-            renderOption={(m) => <MoveRow move={m} />}
-            onSelect={(m) => calc.patch({ customMove: m.name, expandedMove: null })}
-            onClear={() => calc.patch({ customMove: null, expandedMove: null })}
-          />
-        </div>
-      )}
+  // Status moves have nothing to say here: one line for all of them.
+  const isStatus = (moveName: string) => lookup.getMove(moveName)?.category === 'Status';
+  const status = rows.filter((r) => isStatus(r.moveName)).map((r) => r.moveName);
 
+  return (
+    <Panel
+      title="Damage"
+      aside={
+        copied ? (
+          <span className="text-xs text-legal">Copied</span>
+        ) : (
+          best >= 0 && <span className="label-caps lg:hidden">tap a move for the rolls</span>
+        )
+      }
+    >
       {desktop && hero?.result && (
         <DamageHero moveName={hero.moveName} result={hero.result} onCopy={copy} />
       )}
 
       {rows.length === 0 ? (
-        <p className="text-sm text-ink-500">Pick a move above to run the calc.</p>
+        <p className="text-sm text-ink-500">Pick a move below to run the calc.</p>
       ) : (
         <div className="flex flex-col">
           {rows.map(({ moveName, result }, i) => {
+            if (isStatus(moveName)) return null;
             const move = lookup.getMove(moveName);
             const expanded = !desktop && calc.expandedMove === i;
             return (
@@ -712,6 +947,7 @@ function Results({
                 <button
                   onClick={() => calc.patch({ expandedMove: expanded ? null : i })}
                   aria-pressed={desktop ? i === heroIdx : undefined}
+                  aria-expanded={desktop ? undefined : expanded}
                   className={`flex w-full items-center gap-2 py-2 text-left lg:px-2 lg:hover:bg-ink-850 ${
                     desktop && i === heroIdx ? 'bg-ink-800' : ''
                   }`}
@@ -731,17 +967,14 @@ function Results({
                       <span className="label-caps shrink-0 text-right text-xs">{shortKO(result.koChance)}</span>
                     </>
                   ) : (
-                    <span className="stat-num text-sm text-ink-500">—</span>
+                    <span className="text-sm text-ink-500">No damage</span>
                   )}
                 </button>
+                {!desktop && result && result.maxPercent > 0 && (
+                  <DamageBar result={result} className="mb-2.5 h-2" />
+                )}
                 {expanded && result && (
                   <div className="pb-2.5 pl-1">
-                    <div className="mb-1.5 h-2 bg-ink-800">
-                      <div
-                        className={`h-full ${result.maxPercent >= 100 ? 'bg-illegal' : 'bg-gold-500'}`}
-                        style={{ width: `${Math.min(100, result.maxPercent)}%` }}
-                      />
-                    </div>
                     <p className="stat-num text-xs break-all text-ink-400">[{result.rolls.join(', ')}]</p>
                     <p className="mt-1.5 text-xs text-ink-300">{result.description}</p>
                     <button onClick={() => copy(result.description)} className="label-caps mt-1.5 text-gold-400">
@@ -752,7 +985,27 @@ function Results({
               </div>
             );
           })}
+          {status.length > 0 && (
+            <p className="py-2 text-xs text-ink-500 lg:px-2">
+              {status.join(status.length > 2 ? ', ' : ' and ')} {status.length > 1 ? 'deal' : 'deals'} no
+              damage
+            </p>
+          )}
         </div>
+      )}
+
+      {learnsetOptions.length > 0 && (
+        <SearchSelect<DexMove>
+          value={calc.customMove ? lookup.getMove(calc.customMove) : undefined}
+          placeholder={savedMoves.length ? 'Test another move…' : 'Pick a move…'}
+          options={learnsetOptions}
+          keyOf={(m) => m.id}
+          filter={(m, q) => m.name.toLowerCase().includes(q)}
+          renderValue={(m) => <MoveRow move={m} />}
+          renderOption={(m) => <MoveRow move={m} />}
+          onSelect={(m) => calc.patch({ customMove: m.name, expandedMove: null })}
+          onClear={() => calc.patch({ customMove: null, expandedMove: null })}
+        />
       )}
 
       {learnsetOptions.length > 0 && (
@@ -790,6 +1043,18 @@ function Results({
   );
 }
 
+/** Solid = always dealt, light = depends on the roll. */
+function DamageBar({ result, className }: { result: DamageResult; className: string }) {
+  const min = Math.min(100, result.minPercent);
+  const max = Math.min(100, result.maxPercent);
+  return (
+    <div className={`flex bg-ink-800 ${className}`}>
+      <div className="bg-gold-500" style={{ width: `${min}%` }} />
+      <div className="bg-gold-300" style={{ width: `${max - min}%` }} />
+    </div>
+  );
+}
+
 /** Desktop headline for the selected move: range, KO odds, damage bar, rolls. */
 function DamageHero({
   moveName,
@@ -800,8 +1065,6 @@ function DamageHero({
   result: DamageResult;
   onCopy: (text: string) => void;
 }) {
-  const min = Math.min(100, result.minPercent);
-  const max = Math.min(100, result.maxPercent);
   const lethal = result.maxPercent >= 100;
   return (
     <div className="mb-3">
@@ -824,11 +1087,7 @@ function DamageHero({
       >
         {result.maxPercent > 0 ? result.koChance : 'No damage'}
       </p>
-      {/* solid = always dealt, light = depends on the roll */}
-      <div className="mt-2 flex h-3 bg-ink-800">
-        <div className="bg-gold-500" style={{ width: `${min}%` }} />
-        <div className="bg-gold-300" style={{ width: `${max - min}%` }} />
-      </div>
+      <DamageBar result={result} className="mt-2 h-3" />
       <p className="stat-num mt-2 text-xs text-ink-400">{result.rolls.join(', ')}</p>
     </div>
   );

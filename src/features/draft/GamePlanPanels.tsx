@@ -84,70 +84,85 @@ export function SpeedPanel({
       const does = [TERRAIN_NOTE[w.state], fast && `Doubles the Speed of ${fast}.`].filter(Boolean).join(' ');
       return `${STATE_LABEL[w.state]}, set by ${setters}. ${does || 'Changes damage only.'}`;
     });
+  const active = modes.find((m) => m.mode === mode);
+  const setBy = active && [
+    active.mySetters.length ? `Yours: ${names(active.mySetters, mine)}.` : '',
+    active.theirSetters.length ? `Theirs: ${names(active.theirSetters, theirs)}.` : '',
+  ].filter(Boolean);
   return (
-    <Panel title="Speed and field" aside={<span className="label-caps">sets the grid</span>}>
-      {fields.length > 0 && (
-        <div className="mb-3">
-          {groups.map(({ kind, options }) => (
-            <div key={kind} className="mb-1 flex items-start gap-2">
-              <span className="label-caps w-14 shrink-0 pt-1.5">{kind === 'terrain' ? 'Terrain' : 'Weather'}</span>
-              <Segmented
-                size="xs"
-                value={options.find((w) => picked.includes(w.state))?.state ?? null}
-                onChange={(s) => onState(kind, s)}
-                options={[
-                  { value: null as FieldState | null, label: 'Auto' },
-                  ...options.map((w) => ({ value: w.state as FieldState | null, label: isTerrain(w.state) ? w.state : STATE_LABEL[w.state] })),
-                ]}
-              />
-            </div>
-          ))}
-          {(notes.length > 0
-            ? notes
-            : ['Auto counts weather and terrain only when one of the two mons sets it. Pick them, together or alone, to see them up for everyone.']
-          ).map((n) => (
-            <p key={n} className="mt-1 text-xs text-ink-500">
-              {n}
-            </p>
-          ))}
-        </div>
-      )}
-      <div className="flex flex-col gap-1">
-        {modes.map((m) => {
-          const setters = [
-            m.mySetters.length ? `yours: ${names(m.mySetters, mine)}` : '',
-            m.theirSetters.length ? `theirs: ${names(m.theirSetters, theirs)}` : '',
-          ].filter(Boolean);
-          return (
+    <>
+      <Panel
+        title="Matchups won and lost"
+        aside={<span className="label-caps">out of {modes[0]?.pairs}</span>}
+      >
+        <div className="flex flex-col gap-2">
+          {modes.map((m) => (
             <button
               key={m.mode}
               onClick={() => onMode(m.mode)}
               aria-pressed={m.mode === mode}
-              className={`border px-2 py-1.5 text-left ${
+              aria-label={`${MODE_LABEL[m.mode]}: ${m.wins} won, ${m.pairs - m.wins - m.losses} close, ${m.losses} lost`}
+              className={`flex min-h-11 items-center gap-3 border px-2.5 text-left ${
                 m.mode === mode ? 'border-gold-600 bg-gold-950/40' : 'border-ink-800 hover:border-ink-700'
               }`}
             >
-              <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="font-display text-sm font-semibold tracking-wide uppercase">
-                  {MODE_LABEL[m.mode]}
-                </span>
-                <span className="text-xs text-ink-400">
-                  first in <span className="stat-num text-ink-100">{m.first}</span> · win{' '}
-                  <span className="stat-num text-legal">{m.wins}</span> · lose{' '}
-                  <span className="stat-num text-illegal">{m.losses}</span>
-                  <span className="text-ink-500">
-                    {' '}
-                    of <span className="stat-num">{m.pairs}</span>
-                  </span>
-                </span>
+              <span className="w-28 shrink-0 font-display text-sm font-semibold tracking-wide uppercase">
+                {MODE_LABEL[m.mode]}
               </span>
-              {setters.length > 0 && <span className="block text-xs text-ink-500">{setters.join(' · ')}</span>}
+              <span className="flex h-2.5 min-w-0 flex-1 bg-warn/50">
+                <span className="bg-legal" style={{ width: `${(m.wins / m.pairs) * 100}%` }} />
+                <span
+                  className="ml-auto bg-illegal"
+                  style={{ width: `${(m.losses / m.pairs) * 100}%` }}
+                />
+              </span>
+              <span className="stat-num w-14 shrink-0 text-right text-sm">
+                <span className="text-legal">{m.wins}</span>
+                <span className="text-ink-500">–</span>
+                <span className="text-illegal">{m.losses}</span>
+              </span>
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-ink-400">
+          Green won, orange close, red lost. Tap one to see its order below and its results in the
+          matchup grid.
+        </p>
+        {active && (
+          <p className="mt-1 text-xs text-ink-400">
+            {MODE_LABEL[mode]}: you move first in {active.first} of {active.pairs}
+            {mode === 'trickRoom' && ' (slowest first)'}. {setBy?.join(' ')}
+          </p>
+        )}
+        {fields.length > 0 && (
+          <div className="mt-3 border-t border-ink-800 pt-3">
+            {groups.map(({ kind, options }) => (
+              <div key={kind} className="mb-1.5 flex items-start gap-2">
+                <span className="label-caps w-16 shrink-0 pt-1.5">{kind === 'terrain' ? 'Terrain' : 'Weather'}</span>
+                <Segmented
+                  value={options.find((w) => picked.includes(w.state))?.state ?? null}
+                  onChange={(s) => onState(kind, s)}
+                  options={[
+                    { value: null as FieldState | null, label: 'Auto' },
+                    ...options.map((w) => ({ value: w.state as FieldState | null, label: isTerrain(w.state) ? w.state : STATE_LABEL[w.state] })),
+                  ]}
+                />
+              </div>
+            ))}
+            {(notes.length > 0
+              ? notes
+              : ['Auto counts weather and terrain only when one of the two mons sets it.']
+            ).map((n) => (
+              <p key={n} className="mt-1 text-xs text-ink-500">
+                {n}
+              </p>
+            ))}
+          </div>
+        )}
+      </Panel>
 
-      <div className="mt-3 grid grid-cols-[1fr_3rem_1fr] items-center gap-x-2 text-xs lg:text-sm">
+      <Panel title="Who moves first" aside={<span className="label-caps">{MODE_LABEL[mode]}</span>}>
+      <div className="grid grid-cols-[1fr_3rem_1fr] items-center gap-x-2 text-xs lg:text-sm">
         <span className="label-caps text-right">Yours</span>
         <span className="label-caps text-center">Spe</span>
         <span className="label-caps">Theirs</span>
@@ -183,11 +198,10 @@ export function SpeedPanel({
       </div>
       <p className="mt-2 text-xs text-ink-500">
         {mode === 'trickRoom' ? 'Slowest moves first. ' : 'Fastest moves first. '}
-        Priority moves ignore this order.
+        Priority moves ignore this order{priority.length > 0 ? ' and decide these:' : '.'}
       </p>
       {priority.length > 0 && (
-        <div className="mt-3 text-xs lg:text-sm">
-          <span className="label-caps">Priority that decides matchups</span>
+        <div className="text-xs lg:text-sm">
           {priority.map((e) => (
             <div key={`${e.mine}-${e.index}-${e.move}`} className="mt-1 flex items-center gap-1.5">
               <Mon mon={(e.mine ? mine : theirs)[e.index]} size={24} />
@@ -204,7 +218,8 @@ export function SpeedPanel({
           ))}
         </div>
       )}
-    </Panel>
+      </Panel>
+    </>
   );
 }
 
@@ -221,74 +236,138 @@ const LINE_CLOCK: Partial<Record<SpeedMode, string>> = {
   trickRoom: 'Lasts 5 turns counting the one it goes up. It moves last, so the setter must survive the turn.',
 };
 
-export function GameLinesPanel({
+/** One card per way to play the six, best first. */
+export function GameLines({
   lines,
+  modes,
+  fields,
   mine,
   theirs,
 }: {
   lines: GameLine[];
+  /** win counts without a field picked */
+  modes: ModeSummary[];
+  fields: FieldSummary[];
   mine: MonLabel[];
   theirs: MonLabel[];
 }) {
   return (
-    <Panel title="How to play it" aside={<span className="label-caps">4 of your 6</span>}>
-      <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:gap-x-6">
-        {lines.map((l, k) => (
-          <div key={l.mode + (l.state ?? '')} className="border-b border-ink-800/60 pb-3 text-xs last:border-b-0 last:pb-0 lg:text-sm">
-            <div className="flex items-center gap-2">
-              <span className="font-display text-base font-bold tracking-wide uppercase">
-                {l.state ? STATE_LABEL[l.state] : LINE_TITLE[l.mode]}
-              </span>
-              {k === 0 && <span className="label-caps text-gold-400">best line</span>}
-            </div>
-            <div className="mt-1 flex items-end gap-4">
-              {(
-                [
-                  ['Lead', l.leads],
-                  ['Back', l.back],
-                ] as const
-              ).map(([label, group]) => (
-                <div key={label}>
-                  <span className="label-caps">{label}</span>
-                  <div className="flex">
-                    {group.map((i) => (
-                      <Mon key={i} mon={mine[i]} size={40} />
-                    ))}
-                  </div>
-                </div>
+    <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4">
+      {lines.map((l, k) => (
+        <LineCard
+          key={l.mode + (l.state ?? '')}
+          line={l}
+          best={k === 0}
+          modes={modes}
+          fields={fields}
+          mine={mine}
+          theirs={theirs}
+        />
+      ))}
+    </div>
+  );
+}
+
+function LineCard({
+  line: l,
+  best,
+  modes,
+  fields,
+  mine,
+  theirs,
+}: {
+  line: GameLine;
+  best: boolean;
+  modes: ModeSummary[];
+  fields: FieldSummary[];
+  mine: MonLabel[];
+  theirs: MonLabel[];
+}) {
+  const [open, setOpen] = useState(false);
+  const neutral = modes.find((m) => m.mode === 'neutral');
+  const wins = l.state
+    ? fields.find((f) => f.state === l.state)?.wins
+    : modes.find((m) => m.mode === l.mode)?.wins;
+  const setup = l.setter !== null && l.mode !== 'neutral';
+  const [lead, ally] = l.leads.map((i) => mine[i].name);
+  const plan = setup
+    ? l.cover
+      ? `${lead} sets it while ${ally}'s ${l.cover} covers the turn.`
+      : `${lead} sets it next to ${ally}, and has to survive that turn.`
+    : l.state
+      ? `${lead} puts it up.`
+      : 'No setup turn: attack from turn one.';
+  const more = !!LINE_CLOCK[l.mode] || l.flips.length > 0 || l.beats.length > 0 || l.risks.length > 0;
+  return (
+    <Panel
+      title={l.state ? STATE_LABEL[l.state] : LINE_TITLE[l.mode]}
+      aside={best && <span className="label-caps text-gold-400">best line</span>}
+    >
+      <div className="flex items-end gap-8">
+        {(
+          [
+            ['Lead', l.leads],
+            ['Back', l.back],
+          ] as const
+        ).map(([label, group]) => (
+          <div key={label}>
+            <span className="label-caps">{label}</span>
+            <div className="flex gap-2">
+              {group.map((i) => (
+                <span key={i} title={mine[i].name}>
+                  <Mon mon={mine[i]} size={44} />
+                  <span className="sr-only">{mine[i].name}</span>
+                </span>
               ))}
             </div>
-            <div className="mt-1 text-ink-200">
-              {l.setter !== null
-                ? `${mine[l.setter].name} sets it next to ${mine[l.leads[1]].name}`
-                : `${mine[l.leads[0]].name} and ${mine[l.leads[1]].name}`}
-              {l.cover && !l.state && ` (${l.cover} covers the turn)`}
-              {l.back.length > 0 && `, then ${l.back.map((i) => mine[i].name).join(' and ')}`}.
-            </div>
-            {LINE_CLOCK[l.mode] && <div className="text-ink-500">{LINE_CLOCK[l.mode]}</div>}
-            {l.flips.map((f) => (
-              <div key={f.index} className="text-legal">
-                {mine[f.index].name} now moves before {names(f.foes, theirs)}
-              </div>
-            ))}
-            {l.beats.map((f) => (
-              <div key={`b${f.index}`} className="text-legal">
-                {mine[f.index].name} now beats {names(f.foes, theirs)}
-              </div>
-            ))}
-            {l.risks.length > 0 && (
-              <div className="mt-1">
-                <span className="label-caps">What can stop it</span>
-                {l.risks.slice(0, 3).map((r) => (
-                  <div key={r.index} className="text-warn">
-                    {theirs[r.index].name}: {r.via} <span className="text-ink-500">({r.detail})</span>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         ))}
       </div>
+      <p className="mt-2 text-sm text-ink-200">
+        {plan}
+        {(setup || l.state) &&
+          neutral &&
+          wins !== undefined &&
+          ` You win ${wins} of ${neutral.pairs} matchups with it up, ${neutral.wins} without.`}
+      </p>
+      {l.risks.length > 0 && (
+        <p className="mt-1.5 text-sm text-warn">
+          Can be stopped by:{' '}
+          {l.risks
+            .slice(0, 3)
+            .map((r) => `${theirs[r.index].name} (${r.via})`)
+            .join(', ')}
+        </p>
+      )}
+      {more && (
+        <button
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="label-caps -mb-2 py-2 text-gold-400"
+        >
+          {open ? 'Less' : 'Details ›'}
+        </button>
+      )}
+      {open && (
+        <div className="mt-1 flex flex-col gap-0.5 text-xs lg:text-sm">
+          {LINE_CLOCK[l.mode] && <div className="text-ink-400">{LINE_CLOCK[l.mode]}</div>}
+          {l.flips.map((f) => (
+            <div key={f.index} className="text-legal">
+              {mine[f.index].name} now moves before {names(f.foes, theirs)}
+            </div>
+          ))}
+          {l.beats.map((f) => (
+            <div key={`b${f.index}`} className="text-legal">
+              {mine[f.index].name} now beats {names(f.foes, theirs)}
+            </div>
+          ))}
+          {l.risks.slice(0, 3).map((r) => (
+            <div key={r.index} className="text-warn">
+              {theirs[r.index].name}: {r.via} <span className="text-ink-500">({r.detail})</span>
+            </div>
+          ))}
+        </div>
+      )}
     </Panel>
   );
 }
@@ -331,21 +410,49 @@ export function SupportPanel({
   onTech: (t: Tech) => void;
 }) {
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<SupportKind | null>(null);
   const wins = (m: SpeedMode) => modes.find((x) => x.mode === m);
   const neutral = wins('neutral');
   return (
-    <Panel title="Their support, your answers" aside={<span className="label-caps">odds you face it</span>}>
+    <Panel title="Their support, your answers" aside={<span className="label-caps">odds</span>}>
       {threats.length === 0 && <p className="text-sm text-ink-400">No notable support expected from their side.</p>}
       <ul className="flex flex-col">
         {(all ? threats : threats.slice(0, FIRST_SHOWN)).map((t) => {
           const under = t.kind === 'tailwind' ? wins('theirTailwind') : t.kind === 'trickRoom' ? wins('trickRoom') : undefined;
           const sourceMons = new Set(t.sources.map((s) => s.index)).size;
+          const answering = [...new Set(t.answers.map((x) => x.index))].slice(0, 3);
+          const isOpen = open === t.kind;
           return (
-            <li key={t.kind} className="border-b border-ink-800/60 py-2 text-xs first:pt-0 last:border-b-0 lg:text-sm">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-display text-base font-bold tracking-wide uppercase">{KIND[t.kind].label}</span>
-                <span className="stat-num text-ink-300">{pct(t.prob, 0)}</span>
-              </div>
+            <li key={t.kind} className="border-b border-ink-800/60 text-xs last:border-b-0 lg:text-sm">
+              <button
+                onClick={() => setOpen(isOpen ? null : t.kind)}
+                aria-expanded={isOpen}
+                className="flex min-h-11 w-full items-center gap-2 text-left hover:bg-ink-850"
+              >
+                <span className="w-28 shrink-0 font-display text-sm font-semibold tracking-wide uppercase">
+                  {KIND[t.kind].label}
+                </span>
+                <span className="flex min-w-0 flex-1 items-center gap-1">
+                  {answering.map((i) => (
+                    <span key={i} title={mine[i].name}>
+                      <Mon mon={mine[i]} size={32} />
+                      <span className="sr-only">{mine[i].name}</span>
+                    </span>
+                  ))}
+                  {answering.length === 0 && (
+                    <span className="flex items-center gap-1.5 text-warn">
+                      <Icon name="alert" size={14} className="shrink-0" />
+                      No answer
+                    </span>
+                  )}
+                </span>
+                <span className="stat-num text-sm text-ink-300">{pct(t.prob, 0)}</span>
+                <span className="w-4 text-center text-gold-400" aria-hidden>
+                  {isOpen ? '▾' : '›'}
+                </span>
+              </button>
+              {isOpen && (
+              <div className="pb-2.5">
               <div className="text-ink-400">
                 {t.sources.slice(0, 4).map((s, k) => (
                   <span key={`${s.index}-${s.via}`}>
@@ -411,12 +518,14 @@ export function SupportPanel({
               {t.answers.length > 0 && t.protectors.length > 0 && (
                 <div className="mt-1 text-ink-500">Watch for: {t.protectors.join('; ')}.</div>
               )}
+              </div>
+              )}
             </li>
           );
         })}
       </ul>
       {threats.length > FIRST_SHOWN && (
-        <Button variant="ghost" className="mt-1 px-0 text-sm" onClick={() => setAll(!all)}>
+        <Button variant="ghost" className="mt-1 !px-0 text-sm" onClick={() => setAll(!all)}>
           {all ? 'Show fewer' : `Show ${threats.length - FIRST_SHOWN} more`}
         </Button>
       )}

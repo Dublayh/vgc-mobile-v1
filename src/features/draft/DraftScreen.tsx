@@ -1,7 +1,7 @@
 /**
  * Draft league: my drafted roster + every opponent's, and a bring planner
  * per opponent (their likely 6 of 10 → my best 6 of 10).
- *   #draft · #draft/<rosterId> (edit) · #draft/<opponentId>/plan
+ *   #draft · #draft/<rosterId> (edit) · #draft/<opponentId>/plan[/<tab>]
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';

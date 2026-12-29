@@ -99,7 +99,9 @@ export function withTournamentMons(
   lookup: DexLookup,
 ): UsageLookup {
   if (!usage.staleRegulation || !data || data.synthetic) return usage;
-  const of = data.events.reduce((n, e) => n + e.placements.length, 0);
+  const placements = data.events.flatMap((e) => e.placements);
+  const of = placements.length;
+  const rosters = placements.map((p) => [...new Set(placementFormes(p.mons, lookup))]);
   const extra = tournamentUsage(data, lookup).flatMap((t): UsageMon[] => {
     const species = lookup.getSpecies(t.name);
     if (!species || t.teams < MIN_TEAMS || !missingFromLadder(t.name, usage, lookup)) return [];
@@ -113,7 +115,10 @@ export function withTournamentMons(
         items: shares(t.sets.map((s) => s.item), t.teams),
         moves: shares(t.sets.flatMap((s) => s.moves), t.teams),
         spreads: [{ alignment, sp: estimateSpread(alignment, species.baseStats), pct: 0 }],
-        teammates: [],
+        teammates: shares(
+          rosters.filter((r) => r.includes(t.name)).flatMap((r) => r.filter((n) => n !== t.name)),
+          t.teams,
+        ),
         tournament: { teams: t.teams, of },
       },
     ];

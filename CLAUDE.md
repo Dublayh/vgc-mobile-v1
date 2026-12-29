@@ -155,13 +155,20 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
 - While the ladder bundle is stale, `withTournamentMons` (`meta/tournamentUsage.ts`)
   adds mons only seen on tournament teams to the Speed and Threats pool, marked
   `UsageMon.tournament`: their `usage` is a share of those teams and their SP
-  spread is a GUESS, so label both. The Usage tab and Completer use the plain ladder.
+  spread is a GUESS, so label both. The Completer uses the same merged pool
+  (doubles only); without the partner shares taken from those teams the new mons
+  never reached its top 8. The Usage tab and advice prompts' meta summary use the plain ladder.
 - Team Completer (`src/features/analysis/completer.ts`, tested): fit score
   (co-occurrence from either mon's teammate list, meta-weighted coverage,
   role gaps, archetype, clause frictions) × a usage prior that is FLAT at
   ≥8% usage — its only job is to keep fringe picks out, synergy decides
   among proven ones. `auditSuggestion` then re-scores the shortlist with
-  real `auditMatchup` calcs vs. the team's worst threats. Keep both pure;
+  real `auditMatchup` calcs vs. the team's worst threats. `splitClashes` moves
+  picks that fight the locked core (opposing weather/terrain, a THIRD mega) to
+  their own section. A second mega is normal: 86 of 127 M-D tournament teams
+  bring two, none three. A saved mega may carry its base forme's ability, so
+  weather checks read both. Judge scoring changes by hiding one member of each
+  tournament team and checking it still ranks top 8 (2026-12: 72%). Keep all pure;
   the UI chunks them. `provenTeams.ts` matches tournament placements that
   contain the locked core.
 - App-wide game mode: `src/app/settings.ts` (`useSettings().gameMode`,
@@ -173,7 +180,8 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   doubles-only.
 - Navigation is hash-based via the zustand store in `src/app/store.ts`
   (`#teams/<id>/<slot>`, `#calc[/sweep]`, `#dex/<speciesId>[/<forme>]`,
-  `#meta/<segment>/<mon>`, `#meta/threats/browse`, `#meta/speed/ladder`) — no router library;
+  `#meta/<segment>/<mon>`, `#meta/threats/browse`, `#meta/speed/ladder`, `#draft/<id>/plan[/lines|speed|matchups]` = phone tabs
+  of the bring planner, desktop shows all of them at once) — no router library;
   extend the store, don't add one. The Meta tab's team selection
   (`metaTeamId`) also lives there so Speed and Threats agree. Forward navigation PUSHES
   history (browser/phone back pops one nested level; popstate re-parses) —

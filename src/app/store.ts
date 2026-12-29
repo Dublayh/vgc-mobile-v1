@@ -1,10 +1,12 @@
 import { create } from 'zustand';
+import type { DexSort } from '../features/dex/dexSort';
 
 export type Tab = 'teams' | 'calc' | 'dex' | 'meta' | 'draft';
 export type MetaSegment = 'usage' | 'speed' | 'threats' | 'tourney';
 export type CalcScreen = 'matchup' | 'sweep';
 export type ThreatView = 'worst' | 'browse';
 export type SpeedView = 'team' | 'ladder';
+export type DraftTab = 'bring' | 'lines' | 'speed' | 'matchups';
 
 /**
  * Navigation state, mirrored to the URL hash with REAL history entries —
@@ -15,6 +17,7 @@ export type SpeedView = 'team' | 'ladder';
  *   #meta/<segment> · #meta/usage/<mon> · #meta/threats/<mon> · #meta/threats/browse
  *   #meta/speed · #meta/speed/ladder
  *   #draft · #draft/<rosterId> · #draft/<opponentRosterId>/plan
+ *   #draft/<opponentRosterId>/plan/<lines|speed|matchups> (phone tabs; bring = none)
  *   #share/<blob>
  * Forward navigation pushes; popstate re-parses without pushing.
  * ANY nested screen must live here, not in component state, or back won't see it.
@@ -40,6 +43,8 @@ interface NavState {
   draftRosterId: string | null;
   /** bring planner (my roster vs. draftRosterId) */
   draftPlan: boolean;
+  /** phone: which part of the bring planner is showing (desktop shows them all) */
+  draftTab: DraftTab;
 }
 
 interface UIState extends NavState {
@@ -48,6 +53,9 @@ interface UIState extends NavState {
   /** Team Completer "cover these" picks (usage mon names) — session-scoped */
   completerTargets: string[];
   setCompleterTargets: (names: string[]) => void;
+  /** Dex list order — session-scoped, survives opening a species */
+  dexSort: DexSort;
+  setDexSort: (sort: DexSort) => void;
   setTab: (tab: Tab) => void;
   openTeam: (id: string | null) => void;
   openSlot: (slot: number | null) => void;
@@ -63,6 +71,7 @@ interface UIState extends NavState {
   setMetaTeamId: (id: string | null) => void;
   openDraftRoster: (id: string | null) => void;
   openDraftPlan: (opponentId: string) => void;
+  setDraftTab: (tab: DraftTab) => void;
 }
 
 const DEFAULT_NAV: NavState = {
@@ -80,9 +89,11 @@ const DEFAULT_NAV: NavState = {
   speedView: 'team',
   draftRosterId: null,
   draftPlan: false,
+  draftTab: 'bring',
 };
 
 const TABS: readonly Tab[] = ['teams', 'calc', 'dex', 'meta', 'draft'];
+const DRAFT_TABS: readonly DraftTab[] = ['bring', 'lines', 'speed', 'matchups'];
 const SEGMENTS: readonly MetaSegment[] = ['usage', 'speed', 'threats', 'tourney'];
 
 function parseHash(): NavState {
@@ -125,6 +136,7 @@ function parseHash(): NavState {
   } else if (tab === 'draft') {
     nav.draftRosterId = parts[1] ?? null;
     nav.draftPlan = !!parts[1] && parts[2] === 'plan';
+    if (nav.draftPlan) nav.draftTab = DRAFT_TABS.find((t) => t === parts[3]) ?? 'bring';
   }
   return nav;
 }
@@ -153,7 +165,7 @@ function toHash(s: NavState): string {
     if (leaf) hash += `/${encodeURIComponent(leaf)}`;
   } else if (s.tab === 'draft' && s.draftRosterId) {
     hash += `/${encodeURIComponent(s.draftRosterId)}`;
-    if (s.draftPlan) hash += '/plan';
+    if (s.draftPlan) hash += s.draftTab === 'bring' ? '/plan' : `/plan/${s.draftTab}`;
   }
   return hash;
 }
@@ -169,6 +181,8 @@ export const useUI = create<UIState>((set, get) => {
     metaTeamId: null,
     completerTargets: [],
     setCompleterTargets: (completerTargets) => set({ completerTargets }),
+    dexSort: 'usage',
+    setDexSort: (dexSort) => set({ dexSort }),
     setTab: (tab) => apply({ tab, shareBlob: null }),
     openTeam: (teamId) => apply({ tab: 'teams', teamId, slot: null, shareBlob: null }),
     openSlot: (slot) => apply({ slot }),
@@ -183,9 +197,10 @@ export const useUI = create<UIState>((set, get) => {
     setSpeedView: (speedView) => apply({ speedView }),
     setMetaTeamId: (metaTeamId) => set({ metaTeamId }),
     openDraftRoster: (draftRosterId) =>
-      apply({ tab: 'draft', draftRosterId, draftPlan: false, shareBlob: null }),
+      apply({ tab: 'draft', draftRosterId, draftPlan: false, draftTab: 'bring', shareBlob: null }),
     openDraftPlan: (draftRosterId) =>
-      apply({ tab: 'draft', draftRosterId, draftPlan: true, shareBlob: null }),
+      apply({ tab: 'draft', draftRosterId, draftPlan: true, draftTab: 'bring', shareBlob: null }),
+    setDraftTab: (draftTab) => apply({ draftTab }),
   };
 });
 

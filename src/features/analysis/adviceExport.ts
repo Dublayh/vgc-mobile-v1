@@ -107,7 +107,11 @@ Coverage gaps: cannot hit ${gaps.uncovered.join(', ') || 'nothing'} super-effect
 Statistical + calc-audited partner suggestions from the ladder (with evidence):
 ${suggestions
   .slice(0, 6)
-  .map((s) => `- ${s.name} (${(s.usage * 100).toFixed(1)}%): ${s.evidence.join('; ') || 'usage only'}`)
+  .map((s) => `- ${s.name} (${
+        s.tournament
+          ? `new, on ${s.tournament.teams} of ${s.tournament.of} tournament teams`
+          : `${(s.usage * 100).toFixed(1)}%`
+      }): ${s.evidence.join('; ') || 'usage only'}`)
   .join('\n')}
 
 Question: help me finish this team. Which of these (or other ${ctx.regulationLabel}-legal picks) complete the plan best, what roles are still missing (speed control, Fake Out, redirection, win condition), and what SP spreads would you run?`;
