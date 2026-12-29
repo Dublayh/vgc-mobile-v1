@@ -43,6 +43,18 @@ The `UI` toggle in the app header opens the living gallery (`DesignGallery.tsx`)
 5. **Ambient legality** (plan §4 UX note) — violations are inline badges/rows
    in `illegal`, never modals.
 
+6. **Desktop (`lg`, 1024px and up)** — phones are the baseline; desktop only
+   adds. The shell widens to 86rem, tabs move into the header, and screens
+   show side by side what phones stack or navigate between.
+   - Plain layout: `lg:`/`xl:` classes on the phone markup. Use `useDesktop()`
+     only for what CSS can't do (default selection, different panel order).
+   - List → detail screens use `SplitPane` (pinned list, detail beside it). On
+     desktop give it a default selection so the right side is never empty, mark
+     the row with `bg-gold-950` + `aria-current`, and hide the back link (`lg:hidden`).
+   - Never just stretch a phone list: short screens (team list, share preview,
+     roster editor) stay in a centered `max-w-xl` column.
+   - Sticky side columns sit at `top-[4.5rem]` (header height).
+
 ## Anti-goals
 
 The "default AI app" look: slate/zinc + blue-violet accent, glassmorphism,

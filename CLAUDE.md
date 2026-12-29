@@ -38,7 +38,9 @@ generic look (slate + blue accent + rounded-2xl + emoji icons). Shared
 feature-level pieces: set-editing fields in `src/features/teams/fields.tsx`
 (used by SetEditor AND the calc scratch editor), `SpeciesSearch` for any
 usage-ranked species list, `seedSelection` (calc/jumpToCalc.ts) as the one
-way a dex species becomes a calc participant, `data/formes.ts` for forme →
+way a dex species becomes a calc participant, `SplitPane` + `useDesktop`
+(`src/app/ui/`) for desktop list + detail layouts (≥1024px; phone markup is the
+baseline and must not change when desktop does), `data/formes.ts` for forme →
 base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
 
 ## Conventions

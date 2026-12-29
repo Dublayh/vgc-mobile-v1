@@ -2,13 +2,15 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { useUI } from '../../app/store';
 import { Chip, Segmented } from '../../app/ui/Chip';
+import { Panel } from '../../app/ui/Panel';
 import { SearchSelect } from '../../app/ui/SearchSelect';
 import { Sprite } from '../../app/ui/Sprite';
+import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup, DexSpecies } from '../../data/dex';
 import type { UsageLookup } from '../../data/usage';
 import { computeStat, computeStats } from '../../engine/stats';
 import { effectiveSpeed } from '../../engine/speed';
-import { EMPTY_SP, type AlignmentName } from '../../engine/types';
+import { EMPTY_SP, type AlignmentName, type Team } from '../../engine/types';
 import { db } from '../../storage/db';
 
 type TailwindMode = 'none' | 'mine' | 'theirs';
@@ -183,6 +185,44 @@ function SpeedCompare({ lookup, usage }: { lookup: DexLookup; usage: UsageLookup
   );
 }
 
+/** The team's raw and Tailwind speeds, fastest first (desktop sidebar). */
+function TeamSpeeds({ team, lookup }: { team: Team; lookup: DexLookup }) {
+  const rows = team.sets
+    .filter((set) => !!set)
+    .flatMap((set) => {
+      const species = lookup.getSpecies(set.megaStone ?? set.species);
+      if (!species) return [];
+      return [{ species, speed: computeStats(species.baseStats, set.sp, set.alignment).spe }];
+    })
+    .sort((a, b) => b.speed - a.speed);
+  return (
+    <Panel title={team.name}>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="label-caps">
+            <th className="pb-1.5 text-left font-semibold">Pokémon</th>
+            <th className="pb-1.5 text-right font-semibold">Speed</th>
+            <th className="pb-1.5 text-right font-semibold">Tailwind</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ species, speed }, i) => (
+            <tr key={i} className="border-t border-ink-800">
+              <th className="py-1.5 text-left font-display font-semibold tracking-wide uppercase">
+                {species.name}
+              </th>
+              <td className="stat-num text-right">{speed}</td>
+              <td className="stat-num text-right text-gold-300">
+                {effectiveSpeed(speed, { tailwind: true })}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
+  );
+}
+
 /**
  * One L50 speed ladder: my team's actual speeds vs. the regulation — EVERY
  * forme's max (or min, for Trick Room planning) speed, plus the meta's common
@@ -196,6 +236,7 @@ export function SpeedTiers({ usage, lookup }: { usage: UsageLookup; lookup: DexL
   const [variant, setVariant] = useState<Variant>('max');
   const [query, setQuery] = useState('');
   const [comparing, setComparing] = useState(false);
+  const desktop = useDesktop();
 
   const team = teams?.find((t) => t.id === teamId) ?? teams?.[0];
 
@@ -278,98 +319,113 @@ export function SpeedTiers({ usage, lookup }: { usage: UsageLookup; lookup: DexL
   const maxSpeed = shown[0]?.speed ?? 1;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {teams && teams.length > 1 && (
-          <select
-            value={team?.id ?? ''}
-            onChange={(e) => setTeamId(e.target.value)}
-            className="border border-ink-700 bg-ink-850 px-2 py-1 text-sm"
-          >
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {teams && teams.length > 1 && (
+            <select
+              value={team?.id ?? ''}
+              onChange={(e) => setTeamId(e.target.value)}
+              className="border border-ink-700 bg-ink-850 px-2 py-1 text-sm"
+            >
+              {teams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <Chip active={scope === 'all'} onClick={() => setScope('all')}>
+            All {lookup.species.length}
+          </Chip>
+          <Chip active={scope === 'meta'} onClick={() => setScope('meta')}>
+            Meta 25
+          </Chip>
+          <Segmented<Variant>
+            value={variant}
+            options={[
+              { value: 'max', label: 'Max' },
+              { value: 'min', label: 'Min' },
+            ]}
+            onChange={setVariant}
+          />
+          <span className="label-caps ml-auto">TW:</span>
+          <Segmented<TailwindMode>
+            value={tailwind}
+            options={(['none', 'mine', 'theirs'] as TailwindMode[]).map((m) => ({
+              value: m,
+              label: m,
+            }))}
+            onChange={setTailwind}
+          />
+        </div>
+
+        <p className="text-xs text-ink-500">
+          Every forme appears once at its {variant === 'max' ? 'MAX' : 'MIN'} Speed investment; mons
+          with ladder data also show their common spread (merged into one row when they're the same
+          speed — that's why row counts differ between Max and Min).
+        </p>
+
+        <button
+          onClick={() => setComparing((v) => !v)}
+          className={`label-caps self-start lg:hidden ${comparing ? 'text-gold-300' : 'text-gold-400'}`}
+        >
+          {comparing ? '▾ Compare two mons' : '▸ Compare two mons'}
+        </button>
+        {!desktop && comparing && <SpeedCompare lookup={lookup} usage={usage} />}
+
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={`Filter ${shown.length} speed tiers… (your team always shows)`}
+          className="min-h-10 border border-ink-700 bg-ink-850 px-3 text-sm outline-none placeholder:text-ink-500 focus:border-gold-600"
+        />
+
+        {!team && (
+          <p className="text-sm text-ink-500">No team selected — showing the ladder only.</p>
         )}
-        <Chip active={scope === 'all'} onClick={() => setScope('all')}>
-          All {lookup.species.length}
-        </Chip>
-        <Chip active={scope === 'meta'} onClick={() => setScope('meta')}>
-          Meta 25
-        </Chip>
-        <Segmented<Variant>
-          value={variant}
-          options={[
-            { value: 'max', label: 'Max' },
-            { value: 'min', label: 'Min' },
-          ]}
-          onChange={setVariant}
-        />
-        <span className="label-caps ml-auto">TW:</span>
-        <Segmented<TailwindMode>
-          value={tailwind}
-          options={(['none', 'mine', 'theirs'] as TailwindMode[]).map((m) => ({ value: m, label: m }))}
-          onChange={setTailwind}
-        />
+
+        <ul className="chamfer border border-ink-800 bg-ink-900">
+          {shown.map((t) => (
+            <li
+              key={t.key}
+              className={`flex items-center gap-2.5 border-b border-ink-800/60 px-3 py-1 ${
+                t.mine ? 'bg-gold-950/60' : ''
+              }`}
+              style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 44px' }}
+            >
+              {t.spriteId && <Sprite spriteId={t.spriteId} size={28} />}
+              <span className="flex-1">
+                <span
+                  className={`font-display text-sm font-semibold tracking-wide uppercase ${
+                    t.mine ? 'text-gold-300' : ''
+                  }`}
+                >
+                  {t.label}
+                </span>
+                <span className="ml-2 text-xs text-ink-500">{t.sub}</span>
+              </span>
+              <span className="h-1 w-16 bg-ink-800 lg:h-1.5 lg:w-40 xl:w-72">
+                <span
+                  className={`block h-full ${t.mine ? 'bg-gold-500' : 'bg-ink-300'}`}
+                  style={{ width: `${(t.speed / maxSpeed) * 100}%` }}
+                />
+              </span>
+              <span className="stat-num w-9 text-right text-sm">{t.speed}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
-      <p className="text-xs text-ink-500">
-        Every forme appears once at its {variant === 'max' ? 'MAX' : 'MIN'} Speed investment;
-        mons with ladder data also show their common spread (merged into one row when they're
-        the same speed — that's why row counts differ between Max and Min).
-      </p>
-
-      <button
-        onClick={() => setComparing((v) => !v)}
-        className={`label-caps self-start ${comparing ? 'text-gold-300' : 'text-gold-400'}`}
-      >
-        {comparing ? '▾ Compare two mons' : '▸ Compare two mons'}
-      </button>
-      {comparing && <SpeedCompare lookup={lookup} usage={usage} />}
-
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={`Filter ${shown.length} speed tiers… (your team always shows)`}
-        className="min-h-10 border border-ink-700 bg-ink-850 px-3 text-sm outline-none placeholder:text-ink-500 focus:border-gold-600"
-      />
-
-      {!team && (
-        <p className="text-sm text-ink-500">No team selected — showing the ladder only.</p>
+      {desktop && (
+        <aside className="sticky top-[4.5rem] flex flex-col gap-4">
+          {team && team.sets.length > 0 && <TeamSpeeds team={team} lookup={lookup} />}
+          <div>
+            <p className="label-caps mb-2">Compare two mons</p>
+            <SpeedCompare lookup={lookup} usage={usage} />
+          </div>
+        </aside>
       )}
-
-      <ul className="chamfer border border-ink-800 bg-ink-900">
-        {shown.map((t) => (
-          <li
-            key={t.key}
-            className={`flex items-center gap-2.5 border-b border-ink-800/60 px-3 py-1 ${
-              t.mine ? 'bg-gold-950/60' : ''
-            }`}
-            style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 44px' }}
-          >
-            {t.spriteId && <Sprite spriteId={t.spriteId} size={28} />}
-            <span className="flex-1">
-              <span
-                className={`font-display text-sm font-semibold tracking-wide uppercase ${
-                  t.mine ? 'text-gold-300' : ''
-                }`}
-              >
-                {t.label}
-              </span>
-              <span className="ml-2 text-xs text-ink-500">{t.sub}</span>
-            </span>
-            <span className="h-1 w-16 bg-ink-800">
-              <span
-                className={`block h-full ${t.mine ? 'bg-gold-500' : 'bg-ink-300'}`}
-                style={{ width: `${(t.speed / maxSpeed) * 100}%` }}
-              />
-            </span>
-            <span className="stat-num w-9 text-right text-sm">{t.speed}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

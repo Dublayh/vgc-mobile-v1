@@ -8,7 +8,10 @@ import { useUI } from '../../app/store';
 import { Button } from '../../app/ui/Button';
 import { Icon } from '../../app/ui/Icon';
 import { Panel } from '../../app/ui/Panel';
+import { TypeBadge } from '../../app/ui/TypeBadge';
+import { SplitPane } from '../../app/ui/SplitPane';
 import { Sprite } from '../../app/ui/Sprite';
+import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
 import type { TournamentEvent, TournamentTeam } from '../../data/tournaments';
 import { useTournaments } from '../../data/useTournaments';
@@ -20,6 +23,7 @@ export function TournamentTeams({ lookup }: { lookup: DexLookup }) {
   const data = useTournaments();
   const { openTeam, setTab } = useUI();
   const [expanded, setExpanded] = useState<string | null>(null);
+  const desktop = useDesktop();
 
   if (data === undefined) {
     return <p className="py-4 text-center text-sm text-ink-500">Loading tournament data…</p>;
@@ -54,7 +58,13 @@ export function TournamentTeams({ lookup }: { lookup: DexLookup }) {
     setTab('teams');
   };
 
-  return (
+  // Desktop shows one team at a time beside the list, starting with the first winner.
+  const all = data.events.flatMap((event) =>
+    event.placements.map((t) => ({ event, t, key: `${event.id}-${t.place}` })),
+  );
+  const current = desktop ? (all.find((x) => x.key === expanded) ?? all[0]) : undefined;
+
+  const list = (
     <div className="flex flex-col gap-3">
       {data.synthetic && (
         <p className="flex items-center gap-2 border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-xs text-warn">
@@ -78,12 +88,16 @@ export function TournamentTeams({ lookup }: { lookup: DexLookup }) {
           <ul className="flex flex-col">
             {event.placements.map((t) => {
               const key = `${event.id}-${t.place}`;
-              const open = expanded === key;
+              const open = !desktop && expanded === key;
+              const selected = current?.key === key;
               return (
                 <li key={key} className="border-b border-ink-800/60 last:border-0">
                   <button
                     onClick={() => setExpanded(open ? null : key)}
-                    className="flex w-full items-center gap-2 py-2 text-left hover:bg-ink-850"
+                    aria-current={selected || undefined}
+                    className={`flex w-full items-center gap-2 py-2 text-left ${
+                      selected ? 'bg-gold-950' : 'hover:bg-ink-850'
+                    }`}
                   >
                     <span className="stat-num w-8 shrink-0 text-right text-sm text-gold-300">
                       #{t.place}
@@ -151,6 +165,91 @@ export function TournamentTeams({ lookup }: { lookup: DexLookup }) {
           {data.sourceUrl.replace(/^https?:\/\//, '')}
         </a>
       </p>
+    </div>
+  );
+
+  return (
+    <SplitPane
+      list={list}
+      detail={
+        current ? (
+          <PlacementDetail
+            event={current.event}
+            team={current.t}
+            lookup={lookup}
+            onImport={() => importTeam(current.event, current.t)}
+          />
+        ) : null
+      }
+    />
+  );
+}
+
+/** One placement's full team (desktop, beside the event list). */
+function PlacementDetail({
+  event,
+  team,
+  lookup,
+  onImport,
+}: {
+  event: TournamentEvent;
+  team: TournamentTeam;
+  lookup: DexLookup;
+  onImport: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-2xl font-bold tracking-wide break-words">
+            {team.player}
+          </h2>
+          <p className="text-sm text-ink-400">
+            #{team.place}
+            {event.playerCount ? ` of ${event.playerCount}` : ''} · {event.name}
+          </p>
+        </div>
+        <Button variant="primary" onClick={onImport}>
+          Import to my teams
+        </Button>
+      </div>
+      <div className="grid gap-3 xl:grid-cols-2">
+        {team.mons.map((m, i) => {
+          const species = lookup.getSpecies(m.species);
+          return (
+            <section key={i} className="chamfer border border-ink-800 bg-ink-900 p-3.5">
+              <div className="flex items-center gap-3">
+                {species && <Sprite spriteId={species.spriteId} size={56} />}
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-bold tracking-wide uppercase">
+                    {m.species}
+                  </h3>
+                  <p className="text-sm text-ink-400">
+                    {[m.item, m.alignment].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+              </div>
+              {m.moves && m.moves.length > 0 && (
+                <ul className="mt-3 grid grid-cols-2 gap-1.5">
+                  {m.moves.map((name) => {
+                    const move = lookup.getMove(name);
+                    return (
+                      <li
+                        key={name}
+                        className="flex items-center gap-2 border border-ink-700 bg-ink-850 px-2 py-1.5 text-sm"
+                      >
+                        {move && <TypeBadge type={move.type} size="sm" />}
+                        <span className="min-w-0 truncate">{name}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      <p className="text-xs text-ink-500">SP spreads aren't published — fill them in the editor.</p>
     </div>
   );
 }

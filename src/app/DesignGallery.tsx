@@ -12,6 +12,7 @@ import { Icon } from './ui/Icon';
 import { Panel } from './ui/Panel';
 import { POKEMON_TYPES, TypeBadge } from './ui/TypeBadge';
 import { StatBar } from './ui/StatBar';
+import { SplitPane } from './ui/SplitPane';
 
 const GARCHOMP_BASE = { hp: 108, atk: 130, def: 95, spa: 80, spd: 85, spe: 102 };
 const DEMO_SP = { hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 };
@@ -23,8 +24,34 @@ export function DesignGallery() {
   const a = ALIGNMENTS[DEMO_ALIGNMENT];
   const [segment, setSegment] = useState<'matchup' | 'sweep'>('matchup');
   const [flag, setFlag] = useState(true);
+  const [splitItem, setSplitItem] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-4">
+      <Panel title="List + detail" aside={<span className="label-caps">SplitPane</span>}>
+        <SplitPane
+          list={
+            <div className="flex flex-col items-start gap-1.5">
+              {['Garchomp', 'Tyranitar'].map((n) => (
+                <Chip key={n} active={splitItem === n} onClick={() => setSplitItem(n)}>
+                  {n}
+                </Chip>
+              ))}
+            </div>
+          }
+          detail={
+            splitItem && (
+              <div className="flex items-center gap-3 text-sm">
+                {splitItem} detail
+                <button onClick={() => setSplitItem(null)} className="label-caps text-gold-400 lg:hidden">
+                  ‹ Back
+                </button>
+              </div>
+            )
+          }
+          placeholder={<p className="text-sm text-ink-400">Pick one</p>}
+        />
+      </Panel>
+
       <Panel title="Chips & segments" aside={<span className="label-caps">Chip · Segmented</span>}>
         <div className="flex flex-col gap-2.5">
           <Segmented

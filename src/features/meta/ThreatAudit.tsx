@@ -6,7 +6,9 @@ import { Chip, Segmented } from '../../app/ui/Chip';
 import { pct } from '../../app/ui/format';
 import { Icon } from '../../app/ui/Icon';
 import { Panel } from '../../app/ui/Panel';
+import { SplitPane } from '../../app/ui/SplitPane';
 import { Sprite } from '../../app/ui/Sprite';
+import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
 import type { UsageLookup, UsageMon } from '../../data/usage';
 import { findCounters, type CounterCandidate } from '../../engine/counters';
@@ -41,7 +43,16 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
   const jumpToCalc = useJumpToCalc(lookup);
 
   const team = teams?.find((t) => t.id === teamId) ?? teams?.[0];
-  const threat: UsageMon | undefined = threatName ? usage.get(threatName) : undefined;
+  const desktop = useDesktop();
+  // Desktop always shows an audit, so it starts on the list's first threat.
+  const worstRows = useMemo(
+    () => worst?.filter((r) => r.loses + r.shaky > 0).slice(0, 40) ?? null,
+    [worst],
+  );
+  const shownName =
+    threatName ??
+    (desktop ? (view === 'worst' ? worstRows?.[0]?.name : usage.mons[0]?.name) : undefined);
+  const threat: UsageMon | undefined = shownName ? usage.get(shownName) : undefined;
   const threatSet = useMemo(
     () => (threat ? usageMonToSet(threat, lookup) : null),
     [threat, lookup],
@@ -123,147 +134,117 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
     </div>
   );
 
-  return (
-    <div className="flex flex-col gap-3">
-      {teams && teams.length > 1 && (
-        <select
-          value={team.id}
-          onChange={(e) => setTeamId(e.target.value)}
-          className="self-start border border-ink-700 bg-ink-850 px-2 py-1 text-sm"
-        >
-          {teams.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      )}
-
-      {!threat && (
-        <>
-          <Segmented
-            value={view}
-            options={[
-              { value: 'worst', label: 'Worst matchups' },
-              { value: 'browse', label: 'Browse by usage' },
-            ]}
-            onChange={setView}
-          />
-          {fieldToggles}
-        </>
-      )}
-
-      {!threat && view === 'worst' && (
-        <div>
-          {worst === null ? (
-            <div className="flex items-center gap-3 py-2">
-              <span className="label-caps">Auditing meta vs. {team.name}…</span>
-              <div className="h-1.5 flex-1 bg-ink-800">
-                <div className="h-full bg-gold-500" style={{ width: `${worstProgress}%` }} />
-              </div>
-            </div>
-          ) : (
-            <>
-              <ul className="chamfer border border-ink-800 bg-ink-900">
-                {worst
-                  .filter((r) => r.loses + r.shaky > 0)
-                  .slice(0, 40)
-                  .map((r, i) => {
-                    const sp = lookup.getSpecies(r.name);
-                    return (
-                      <li key={r.name}>
-                        <button
-                          onClick={() => openThreat(r.name)}
-                          className="flex w-full items-center gap-2.5 border-b border-ink-800/60 px-3 py-1.5 text-left hover:bg-ink-850"
-                        >
-                          <span className="stat-num w-5 text-right text-xs text-ink-500">
-                            {i + 1}
-                          </span>
-                          {sp && <Sprite spriteId={sp.spriteId} size={32} />}
-                          <span className="flex-1">
-                            <span className="font-display text-sm font-semibold tracking-wide uppercase">
-                              {r.name}
-                            </span>
-                            <span className="stat-num ml-2 text-xs text-ink-500">{pct(r.usage)}</span>
-                          </span>
-                          {r.loses > 0 && (
-                            <span className="chamfer-sm bg-illegal/15 px-1.5 py-0.5 font-display text-xs font-semibold text-illegal">
-                              {r.loses} lose
-                            </span>
-                          )}
-                          {r.shaky > 0 && (
-                            <span className="chamfer-sm bg-warn/15 px-1.5 py-0.5 font-display text-xs font-semibold text-warn">
-                              {r.shaky} shaky
-                            </span>
-                          )}
-                          {r.safe > 0 && (
-                            <span className="chamfer-sm bg-legal/15 px-1.5 py-0.5 font-display text-xs font-semibold text-legal">
-                              {r.safe} safe
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                {worst.every((r) => r.loses + r.shaky === 0) && (
-                  <li className="px-3 py-4 text-sm text-legal">
-                    Nothing in the top 100 wins a single audited matchup into this team.
-                  </li>
-                )}
-              </ul>
-              <p className="mt-1.5 text-xs text-ink-500">
-                Top 100 meta sets vs. every slot, ranked by losses (weighted by usage).
-                Recomputes when you edit the team or flip field toggles. Tap a row
-                for the full audit + counters.
-              </p>
-            </>
-          )}
-        </div>
-      )}
-
-      {!threat && view === 'browse' && (
-        <SpeciesSearch
-          species={usage.mons
-            .map((m) => lookup.getSpecies(m.name))
-            .filter((s): s is NonNullable<typeof s> => !!s)}
-          lookup={lookup}
-          usage={usage}
-          placeholder="Pick a threat (usage-ranked)…"
-          limit={30}
-          showRank
-          showTypes={false}
-          listClass="chamfer max-h-96 overflow-y-auto border border-ink-800 bg-ink-900"
-          onPick={(s) => openThreat(s.name)}
-        />
-      )}
-
-      {threat && (
-        <>
-          <div className="flex items-center gap-3">
-            {lookup.getSpecies(threat.name) && (
-              <Sprite spriteId={lookup.getSpecies(threat.name)!.spriteId} size={48} />
-            )}
-            <div className="flex-1">
-              <p className="font-display text-lg font-bold tracking-wide uppercase italic">
-                {threat.name}
-              </p>
-              <p className="text-xs text-ink-400">
-                Most common set: {threatSet?.item ?? 'no item'} · {threatSet?.alignment} ·{' '}
-                {threatSet?.moves.filter(Boolean).join(' / ')}
-              </p>
-            </div>
-            <div className="flex flex-col items-end gap-1">
-              <button onClick={() => openThreat(null)} className="label-caps text-gold-400">
-                Change
-              </button>
-              <button onClick={() => jumpToCalc(threat.name)} className="label-caps text-gold-400">
-                Calc vs ›
-              </button>
+  const list =
+    view === 'worst' ? (
+      <div>
+        {worst === null ? (
+          <div className="flex items-center gap-3 py-2">
+            <span className="label-caps">Auditing meta vs. {team.name}…</span>
+            <div className="h-1.5 flex-1 bg-ink-800">
+              <div className="h-full bg-gold-500" style={{ width: `${worstProgress}%` }} />
             </div>
           </div>
+        ) : (
+          <>
+            <ul className="chamfer border border-ink-800 bg-ink-900">
+              {worstRows?.map((r, i) => {
+                const sp = lookup.getSpecies(r.name);
+                return (
+                  <li key={r.name}>
+                    <button
+                      onClick={() => openThreat(r.name)}
+                      aria-current={r.name === shownName || undefined}
+                      className={`flex w-full items-center gap-2.5 border-b border-ink-800/60 px-3 py-1.5 text-left lg:gap-1.5 ${
+                        r.name === shownName ? 'bg-gold-950' : 'hover:bg-ink-850'
+                      }`}
+                    >
+                      <span className="stat-num w-5 text-right text-xs text-ink-500">{i + 1}</span>
+                      {sp && <Sprite spriteId={sp.spriteId} size={32} />}
+                      <span className="flex-1">
+                        <span className="font-display text-sm font-semibold tracking-wide uppercase">
+                          {r.name}
+                        </span>
+                        <span className="stat-num ml-2 text-xs text-ink-500 lg:ml-0 lg:block">
+                          {pct(r.usage)}
+                        </span>
+                      </span>
+                      {r.loses > 0 && (
+                        <span className="chamfer-sm bg-illegal/15 px-1.5 py-0.5 font-display text-xs font-semibold text-illegal">
+                          {r.loses} lose
+                        </span>
+                      )}
+                      {r.shaky > 0 && (
+                        <span className="chamfer-sm bg-warn/15 px-1.5 py-0.5 font-display text-xs font-semibold text-warn">
+                          {r.shaky} shaky
+                        </span>
+                      )}
+                      {r.safe > 0 && (
+                        <span className="chamfer-sm bg-legal/15 px-1.5 py-0.5 font-display text-xs font-semibold text-legal">
+                          {r.safe} safe
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+              {worst.every((r) => r.loses + r.shaky === 0) && (
+                <li className="px-3 py-4 text-sm text-legal">
+                  Nothing in the top 100 wins a single audited matchup into this team.
+                </li>
+              )}
+            </ul>
+            <p className="mt-1.5 text-xs text-ink-500">
+              Top 100 meta sets vs. every slot, ranked by losses (weighted by usage). Recomputes
+              when you edit the team or flip field toggles. Tap a row for the full audit + counters.
+            </p>
+          </>
+        )}
+      </div>
+    ) : (
+      <SpeciesSearch
+        species={usage.mons
+          .map((m) => lookup.getSpecies(m.name))
+          .filter((s): s is NonNullable<typeof s> => !!s)}
+        lookup={lookup}
+        usage={usage}
+        placeholder="Pick a threat (usage-ranked)…"
+        limit={30}
+        showRank
+        showTypes={false}
+        listClass="chamfer max-h-96 overflow-y-auto border border-ink-800 bg-ink-900 lg:max-h-none"
+        onPick={(s) => openThreat(s.name)}
+      />
+    );
 
-          {fieldToggles}
+  const detail = threat && (
+    <div className="flex flex-col gap-3 lg:gap-4">
+      <div className="flex items-center gap-3">
+        {lookup.getSpecies(threat.name) && (
+          <Sprite spriteId={lookup.getSpecies(threat.name)!.spriteId} size={48} />
+        )}
+        <div className="flex-1">
+          <p className="font-display text-lg font-bold tracking-wide uppercase italic">
+            {threat.name}
+          </p>
+          <p className="text-xs text-ink-400">
+            Most common set: {threatSet?.item ?? 'no item'} · {threatSet?.alignment} ·{' '}
+            {threatSet?.moves.filter(Boolean).join(' / ')}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <button onClick={() => openThreat(null)} className="label-caps text-gold-400 lg:hidden">
+            Change
+          </button>
+          <button onClick={() => jumpToCalc(threat.name)} className="label-caps text-gold-400">
+            Calc vs ›
+          </button>
+        </div>
+      </div>
 
+      {!desktop && fieldToggles}
+
+      <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4">
+        <div className="flex min-w-0 flex-col gap-3">
           <Panel title={`Your team vs. ${threat.name}`}>
             <ul className="flex flex-col gap-2.5">
               {team.sets.map((mine, i) => {
@@ -273,7 +254,7 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
                 return (
                   <li key={i} className="flex items-start gap-2.5 border-b border-ink-800/60 pb-2.5 last:border-0 last:pb-0">
                     <Sprite spriteId={species.spriteId} size={40} />
-                    <div className="flex-1 text-xs">
+                    <div className="flex-1 text-xs lg:text-sm">
                       <div className="flex items-center gap-2">
                         <span className="font-display text-sm font-semibold tracking-wide uppercase">
                           {species.name}
@@ -322,29 +303,64 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
               , {gameMode.toLowerCase()}). Reproduce any line in Calc.
             </p>
           )}
+        </div>
 
-          {threatSet && (
-            <CounterFinder
-              threatName={threat.name}
-              threatSet={threatSet}
-              usage={usage}
-              lookup={lookup}
-              ctx={ctx}
-            />
-          )}
+        {threatSet && (
+          <CounterFinder
+            threatName={threat.name}
+            threatSet={threatSet}
+            usage={usage}
+            lookup={lookup}
+            ctx={ctx}
+          />
+        )}
+      </div>
 
-          {threatSet && (
-            <AdviceButton
-              onCopy={() =>
-                threatAdvicePrompt(team, threat.name, threatSet, audits, usage, {
-                  regulationLabel: lookup.regulation.label,
-                  gameMode,
-                })
-              }
-            />
-          )}
-        </>
+      {threatSet && (
+        <AdviceButton
+          onCopy={() =>
+            threatAdvicePrompt(team, threat.name, threatSet, audits, usage, {
+              regulationLabel: lookup.regulation.label,
+              gameMode,
+            })
+          }
+        />
       )}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {teams && teams.length > 1 && (
+        <select
+          value={team.id}
+          onChange={(e) => setTeamId(e.target.value)}
+          aria-label="Team"
+          className="self-start border border-ink-700 bg-ink-850 px-2 py-1 text-sm"
+        >
+          {teams.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      )}
+
+      {(desktop || !threat) && (
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
+          <Segmented
+            value={view}
+            options={[
+              { value: 'worst', label: 'Worst matchups' },
+              { value: 'browse', label: 'Browse by usage' },
+            ]}
+            onChange={setView}
+          />
+          {fieldToggles}
+        </div>
+      )}
+
+      <SplitPane list={list} detail={detail} />
     </div>
   );
 }
@@ -399,7 +415,7 @@ function CounterFinder({
               className="flex items-start gap-2.5 border-b border-ink-800/60 pb-2 last:border-0 last:pb-0"
             >
               {species && <Sprite spriteId={species.spriteId} size={36} />}
-              <div className="flex-1 text-xs">
+              <div className="flex-1 text-xs lg:text-sm">
                 <div className="flex items-center gap-2">
                   <span className="font-display text-sm font-semibold tracking-wide uppercase">
                     {c.name}
@@ -411,7 +427,7 @@ function CounterFinder({
                   </span>
                   <span className="stat-num ml-auto text-ink-500">{pct(c.usage)}</span>
                 </div>
-                <p className="mt-0.5 text-[0.7rem] text-ink-500">
+                <p className="mt-0.5 text-[0.7rem] text-ink-500 lg:text-xs lg:text-ink-400">
                   {c.set.item ? `${c.set.item} · ` : ''}
                   {c.set.alignment} · {c.set.moves.filter(Boolean).join(' / ')}
                 </p>

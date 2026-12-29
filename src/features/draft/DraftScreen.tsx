@@ -23,12 +23,18 @@ export function DraftScreen({ lookup }: { lookup: DexLookup }) {
 
   const mine = rosters.find((r) => r.owner === 'me');
   const current = draftRosterId ? rosters.find((r) => r.id === draftRosterId) : undefined;
-  if (draftRosterId && !current) return <DraftHome lookup={lookup} rosters={rosters} />;
   if (current && draftPlan && mine && current.id !== mine.id) {
     return <BringPlanner lookup={lookup} mine={mine} opponent={current} />;
   }
-  if (current) return <RosterEditor lookup={lookup} roster={current} />;
-  return <DraftHome lookup={lookup} rosters={rosters} />;
+  return (
+    <div className="mx-auto max-w-xl">
+      {current ? (
+        <RosterEditor lookup={lookup} roster={current} />
+      ) : (
+        <DraftHome lookup={lookup} rosters={rosters} />
+      )}
+    </div>
+  );
 }
 
 function SpriteRow({ roster, lookup }: { roster: DraftRoster; lookup: DexLookup }) {

@@ -3,9 +3,11 @@ import { useUI } from '../../app/store';
 import { Chip } from '../../app/ui/Chip';
 import { Panel } from '../../app/ui/Panel';
 import { SearchSelect } from '../../app/ui/SearchSelect';
+import { SplitPane } from '../../app/ui/SplitPane';
 import { Sprite } from '../../app/ui/Sprite';
 import { POKEMON_TYPES, TypeBadge } from '../../app/ui/TypeBadge';
 import { StatBar } from '../../app/ui/StatBar';
+import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexAbility, DexLookup, DexMove, DexSpecies } from '../../data/dex';
 import { STAT_IDS, STAT_LABELS } from '../../engine/types';
 import { useJumpToCalc } from '../calc/jumpToCalc';
@@ -17,24 +19,42 @@ const OhkoSweepPanel = lazy(() =>
 
 export function DexBrowser({ lookup }: { lookup: DexLookup }) {
   const { dexSpecies, openDexSpecies } = useUI();
-  const selected = dexSpecies ? lookup.getSpecies(dexSpecies) : undefined;
-  if (selected) {
-    return (
-      <SpeciesDetail
-        species={selected.baseSpecies ? lookup.getSpecies(selected.baseSpecies)! : selected}
-        lookup={lookup}
-        onBack={() => openDexSpecies(null)}
-      />
-    );
-  }
-  return <SpeciesList lookup={lookup} onOpen={(s) => openDexSpecies(s.id)} />;
+  const desktop = useDesktop();
+  const firstSpecies = useMemo(
+    () => [...lookup.roster].sort((a, b) => a.name.localeCompare(b.name))[0],
+    [lookup],
+  );
+  // Desktop always shows a detail, so it starts on the list's first species.
+  const picked =
+    (dexSpecies ? lookup.getSpecies(dexSpecies) : undefined) ??
+    (desktop ? firstSpecies : undefined);
+  const selected = picked?.baseSpecies ? lookup.getSpecies(picked.baseSpecies) : picked;
+  return (
+    <SplitPane
+      list={
+        <SpeciesList
+          lookup={lookup}
+          selectedId={selected?.id}
+          onOpen={(s) => openDexSpecies(s.id)}
+        />
+      }
+      detail={
+        selected && (
+          <SpeciesDetail species={selected} lookup={lookup} onBack={() => openDexSpecies(null)} />
+        )
+      }
+    />
+  );
 }
 
 function SpeciesList({
   lookup,
+  selectedId,
   onOpen,
 }: {
   lookup: DexLookup;
+  /** highlighted row (desktop, where the detail sits beside the list) */
+  selectedId?: string;
   onOpen: (s: DexSpecies) => void;
 }) {
   const [query, setQuery] = useState('');
@@ -84,7 +104,7 @@ function SpeciesList({
         </button>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:gap-1 lg:pb-0">
         <button
           onClick={() => setMegaOnly((v) => !v)}
           className={`chamfer-sm shrink-0 px-2 py-0.5 font-display text-[0.8rem] font-semibold tracking-[0.12em] uppercase ${
@@ -184,7 +204,10 @@ function SpeciesList({
           <li key={s.id}>
             <button
               onClick={() => onOpen(s)}
-              className="flex w-full items-center gap-3 border-b border-ink-800/60 px-3 py-2 text-left hover:bg-ink-850"
+              aria-current={s.id === selectedId || undefined}
+              className={`flex w-full items-center gap-3 border-b border-ink-800/60 px-3 py-2 text-left ${
+                s.id === selectedId ? 'bg-gold-950' : 'hover:bg-ink-850'
+              }`}
             >
               <Sprite spriteId={s.spriteId} size={40} />
               <span className="flex-1">
@@ -250,87 +273,88 @@ function SpeciesDetail({
 
   return (
     <div className="flex flex-col gap-3">
-      <button onClick={onBack} className="label-caps self-start py-1 text-gold-400">
+      <button onClick={onBack} className="label-caps self-start py-1 text-gold-400 lg:hidden">
         ‹ Dex
       </button>
 
-      <Panel
-        title={forme.name}
-        aside={
-          formes.length > 1 && (
-            <div className="flex gap-1">
-              {formes.map((f) => (
-                <Chip
-                  key={f.id}
-                  size="xs"
-                  active={forme.id === f.id}
-                  onClick={() => openDexForme(f.baseSpecies ? f.name : null)}
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
+          <Panel
+            title={forme.name}
+            aside={
+              formes.length > 1 && (
+                <div className="flex gap-1">
+                  {formes.map((f) => (
+                    <Chip
+                      key={f.id}
+                      size="xs"
+                      active={forme.id === f.id}
+                      onClick={() => openDexForme(f.baseSpecies ? f.name : null)}
+                    >
+                      {f.baseSpecies ? f.name.replace(`${f.baseSpecies}-`, '') : 'Base'}
+                    </Chip>
+                  ))}
+                </div>
+              )
+            }
+          >
+            <div className="flex items-start gap-4">
+              <Sprite spriteId={forme.spriteId} size={72} />
+              <div className="flex-1">
+                <div className="flex gap-1.5">
+                  {forme.types.map((t) => (
+                    <TypeBadge key={t} type={t} size="sm" />
+                  ))}
+                </div>
+                <p className="mt-2 text-sm text-ink-300">
+                  {forme.abilities.map((a, i) => (
+                    <span key={a}>
+                      {i > 0 && <span className="text-ink-600"> · </span>}
+                      {a}
+                    </span>
+                  ))}
+                </p>
+                <button
+                  onClick={() => jumpToCalc(forme.name)}
+                  className="label-caps mt-2 text-gold-400"
                 >
-                  {f.baseSpecies ? f.name.replace(`${f.baseSpecies}-`, '') : 'Base'}
-                </Chip>
+                  Calc against ›
+                </button>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-col gap-1.5">
+              {STAT_IDS.map((id) => (
+                <StatBar key={id} label={STAT_LABELS[id]} value={forme.baseStats[id]} max={200} />
               ))}
             </div>
-          )
-        }
-      >
-        <div className="flex items-start gap-4">
-          <Sprite spriteId={forme.spriteId} size={72} />
-          <div className="flex-1">
-            <div className="flex gap-1.5">
-              {forme.types.map((t) => (
-                <TypeBadge key={t} type={t} size="sm" />
-              ))}
-            </div>
-            <p className="mt-2 text-sm text-ink-300">
-              {forme.abilities.map((a, i) => (
-                <span key={a}>
-                  {i > 0 && <span className="text-ink-600"> · </span>}
-                  {a}
+          </Panel>
+
+          <Suspense fallback={null}>
+            <OhkoSweepPanel defenderName={forme.name} lookup={lookup} />
+          </Suspense>
+        </div>
+
+        <Panel title="Learnset" aside={<span className="label-caps">{learnset.length} moves</span>}>
+          <input
+            value={moveQuery}
+            onChange={(e) => setMoveQuery(e.target.value)}
+            placeholder="Filter moves…"
+            className="mb-2 min-h-10 w-full border border-ink-700 bg-ink-850 px-2.5 text-sm outline-none placeholder:text-ink-500"
+          />
+          <ul className="max-h-80 overflow-y-auto lg:max-h-[calc(100dvh-13rem)]">
+            {learnset.map((m) => (
+              <li key={m.id} className="flex items-center gap-2 border-b border-ink-800/60 py-1.5">
+                <TypeBadge type={m.type} size="sm" />
+                <span className="flex-1 text-sm">{m.name}</span>
+                <span className="label-caps">{m.category.slice(0, 4)}</span>
+                <span className="stat-num w-8 text-right text-sm text-ink-300">
+                  {m.basePower || '—'}
                 </span>
-              ))}
-            </p>
-            <button
-              onClick={() => jumpToCalc(forme.name)}
-              className="label-caps mt-2 text-gold-400"
-            >
-              Calc against ›
-            </button>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-col gap-1.5">
-          {STAT_IDS.map((id) => (
-            <StatBar key={id} label={STAT_LABELS[id]} value={forme.baseStats[id]} max={200} />
-          ))}
-        </div>
-      </Panel>
-
-      <Suspense fallback={null}>
-        <OhkoSweepPanel defenderName={forme.name} lookup={lookup} />
-      </Suspense>
-
-      <Panel title="Learnset" aside={<span className="label-caps">{learnset.length} moves</span>}>
-        <input
-          value={moveQuery}
-          onChange={(e) => setMoveQuery(e.target.value)}
-          placeholder="Filter moves…"
-          className="mb-2 min-h-10 w-full border border-ink-700 bg-ink-850 px-2.5 text-sm outline-none placeholder:text-ink-500"
-        />
-        <ul className="max-h-80 overflow-y-auto">
-          {learnset.map((m) => (
-            <li
-              key={m.id}
-              className="flex items-center gap-2 border-b border-ink-800/60 py-1.5"
-            >
-              <TypeBadge type={m.type} size="sm" />
-              <span className="flex-1 text-sm">{m.name}</span>
-              <span className="label-caps">{m.category.slice(0, 4)}</span>
-              <span className="stat-num w-8 text-right text-sm text-ink-300">
-                {m.basePower || '—'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
     </div>
   );
 }

@@ -130,7 +130,12 @@ function SweepRow({
           {headline ? headline.maxPercent : row.score}%
         </span>
       </div>
-      <div className="mt-1 ml-9 flex flex-col gap-0.5">
+      {/* Desktop: several targets sit side by side instead of stacking. */}
+      <div
+        className={`mt-1 ml-9 flex flex-col gap-0.5 ${
+          single ? '' : 'xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-6'
+        }`}
+      >
         {row.cells.map((cell, i) => (
           <TargetCell
             key={targets[i].species.id}

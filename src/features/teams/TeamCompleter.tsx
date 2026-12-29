@@ -297,7 +297,7 @@ export function TeamCompleter({ team, lookup }: { team: Team; lookup: DexLookup 
                     className="flex items-start gap-2.5 border-b border-ink-800/60 pb-2.5 last:border-0 last:pb-0"
                   >
                     {species && <Sprite spriteId={species.spriteId} size={40} />}
-                    <div className="flex-1 text-xs">
+                    <div className="flex-1 text-xs lg:text-sm">
                       <div className="flex items-center gap-2">
                         <span className="font-display text-sm font-semibold tracking-wide uppercase">
                           {s.name}

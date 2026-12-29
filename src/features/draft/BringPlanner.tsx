@@ -15,6 +15,7 @@ import { pct, spreadLabel } from '../../app/ui/format';
 import { Panel } from '../../app/ui/Panel';
 import { Sprite } from '../../app/ui/Sprite';
 import { useCopy } from '../../app/ui/useCopy';
+import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
 import { useUsage } from '../../data/useUsage';
 import type { ChampionsSet } from '../../engine/types';
@@ -32,6 +33,7 @@ import type { OptimizedSet } from './setOptimizer';
 const NEXT_LOCK: Record<Lock, Lock> = { auto: 'in', in: 'out', out: 'auto' };
 const LOCK_LABEL: Record<Lock, string> = { auto: 'Auto', in: 'In', out: 'Out' };
 const VERDICT_MARK = { safe: 'W', shaky: '~', loses: 'L' } as const;
+const VERDICT_WORD = { safe: 'Win', shaky: 'Close', loses: 'Loss' } as const;
 
 type SetMode = 'optimized' | 'ladder';
 
@@ -76,7 +78,7 @@ function SetBlock({
   const gains = showChanges ? opt.reasons.filter((r) => r.kind === 'gain').slice(0, maxGains) : [];
   const costs = showChanges ? opt.reasons.filter((r) => r.kind === 'cost').slice(0, maxCosts) : [];
   return (
-    <div className="mt-0.5 text-xs">
+    <div className="mt-0.5 text-xs lg:text-sm">
       <div className="text-ink-400">
         {[set.item, set.ability, set.alignment].filter(Boolean).join(' · ')}
         {' · '}
@@ -136,6 +138,7 @@ export function BringPlanner({
   const gameMode = useSettings((s) => s.gameMode);
   const { openDraftRoster, openTeam, openCalc } = useUI();
   const { copied, copy } = useCopy();
+  const desktop = useDesktop();
   const [analysis, setAnalysis] = useState<DraftAnalysis | null>(null);
   const [running, setRunning] = useState<{ pct: number; phase: string } | null>(null);
   const [myLocks, setMyLocks] = useState<Lock[]>([]);
@@ -270,6 +273,273 @@ export function BringPlanner({
     openTeam(team.id);
   };
 
+  const theirPanel = (
+    <Panel title="Their likely 6" aside={<span className="label-caps">bring odds</span>}>
+      <ul className="flex flex-col">
+        {theirOrder.map((j, rank) => {
+          const p = theirBringProb[j];
+          const lock = fitLocks(theirLocks, them.mons.length)[j];
+          const set = them.mons[j].set;
+          return (
+            <li
+              key={j}
+              className={`flex items-start gap-2 border-b py-1.5 last:border-b-0 ${
+                rank === 5 && theirOrder.length > 6 ? 'border-b-gold-600/60' : 'border-ink-800/60'
+              }`}
+            >
+              <MonSprite set={set} lookup={lookup} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`w-28 shrink-0 truncate font-display text-sm font-semibold tracking-wide uppercase ${
+                      rank < 6 ? 'text-ink-50' : 'text-ink-500'
+                    }`}
+                  >
+                    {nameOfTheirs(j)}
+                  </span>
+                  <span className="h-1.5 flex-1 bg-ink-800">
+                    <span className="block h-full bg-gold-500" style={{ width: `${p * 100}%` }} />
+                  </span>
+                  <span className="stat-num w-9 text-right text-xs text-ink-300">{pct(p, 0)}</span>
+                </div>
+                {rank < 6 && (
+                  <div className="truncate text-xs text-ink-500">
+                    {[set.item, set.moves.filter(Boolean).join(' / ')].filter(Boolean).join(' · ')}
+                  </div>
+                )}
+              </div>
+              <LockChip
+                lock={lock}
+                onClick={() => {
+                  const next = fitLocks(theirLocks, them.mons.length);
+                  next[j] = NEXT_LOCK[lock];
+                  setTheirLocks(next);
+                }}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      {theirOptions.length > 1 && (
+        <div className="mt-3">
+          <span className="label-caps">Most likely sheets</span>
+          {theirOptions.slice(0, 3).map((o, k) => (
+            <div key={k} className="mt-1 flex items-center gap-1">
+              {o.bring.map((j) => (
+                <MonSprite key={j} set={them.mons[j].set} lookup={lookup} size={30} />
+              ))}
+              <span className="stat-num ml-auto text-xs text-ink-400">{pct(o.prob ?? 0, 0)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+
+  const bringPanel = (
+    <Panel
+      title={optionIdx === 0 ? 'Your best 6' : `Your option ${optionIdx + 1}`}
+      aside={
+        <span className="flex gap-3">
+          <Button
+            variant="ghost"
+            className="px-0 text-sm"
+            onClick={() => void copy(serializeTeam(chosenSets))}
+          >
+            {copied ? 'Copied' : 'Copy paste'}
+          </Button>
+          <Button variant="ghost" className="px-0 text-sm" onClick={saveAsTeam}>
+            Save as team
+          </Button>
+        </span>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-1">
+        {chosenSets.map((s, k) => (
+          <MonSprite key={k} set={s} lookup={lookup} size={44} />
+        ))}
+      </div>
+
+      {uncovered.length > 0 && (
+        <p className="chamfer-sm mt-2 flex items-start gap-1.5 bg-warn/10 px-2 py-1.5 text-sm text-warn">
+          <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+          No clean answer to{' '}
+          {uncovered.map((j) => `${nameOfTheirs(j)} (${pct(theirBringProb[j], 0)})`).join(', ')}
+        </p>
+      )}
+      {itemClash.map(([item, holders]) => (
+        <p key={item} className="mt-2 text-xs text-illegal">
+          Item clause: {item} on {holders.join(' and ')} — change one in the team editor.
+        </p>
+      ))}
+      {multiMega && (
+        <p className="mt-2 text-xs text-ink-400">
+          Brings more than one mega — only one can Mega Evolve per battle.
+        </p>
+      )}
+
+      <ul className="mt-2 flex flex-col xl:grid xl:grid-cols-2 xl:gap-x-6">
+        {members.map((m) => (
+          <li
+            key={m.index}
+            className="flex items-start gap-2 border-b border-ink-800/60 py-2 last:border-b-0"
+          >
+            <MonSprite set={me.mons[m.index].set} lookup={lookup} />
+            <div className="min-w-0 flex-1 text-xs lg:text-sm">
+              <div className="font-display text-sm font-bold tracking-wide uppercase italic">
+                {me.mons[m.index].name}
+              </div>
+              {m.beats.length > 0 && (
+                <div className="text-legal">Beats {m.beats.map(nameOfTheirs).join(', ')}</div>
+              )}
+              {m.losesTo.length > 0 && (
+                <div className="text-illegal">
+                  Loses to {m.losesTo.map(nameOfTheirs).join(', ')}
+                </div>
+              )}
+              {m.beats.length === 0 && m.losesTo.length === 0 && (
+                <div className="text-ink-500">Even trades vs. their likely 6</div>
+              )}
+              <SetBlock
+                opt={analysis.mine.optimized[m.index]}
+                showChanges={optimized}
+                lookup={lookup}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {myOptions.length > 1 && (
+        <div className="mt-3">
+          <span className="label-caps">Alternatives</span>
+          {myOptions.slice(0, 4).map((o, k) => (
+            <button
+              key={k}
+              onClick={() => setOptionIdx(k)}
+              className={`mt-1 flex w-full items-center gap-1 border px-1 py-0.5 text-left ${
+                k === optionIdx
+                  ? 'border-gold-600 bg-gold-950/40'
+                  : 'border-transparent hover:border-ink-700'
+              }`}
+            >
+              {o.bring.map((i) => (
+                <MonSprite key={i} set={me.mons[i].set} lookup={lookup} size={30} />
+              ))}
+              <span className="stat-num ml-auto text-xs text-ink-400">
+                {k === 0 ? 'best' : (o.score - best.score).toFixed(2)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+
+  const gridPanel = (
+    <Panel
+      title="Matchup grid"
+      aside={<span className="label-caps">{desktop ? 'click' : 'tap'} → calc</span>}
+    >
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr>
+              <th />
+              {likelySix.map((j) => (
+                <th key={j} className="px-0.5 pb-1 font-normal">
+                  <div className="flex flex-col items-center">
+                    <MonSprite set={them.mons[j].set} lookup={lookup} size={30} />
+                    <span className="hidden font-display text-xs font-semibold tracking-wide uppercase lg:block">
+                      {nameOfTheirs(j)}
+                    </span>
+                    <span className="stat-num text-[0.65rem] text-ink-400">
+                      {pct(theirBringProb[j], 0)}
+                    </span>
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {chosen.bring.map((i) => (
+              <tr key={i}>
+                <td className="pr-1">
+                  <span className="flex items-center gap-2">
+                    <MonSprite set={me.mons[i].set} lookup={lookup} size={30} />
+                    <span className="hidden font-display text-sm font-semibold tracking-wide uppercase lg:inline">
+                      {me.mons[i].name}
+                    </span>
+                  </span>
+                </td>
+                {likelySix.map((j) => {
+                  const v = matrix.mine[i][j];
+                  const a = matrix.audits[i][j];
+                  return (
+                    <td key={j} className="p-0.5">
+                      <button
+                        onClick={() => toCalc(i, j)}
+                        title={
+                          a
+                            ? `${me.mons[i].name} ${a.outgoing ? `${a.outgoing.move} ${a.outgoing.maxPercent.toFixed(0)}%` : 'no damage'} · takes ${a.incoming ? `${a.incoming.maxPercent.toFixed(0)}% (${a.incoming.move})` : '—'} · ${a.speed}`
+                            : 'uncalcable'
+                        }
+                        className={`chamfer-sm stat-num h-8 w-full text-sm font-semibold ${
+                          v ? VERDICT_STYLE[v] : 'bg-ink-850 text-ink-500'
+                        }`}
+                      >
+                        {v ? (desktop ? VERDICT_WORD[v] : VERDICT_MARK[v]) : '·'}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-ink-500">
+        {desktop ? 'Each cell is a 1v1' : 'W = wins the 1v1, ~ = close, L = loses'} — best moves
+        both ways and speed order ({gameMode === 'Doubles' ? 'doubles' : 'singles'} calcs).
+      </p>
+    </Panel>
+  );
+
+  const rosterPanel = (
+    <Panel title="Your roster" aside={<span className="label-caps">lock picks</span>}>
+      <ul className="flex flex-col">
+        {me.mons.map((m, i) => {
+          const lock = fitLocks(myLocks, me.mons.length)[i];
+          const inBring = chosen.bring.includes(i);
+          return (
+            <li
+              key={i}
+              className="flex items-center gap-2 border-b border-ink-800/60 py-1 last:border-b-0"
+            >
+              <MonSprite set={m.set} lookup={lookup} />
+              <span
+                className={`flex-1 truncate font-display text-sm font-semibold tracking-wide uppercase ${
+                  inBring ? 'text-ink-50' : 'text-ink-500'
+                }`}
+              >
+                {m.name}
+              </span>
+              {inBring && <Icon name="check" size={16} className="text-gold-400" />}
+              <LockChip
+                lock={lock}
+                onClick={() => {
+                  const next = fitLocks(myLocks, me.mons.length);
+                  next[i] = NEXT_LOCK[lock];
+                  setMyLocks(next);
+                }}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+
   return (
     <div className="flex flex-col gap-3">
       {header}
@@ -293,241 +563,25 @@ export function BringPlanner({
         <p className="text-xs text-illegal">Not in the dex, skipped: {skipped.join(', ')}</p>
       )}
 
-      {/* ------------------------------------------------ their prediction */}
-      <Panel title="Their likely 6" aside={<span className="label-caps">bring odds</span>}>
-        <ul className="flex flex-col">
-          {theirOrder.map((j, rank) => {
-            const p = theirBringProb[j];
-            const lock = fitLocks(theirLocks, them.mons.length)[j];
-            const set = them.mons[j].set;
-            return (
-              <li
-                key={j}
-                className={`flex items-start gap-2 border-b py-1.5 last:border-b-0 ${
-                  rank === 5 && theirOrder.length > 6 ? 'border-b-gold-600/60' : 'border-ink-800/60'
-                }`}
-              >
-                <MonSprite set={set} lookup={lookup} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-28 shrink-0 truncate font-display text-sm font-semibold tracking-wide uppercase ${
-                        rank < 6 ? 'text-ink-50' : 'text-ink-500'
-                      }`}
-                    >
-                      {nameOfTheirs(j)}
-                    </span>
-                    <span className="h-1.5 flex-1 bg-ink-800">
-                      <span className="block h-full bg-gold-500" style={{ width: `${p * 100}%` }} />
-                    </span>
-                    <span className="stat-num w-9 text-right text-xs text-ink-300">{pct(p, 0)}</span>
-                  </div>
-                  {rank < 6 && (
-                    <div className="truncate text-xs text-ink-500">
-                      {[set.item, set.moves.filter(Boolean).join(' / ')].filter(Boolean).join(' · ')}
-                    </div>
-                  )}
-                </div>
-                <LockChip
-                  lock={lock}
-                  onClick={() => {
-                    const next = fitLocks(theirLocks, them.mons.length);
-                    next[j] = NEXT_LOCK[lock];
-                    setTheirLocks(next);
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
-        {theirOptions.length > 1 && (
-          <div className="mt-3">
-            <span className="label-caps">Most likely sheets</span>
-            {theirOptions.slice(0, 3).map((o, k) => (
-              <div key={k} className="mt-1 flex items-center gap-1">
-                {o.bring.map((j) => (
-                  <MonSprite key={j} set={them.mons[j].set} lookup={lookup} size={30} />
-                ))}
-                <span className="stat-num ml-auto text-xs text-ink-400">{pct(o.prob ?? 0, 0)}</span>
-              </div>
-            ))}
+      {desktop ? (
+        <div className="grid grid-cols-[20rem_minmax(0,1fr)] items-start gap-4 xl:grid-cols-[26rem_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-4">
+            {theirPanel}
+            {rosterPanel}
           </div>
-        )}
-      </Panel>
-
-      {/* ------------------------------------------------------ my bring */}
-      <Panel
-        title={optionIdx === 0 ? 'Your best 6' : `Your option ${optionIdx + 1}`}
-        aside={
-          <span className="flex gap-3">
-            <Button
-              variant="ghost"
-              className="px-0 text-sm"
-              onClick={() => void copy(serializeTeam(chosenSets))}
-            >
-              {copied ? 'Copied' : 'Copy paste'}
-            </Button>
-            <Button variant="ghost" className="px-0 text-sm" onClick={saveAsTeam}>
-              Save as team
-            </Button>
-          </span>
-        }
-      >
-        <div className="flex flex-wrap items-center gap-1">
-          {chosenSets.map((s, k) => (
-            <MonSprite key={k} set={s} lookup={lookup} size={44} />
-          ))}
-        </div>
-
-        {uncovered.length > 0 && (
-          <p className="chamfer-sm mt-2 flex items-start gap-1.5 bg-warn/10 px-2 py-1.5 text-sm text-warn">
-            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
-            No clean answer to{' '}
-            {uncovered.map((j) => `${nameOfTheirs(j)} (${pct(theirBringProb[j], 0)})`).join(', ')}
-          </p>
-        )}
-        {itemClash.map(([item, holders]) => (
-          <p key={item} className="mt-2 text-xs text-illegal">
-            Item clause: {item} on {holders.join(' and ')} — change one in the team editor.
-          </p>
-        ))}
-        {multiMega && (
-          <p className="mt-2 text-xs text-ink-400">
-            Brings more than one mega — only one can Mega Evolve per battle.
-          </p>
-        )}
-
-        <ul className="mt-2 flex flex-col">
-          {members.map((m) => (
-            <li key={m.index} className="flex items-start gap-2 border-b border-ink-800/60 py-2 last:border-b-0">
-              <MonSprite set={me.mons[m.index].set} lookup={lookup} />
-              <div className="min-w-0 flex-1 text-xs">
-                <div className="font-display text-sm font-bold tracking-wide uppercase italic">
-                  {me.mons[m.index].name}
-                </div>
-                {m.beats.length > 0 && (
-                  <div className="text-legal">Beats {m.beats.map(nameOfTheirs).join(', ')}</div>
-                )}
-                {m.losesTo.length > 0 && (
-                  <div className="text-illegal">Loses to {m.losesTo.map(nameOfTheirs).join(', ')}</div>
-                )}
-                {m.beats.length === 0 && m.losesTo.length === 0 && (
-                  <div className="text-ink-500">Even trades vs. their likely 6</div>
-                )}
-                <SetBlock opt={analysis.mine.optimized[m.index]} showChanges={optimized} lookup={lookup} />
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        {myOptions.length > 1 && (
-          <div className="mt-3">
-            <span className="label-caps">Alternatives</span>
-            {myOptions.slice(0, 4).map((o, k) => (
-              <button
-                key={k}
-                onClick={() => setOptionIdx(k)}
-                className={`mt-1 flex w-full items-center gap-1 border px-1 py-0.5 text-left ${
-                  k === optionIdx ? 'border-gold-600 bg-gold-950/40' : 'border-transparent hover:border-ink-700'
-                }`}
-              >
-                {o.bring.map((i) => (
-                  <MonSprite key={i} set={me.mons[i].set} lookup={lookup} size={30} />
-                ))}
-                <span className="stat-num ml-auto text-xs text-ink-400">
-                  {k === 0 ? 'best' : (o.score - best.score).toFixed(2)}
-                </span>
-              </button>
-            ))}
+          <div className="flex min-w-0 flex-col gap-4">
+            {gridPanel}
+            {bringPanel}
           </div>
-        )}
-      </Panel>
-
-      {/* ------------------------------------------------- matchup grid */}
-      <Panel title="Matchup grid" aside={<span className="label-caps">tap → calc</span>}>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
-                <th />
-                {likelySix.map((j) => (
-                  <th key={j} className="px-0.5 pb-1 font-normal">
-                    <div className="flex flex-col items-center">
-                      <MonSprite set={them.mons[j].set} lookup={lookup} size={30} />
-                      <span className="stat-num text-[0.65rem] text-ink-400">{pct(theirBringProb[j], 0)}</span>
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {chosen.bring.map((i) => (
-                <tr key={i}>
-                  <td className="pr-1">
-                    <MonSprite set={me.mons[i].set} lookup={lookup} size={30} />
-                  </td>
-                  {likelySix.map((j) => {
-                    const v = matrix.mine[i][j];
-                    const a = matrix.audits[i][j];
-                    return (
-                      <td key={j} className="p-0.5">
-                        <button
-                          onClick={() => toCalc(i, j)}
-                          title={
-                            a
-                              ? `${me.mons[i].name} ${a.outgoing ? `${a.outgoing.move} ${a.outgoing.maxPercent.toFixed(0)}%` : 'no damage'} · takes ${a.incoming ? `${a.incoming.maxPercent.toFixed(0)}% (${a.incoming.move})` : '—'} · ${a.speed}`
-                              : 'uncalcable'
-                          }
-                          className={`chamfer-sm stat-num h-8 w-full text-sm font-semibold ${
-                            v ? VERDICT_STYLE[v] : 'bg-ink-850 text-ink-500'
-                          }`}
-                        >
-                          {v ? VERDICT_MARK[v] : '·'}
-                        </button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
-        <p className="mt-2 text-xs text-ink-500">
-          W = wins the 1v1, ~ = close, L = loses — best moves both ways and speed order (
-          {gameMode === 'Doubles' ? 'doubles' : 'singles'} calcs).
-        </p>
-      </Panel>
-
-      {/* ---------------------------------------------------- my locks */}
-      <Panel title="Your roster" aside={<span className="label-caps">lock picks</span>}>
-        <ul className="flex flex-col">
-          {me.mons.map((m, i) => {
-            const lock = fitLocks(myLocks, me.mons.length)[i];
-            const inBring = chosen.bring.includes(i);
-            return (
-              <li key={i} className="flex items-center gap-2 border-b border-ink-800/60 py-1 last:border-b-0">
-                <MonSprite set={m.set} lookup={lookup} />
-                <span
-                  className={`flex-1 truncate font-display text-sm font-semibold tracking-wide uppercase ${
-                    inBring ? 'text-ink-50' : 'text-ink-500'
-                  }`}
-                >
-                  {m.name}
-                </span>
-                {inBring && <Icon name="check" size={16} className="text-gold-400" />}
-                <LockChip
-                  lock={lock}
-                  onClick={() => {
-                    const next = fitLocks(myLocks, me.mons.length);
-                    next[i] = NEXT_LOCK[lock];
-                    setMyLocks(next);
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
-      </Panel>
+      ) : (
+        <>
+          {theirPanel}
+          {bringPanel}
+          {gridPanel}
+          {rosterPanel}
+        </>
+      )}
 
       <p className="text-xs text-ink-500">
         Every set starts from the ladder standard (generated from the learnset when a mon has no ladder

@@ -2,8 +2,10 @@ import { lazy, Suspense, useState } from 'react';
 import { useUI } from '../../app/store';
 import { pct } from '../../app/ui/format';
 import { Panel } from '../../app/ui/Panel';
+import { SplitPane } from '../../app/ui/SplitPane';
 import { Sprite } from '../../app/ui/Sprite';
 import { TypeBadge } from '../../app/ui/TypeBadge';
+import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
 import type { UsageLookup, UsageMon } from '../../data/usage';
 import { STAT_IDS, STAT_LABELS } from '../../engine/types';
@@ -17,65 +19,77 @@ export function UsageBrowser({ usage, lookup }: { usage: UsageLookup; lookup: De
   const { metaMon, openMetaMon } = useUI();
   const [query, setQuery] = useState('');
 
-  const selected = metaMon ? (usage.get(metaMon) ?? null) : null;
-  if (selected) {
-    return (
-      <MonUsageDetail
-        mon={selected}
-        usage={usage}
-        lookup={lookup}
-        onBack={() => openMetaMon(null)}
-        onJump={(m) => openMetaMon(m.name)}
-      />
-    );
-  }
+  const desktop = useDesktop();
+
+  // Desktop always shows a detail, so it starts on the #1 mon.
+  const selected = (metaMon && usage.get(metaMon)) || (desktop ? usage.mons[0] : undefined);
 
   const maxUsage = usage.mons[0]?.usage ?? 1;
   const shown = usage.mons.filter(
     (m) => !query || m.name.toLowerCase().includes(query.toLowerCase()),
   );
 
-  return (
+  const list = (
     <div className="flex flex-col gap-2">
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={`Search ${usage.mons.length} ranked mons…`}
-        className="min-h-11 border border-ink-700 bg-ink-850 px-3 text-sm outline-none placeholder:text-ink-500 focus:border-gold-600"
+        className="min-h-11 border border-ink-700 bg-ink-850 px-3 text-sm outline-none placeholder:text-ink-500 focus:border-gold-600 lg:sticky lg:top-0 lg:z-10"
       />
-    <ul className="chamfer border border-ink-800 bg-ink-900">
-      {shown.map((m) => {
-        const sp = lookup.getSpecies(m.name);
-        return (
-          <li key={m.name}>
-            <button
-              onClick={() => openMetaMon(m.name)}
-              className="flex w-full items-center gap-2.5 border-b border-ink-800/60 px-3 py-1.5 text-left hover:bg-ink-850"
-            >
-              <span className="stat-num w-6 text-right text-xs text-ink-500">{m.rank}</span>
-              {sp && <Sprite spriteId={sp.spriteId} size={36} />}
-              <span className="flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="font-display text-sm font-semibold tracking-wide uppercase">
-                    {m.name}
+      <ul className="chamfer border border-ink-800 bg-ink-900">
+        {shown.map((m) => {
+          const sp = lookup.getSpecies(m.name);
+          return (
+            <li key={m.name}>
+              <button
+                onClick={() => openMetaMon(m.name)}
+                aria-current={m === selected || undefined}
+                className={`flex w-full items-center gap-2.5 border-b border-ink-800/60 px-3 py-1.5 text-left ${
+                  m === selected ? 'bg-gold-950' : 'hover:bg-ink-850'
+                }`}
+              >
+                <span className="stat-num w-6 text-right text-xs text-ink-500">{m.rank}</span>
+                {sp && <Sprite spriteId={sp.spriteId} size={36} />}
+                <span className="flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="font-display text-sm font-semibold tracking-wide uppercase">
+                      {m.name}
+                    </span>
+                    <TrendChip mon={m} usage={usage} />
                   </span>
-                  <TrendChip mon={m} usage={usage} />
+                  <span className="mt-0.5 block h-1 max-w-40 bg-ink-800">
+                    <span
+                      className="block h-full bg-gold-500"
+                      style={{ width: `${(m.usage / maxUsage) * 100}%` }}
+                    />
+                  </span>
                 </span>
-                <span className="mt-0.5 block h-1 max-w-40 bg-ink-800">
-                  <span
-                    className="block h-full bg-gold-500"
-                    style={{ width: `${(m.usage / maxUsage) * 100}%` }}
-                  />
-                </span>
-              </span>
-              <span className="stat-num text-sm text-ink-200">{pct(m.usage)}</span>
-            </button>
-          </li>
-        );
-      })}
-      {shown.length === 0 && <li className="px-3 py-4 text-sm text-ink-500">No matches</li>}
-    </ul>
+                <span className="stat-num text-sm text-ink-200">{pct(m.usage)}</span>
+              </button>
+            </li>
+          );
+        })}
+        {shown.length === 0 && <li className="px-3 py-4 text-sm text-ink-500">No matches</li>}
+      </ul>
     </div>
+  );
+
+  return (
+    <SplitPane
+      list={list}
+      detail={
+        selected && (
+          <MonUsageDetail
+            mon={selected}
+            usage={usage}
+            lookup={lookup}
+            onBack={() => openMetaMon(null)}
+            onJump={(m) => openMetaMon(m.name)}
+          />
+        )
+      }
+    />
   );
 }
 
@@ -141,10 +155,71 @@ function MonUsageDetail({
 }) {
   const species = lookup.getSpecies(mon.name);
   const jumpToCalc = useJumpToCalc(lookup);
+  const desktop = useDesktop();
+
+  const moves = (
+    <RankedList
+      title="Moves"
+      entries={mon.moves}
+      render={(name) => {
+        const move = lookup.getMove(name);
+        return (
+          <span className="flex flex-1 items-center gap-2">
+            {move && <TypeBadge type={move.type} size="sm" />}
+            {name}
+          </span>
+        );
+      }}
+    />
+  );
+  const items = <RankedList title="Items" entries={mon.items} />;
+  const abilities = <RankedList title="Abilities" entries={mon.abilities} />;
+  const spreads = mon.spreads.length > 0 && (
+    <Panel title="Spreads (SP)">
+      <ul className="flex flex-col gap-1.5">
+        {mon.spreads.map((s, i) => (
+          <li key={i} className="flex items-center gap-2 text-sm">
+            <span className="label-caps w-16 text-gold-400">{s.alignment}</span>
+            <span className="stat-num flex-1 text-xs text-ink-300">
+              {STAT_IDS.map((id) => `${s.sp[id] || '·'}`).join(' / ')}
+            </span>
+            <span className="stat-num w-12 text-right text-xs text-ink-300">{pct(s.pct)}</span>
+          </li>
+        ))}
+        <li className="label-caps pt-0.5">{STAT_IDS.map((id) => STAT_LABELS[id]).join(' / ')}</li>
+      </ul>
+    </Panel>
+  );
+  const sweep = (
+    <Suspense fallback={null}>
+      <OhkoSweepPanel defenderName={mon.name} lookup={lookup} />
+    </Suspense>
+  );
+  const teammates = mon.teammates.length > 0 && (
+    <Panel title="Teammates">
+      <div className="flex flex-wrap gap-1.5">
+        {mon.teammates.map(([name, share]) => {
+          const target = usage.get(name);
+          return (
+            <button
+              key={name}
+              disabled={!target}
+              onClick={() => target && onJump(target)}
+              className={`chamfer-sm border border-ink-700 px-2 py-1 text-xs ${
+                target ? 'text-ink-200 hover:border-gold-600' : 'text-ink-500'
+              }`}
+            >
+              {name} <span className="stat-num text-ink-500">{pct(share, 0)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </Panel>
+  );
 
   return (
     <div className="flex flex-col gap-3">
-      <button onClick={onBack} className="label-caps self-start py-1 text-gold-400">
+      <button onClick={onBack} className="label-caps self-start py-1 text-gold-400 lg:hidden">
         ‹ Usage
       </button>
 
@@ -155,7 +230,9 @@ function MonUsageDetail({
             {mon.name}
           </p>
           <div className="mt-0.5 flex items-center gap-1.5">
-            {species?.types.map((t) => <TypeBadge key={t} type={t} size="sm" />)}
+            {species?.types.map((t) => (
+              <TypeBadge key={t} type={t} size="sm" />
+            ))}
             <span className="stat-num text-xs text-gold-300">
               #{mon.rank} · {pct(mon.usage)}
             </span>
@@ -173,66 +250,28 @@ function MonUsageDetail({
         </button>
       </div>
 
-      <RankedList
-        title="Moves"
-        entries={mon.moves}
-        render={(name) => {
-          const move = lookup.getMove(name);
-          return (
-            <span className="flex flex-1 items-center gap-2">
-              {move && <TypeBadge type={move.type} size="sm" />}
-              {name}
-            </span>
-          );
-        }}
-      />
-
-      <RankedList title="Items" entries={mon.items} />
-      <RankedList title="Abilities" entries={mon.abilities} />
-
-      {mon.spreads.length > 0 && (
-        <Panel title="Spreads (SP)">
-          <ul className="flex flex-col gap-1.5">
-            {mon.spreads.map((s, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm">
-                <span className="label-caps w-16 text-gold-400">{s.alignment}</span>
-                <span className="stat-num flex-1 text-xs text-ink-300">
-                  {STAT_IDS.map((id) => `${s.sp[id] || '·'}`).join(' / ')}
-                </span>
-                <span className="stat-num w-12 text-right text-xs text-ink-300">{pct(s.pct)}</span>
-              </li>
-            ))}
-            <li className="label-caps pt-0.5">
-              {STAT_IDS.map((id) => STAT_LABELS[id]).join(' / ')}
-            </li>
-          </ul>
-        </Panel>
-      )}
-
-      <Suspense fallback={null}>
-        <OhkoSweepPanel defenderName={mon.name} lookup={lookup} />
-      </Suspense>
-
-      {mon.teammates.length > 0 && (
-        <Panel title="Teammates">
-          <div className="flex flex-wrap gap-1.5">
-            {mon.teammates.map(([name, share]) => {
-              const target = usage.get(name);
-              return (
-                <button
-                  key={name}
-                  disabled={!target}
-                  onClick={() => target && onJump(target)}
-                  className={`chamfer-sm border border-ink-700 px-2 py-1 text-xs ${
-                    target ? 'text-ink-200 hover:border-gold-600' : 'text-ink-500'
-                  }`}
-                >
-                  {name} <span className="stat-num text-ink-500">{pct(share, 0)}</span>
-                </button>
-              );
-            })}
+      {desktop ? (
+        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
+            {moves}
+            {teammates}
+            {sweep}
           </div>
-        </Panel>
+          <div className="flex min-w-0 flex-col gap-4">
+            {items}
+            {spreads}
+            {abilities}
+          </div>
+        </div>
+      ) : (
+        <>
+          {moves}
+          {items}
+          {abilities}
+          {spreads}
+          {sweep}
+          {teammates}
+        </>
       )}
     </div>
   );

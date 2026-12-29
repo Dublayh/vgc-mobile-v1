@@ -22,6 +22,9 @@ const DesignGallery = lazy(() =>
 import { useUI, type Tab } from './store';
 import { Icon, type IconName } from './ui/Icon';
 
+/** Desktop content width; phones use the full column. */
+const SHELL = 'mx-auto w-full max-w-xl lg:max-w-[86rem] lg:px-6';
+
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'teams', label: 'Teams', icon: 'teams' },
   { id: 'calc', label: 'Calc', icon: 'calc' },
@@ -55,10 +58,17 @@ export function App() {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
+  const goTo = (id: Tab) => {
+    setTab(id);
+    setShowGallery(false);
+  };
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-10 border-b border-ink-800 bg-ink-950/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-2.5">
+        <div
+          className={`${SHELL} flex items-center justify-between px-4 py-2.5 lg:justify-start lg:gap-8 lg:py-0`}
+        >
           <h1 className="flex items-center gap-2">
             <span className="chamfer-sm bg-gold-500 px-1.5 py-0.5 font-display text-sm font-bold text-ink-950 italic">
               TB
@@ -67,7 +77,27 @@ export function App() {
               Champions
             </span>
           </h1>
-          <div className="flex items-center gap-2.5">
+          <nav aria-label="Main" className="hidden lg:flex">
+            {TABS.map((t) => {
+              const isActive = tab === t.id && !showGallery;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => goTo(t.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex items-center gap-2 border-b-2 px-3.5 pt-4 pb-3.5 font-display text-[0.95rem] font-semibold tracking-[0.1em] uppercase ${
+                    isActive
+                      ? 'border-gold-500 text-gold-300'
+                      : 'border-transparent text-ink-300 hover:text-gold-300'
+                  }`}
+                >
+                  <Icon name={t.icon} size={18} />
+                  {t.label}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="flex items-center gap-2.5 lg:ml-auto">
             <button
               onClick={() => setGameMode(gameMode === 'Doubles' ? 'Singles' : 'Doubles')}
               title="Game mode — drives all damage calcs (usage data stays doubles-ladder)"
@@ -104,10 +134,12 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-4">
+      <main className={`${SHELL} flex-1 px-4 py-4`}>
         {showGallery ? (
           <Suspense fallback={null}>
-            <DesignGallery />
+            <div className="mx-auto max-w-xl">
+              <DesignGallery />
+            </div>
           </Suspense>
         ) : !lookup ? (
           <p className="mt-16 text-center text-sm text-ink-500">Loading data…</p>
@@ -136,17 +168,17 @@ export function App() {
         )}
       </main>
 
-      <nav className="sticky bottom-0 border-t border-ink-800 bg-ink-900/95 backdrop-blur">
+      <nav
+        aria-label="Main"
+        className="sticky bottom-0 border-t border-ink-800 bg-ink-900/95 backdrop-blur lg:hidden"
+      >
         <div className="mx-auto grid max-w-xl grid-cols-5">
           {TABS.map((t) => {
             const isActive = tab === t.id && !showGallery;
             return (
               <button
                 key={t.id}
-                onClick={() => {
-                  setTab(t.id);
-                  setShowGallery(false);
-                }}
+                onClick={() => goTo(t.id)}
                 className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 ${
                   isActive ? 'text-gold-400' : 'text-ink-500'
                 }`}

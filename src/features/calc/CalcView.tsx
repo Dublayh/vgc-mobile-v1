@@ -9,6 +9,7 @@ import { SearchSelect } from '../../app/ui/SearchSelect';
 import { Sprite } from '../../app/ui/Sprite';
 import { TypeBadge } from '../../app/ui/TypeBadge';
 import { useCopy } from '../../app/ui/useCopy';
+import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup, DexMove, DexSpecies } from '../../data/dex';
 import { useUsage } from '../../data/useUsage';
 import { runCalc, type DamageResult } from '../../engine/calc';
@@ -63,123 +64,154 @@ export function CalcView({ lookup }: { lookup: DexLookup }) {
     };
 
   return (
-    <div className="flex flex-col gap-3">
-      <Segmented<CalcScreen>
-        size="md"
-        value={calcScreen}
-        options={[
-          { value: 'matchup', label: 'Matchup' },
-          { value: 'sweep', label: 'Who can OHKO?' },
-        ]}
-        onChange={openCalc}
-      />
+    <div className="flex flex-col gap-3 lg:gap-4">
+      <div className="flex items-center gap-3">
+        <Segmented<CalcScreen>
+          size="md"
+          value={calcScreen}
+          options={[
+            { value: 'matchup', label: 'Matchup' },
+            { value: 'sweep', label: 'Who can OHKO?' },
+          ]}
+          onChange={openCalc}
+        />
+        {calcScreen === 'matchup' && (
+          <Chip
+            active={false}
+            size="md"
+            onClick={calc.swap}
+            className="hidden tracking-[0.12em] lg:ml-auto lg:block"
+          >
+            ⇄ Swap sides
+          </Chip>
+        )}
+      </div>
 
       {calcScreen === 'sweep' && <MultiSweep lookup={lookup} />}
 
+      {/* Phone: one column, in source order. Desktop: attacker | damage + field | defender. */}
       {calcScreen === 'matchup' && (
-        <>
-          <PokemonPanel
-            role="Attacker"
-            selected={calc.attacker}
-            teams={teams}
-            lookup={lookup}
-            onPick={(attacker) => calc.patch({ attacker, customMove: null, expandedMove: null })}
-            pickSpecies={pickSpecies}
-            onUpdateSet={updateSet('attacker')}
-            boosts={calc.attackerBoosts}
-            onBoosts={(attackerBoosts) => calc.patch({ attackerBoosts })}
-            boostStats={['atk', 'spa']}
-            extraToggles={[
-              {
-                label: 'Burned',
-                value: calc.attackerBurned,
-                onChange: (attackerBurned) => calc.patch({ attackerBurned }),
-              },
-              ...orbToggle(calc.attacker, calc.attackerOrbActive, (attackerOrbActive) =>
-                calc.patch({ attackerOrbActive }),
-              ),
-            ]}
-          />
+        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
+          <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
+            <PokemonPanel
+              role="Attacker"
+              selected={calc.attacker}
+              teams={teams}
+              lookup={lookup}
+              onPick={(attacker) => calc.patch({ attacker, customMove: null, expandedMove: null })}
+              pickSpecies={pickSpecies}
+              onUpdateSet={updateSet('attacker')}
+              boosts={calc.attackerBoosts}
+              onBoosts={(attackerBoosts) => calc.patch({ attackerBoosts })}
+              boostStats={['atk', 'spa']}
+              extraToggles={[
+                {
+                  label: 'Burned',
+                  value: calc.attackerBurned,
+                  onChange: (attackerBurned) => calc.patch({ attackerBurned }),
+                },
+                ...orbToggle(calc.attacker, calc.attackerOrbActive, (attackerOrbActive) =>
+                  calc.patch({ attackerOrbActive }),
+                ),
+              ]}
+            />
 
-          {/* Partner/combined damage is a doubles concept. */}
-          {calc.gameType === 'Doubles' && showPartner ? (
-            <>
-              <PokemonPanel
-                role="Partner attacker"
-                selected={calc.attacker2}
-                teams={teams}
-                lookup={lookup}
-                onPick={(attacker2) => calc.patch({ attacker2 })}
-                pickSpecies={pickSpecies}
-                onUpdateSet={updateSet('attacker2')}
-                boosts={calc.attacker2Boosts}
-                onBoosts={(attacker2Boosts) => calc.patch({ attacker2Boosts })}
-                boostStats={['atk', 'spa']}
-              />
-              <button
-                onClick={() => {
-                  calc.patch({ attacker2: null });
-                  setShowPartner(false);
-                }}
-                className="label-caps self-start text-illegal"
-              >
-                ✕ Remove partner
-              </button>
-            </>
-          ) : (
-            calc.gameType === 'Doubles' &&
-            calc.attacker && (
-              <button onClick={() => setShowPartner(true)} className="label-caps self-start text-gold-400">
-                + Partner attacker (combined damage)
-              </button>
-            )
-          )}
+            {/* Partner/combined damage is a doubles concept. */}
+            {calc.gameType === 'Doubles' && showPartner ? (
+              <>
+                <PokemonPanel
+                  role="Partner attacker"
+                  selected={calc.attacker2}
+                  teams={teams}
+                  lookup={lookup}
+                  onPick={(attacker2) => calc.patch({ attacker2 })}
+                  pickSpecies={pickSpecies}
+                  onUpdateSet={updateSet('attacker2')}
+                  boosts={calc.attacker2Boosts}
+                  onBoosts={(attacker2Boosts) => calc.patch({ attacker2Boosts })}
+                  boostStats={['atk', 'spa']}
+                />
+                <button
+                  onClick={() => {
+                    calc.patch({ attacker2: null });
+                    setShowPartner(false);
+                  }}
+                  className="label-caps self-start text-illegal"
+                >
+                  ✕ Remove partner
+                </button>
+              </>
+            ) : (
+              calc.gameType === 'Doubles' &&
+              calc.attacker && (
+                <button
+                  onClick={() => setShowPartner(true)}
+                  className="label-caps self-start text-gold-400"
+                >
+                  + Partner attacker (combined damage)
+                </button>
+              )
+            )}
+          </div>
 
-          <div className="flex justify-center">
+          <div className="flex justify-center lg:hidden">
             <Chip active={false} onClick={calc.swap} className="tracking-[0.12em]">
               ⇅ Swap
             </Chip>
           </div>
 
-          <PokemonPanel
-            role="Defender"
-            selected={calc.defender}
-            teams={teams}
-            lookup={lookup}
-            onPick={(defender) => calc.patch({ defender, expandedMove: null })}
-            pickSpecies={pickSpecies}
-            onUpdateSet={updateSet('defender')}
-            boosts={calc.defenderBoosts}
-            onBoosts={(defenderBoosts) => calc.patch({ defenderBoosts })}
-            boostStats={['def', 'spd']}
-            extraToggles={orbToggle(calc.defender, calc.defenderOrbActive, (defenderOrbActive) =>
-              calc.patch({ defenderOrbActive }),
-            )}
-          />
+          <div className="min-w-0 lg:col-start-3 lg:row-start-1">
+            <PokemonPanel
+              role="Defender"
+              selected={calc.defender}
+              teams={teams}
+              lookup={lookup}
+              onPick={(defender) => calc.patch({ defender, expandedMove: null })}
+              pickSpecies={pickSpecies}
+              onUpdateSet={updateSet('defender')}
+              boosts={calc.defenderBoosts}
+              onBoosts={(defenderBoosts) => calc.patch({ defenderBoosts })}
+              boostStats={['def', 'spd']}
+              extraToggles={orbToggle(calc.defender, calc.defenderOrbActive, (defenderOrbActive) =>
+                calc.patch({ defenderOrbActive }),
+              )}
+            />
+          </div>
 
-          <FieldControls />
+          <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:gap-4">
+            <FieldControls />
 
-          {calc.attacker && calc.defender && (
-            <>
-              <Results attacker={calc.attacker} defender={calc.defender} lookup={lookup} />
-              {calc.gameType === 'Doubles' && calc.attacker2 && (
-                <ComboPanel
+            {calc.attacker && calc.defender ? (
+              <>
+                {/* The answer leads on desktop; on phones it follows the inputs. */}
+                <div className="lg:order-first">
+                  <Results attacker={calc.attacker} defender={calc.defender} lookup={lookup} />
+                </div>
+                {calc.gameType === 'Doubles' && calc.attacker2 && (
+                  <ComboPanel
+                    attacker={calc.attacker}
+                    partner={calc.attacker2}
+                    defender={calc.defender}
+                    lookup={lookup}
+                  />
+                )}
+                <OptimizerPanel
                   attacker={calc.attacker}
-                  partner={calc.attacker2}
                   defender={calc.defender}
                   lookup={lookup}
+                  onUpdateAttacker={updateSet('attacker')}
+                  onUpdateDefender={updateSet('defender')}
                 />
-              )}
-              <OptimizerPanel
-                attacker={calc.attacker}
-                defender={calc.defender}
-                lookup={lookup}
-                onUpdateAttacker={updateSet('attacker')}
-                onUpdateDefender={updateSet('defender')}
-              />
-            </>
-          )}
-        </>
+              </>
+            ) : (
+              <Panel title="Damage" className="hidden lg:order-first lg:block">
+                <p className="text-sm text-ink-400">
+                  Choose an attacker and a defender to see the damage here.
+                </p>
+              </Panel>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -382,7 +414,9 @@ function SelectedSummary({
   extraToggles?: { label: string; value: boolean; onChange: (v: boolean) => void }[];
 }) {
   const { set } = selected;
-  const [editing, setEditing] = useState(false);
+  // Desktop has room for the editor next to the result, so it starts open.
+  const desktop = useDesktop();
+  const [editing, setEditing] = useState(desktop);
   const { mon, itemUsage, itemOptions } = useSetUsage(set, lookup);
   const forme = lookup.getSpecies(set.megaStone ?? set.species);
   const base = lookup.getSpecies(set.species) ?? forme;
@@ -394,9 +428,9 @@ function SelectedSummary({
     <div>
       <div className="flex items-center gap-3">
         <Sprite spriteId={forme.spriteId} size={48} />
-        <div className="flex-1">
+        <div className="flex-1 lg:min-w-0">
           <p className="font-display text-lg font-bold tracking-wide uppercase italic">{forme.name}</p>
-          <div className="mt-0.5 flex items-center gap-1.5">
+          <div className="mt-0.5 flex items-center gap-1.5 lg:flex-wrap">
             {forme.types.map((t) => (
               <TypeBadge key={t} type={t} size="sm" />
             ))}
@@ -631,10 +665,15 @@ function Results({
       .slice(0, 10);
   }, [showSweep, combatants, learnsetOptions, calc.isCrit]);
 
+  const desktop = useDesktop();
   const best = rows.reduce(
     (acc, r, i) => (r.result && r.result.maxPercent > (rows[acc]?.result?.maxPercent ?? -1) ? i : acc),
     -1,
   );
+
+  // Desktop: one move is always open, shown large above the list.
+  const heroIdx = calc.expandedMove !== null && rows[calc.expandedMove] ? calc.expandedMove : best;
+  const hero = rows[heroIdx];
 
   return (
     <Panel title="Damage" aside={copied ? <span className="text-xs text-legal">Copied</span> : undefined}>
@@ -657,18 +696,25 @@ function Results({
         </div>
       )}
 
+      {desktop && hero?.result && (
+        <DamageHero moveName={hero.moveName} result={hero.result} onCopy={copy} />
+      )}
+
       {rows.length === 0 ? (
         <p className="text-sm text-ink-500">Pick a move above to run the calc.</p>
       ) : (
         <div className="flex flex-col">
           {rows.map(({ moveName, result }, i) => {
             const move = lookup.getMove(moveName);
-            const expanded = calc.expandedMove === i;
+            const expanded = !desktop && calc.expandedMove === i;
             return (
               <div key={moveName} className="border-b border-ink-800/60 last:border-0">
                 <button
                   onClick={() => calc.patch({ expandedMove: expanded ? null : i })}
-                  className="flex w-full items-center gap-2 py-2 text-left"
+                  aria-pressed={desktop ? i === heroIdx : undefined}
+                  className={`flex w-full items-center gap-2 py-2 text-left lg:px-2 lg:hover:bg-ink-850 ${
+                    desktop && i === heroIdx ? 'bg-ink-800' : ''
+                  }`}
                 >
                   {move && <TypeBadge type={move.type} size="sm" />}
                   <span className="flex-1 text-sm">
@@ -741,6 +787,50 @@ function Results({
         </div>
       )}
     </Panel>
+  );
+}
+
+/** Desktop headline for the selected move: range, KO odds, damage bar, rolls. */
+function DamageHero({
+  moveName,
+  result,
+  onCopy,
+}: {
+  moveName: string;
+  result: DamageResult;
+  onCopy: (text: string) => void;
+}) {
+  const min = Math.min(100, result.minPercent);
+  const max = Math.min(100, result.maxPercent);
+  const lethal = result.maxPercent >= 100;
+  return (
+    <div className="mb-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm text-ink-200">
+          {moveName}
+          {result.hits > 1 && <span className="stat-num ml-1.5 text-ink-400">×{result.hits}</span>}
+        </p>
+        <button onClick={() => onCopy(result.description)} className="label-caps text-gold-400">
+          Copy calc
+        </button>
+      </div>
+      <p className="stat-num mt-1 text-3xl font-semibold tracking-tight xl:text-4xl">
+        {result.percentRange}
+      </p>
+      <p
+        className={`mt-1 font-display text-lg font-semibold tracking-wide uppercase ${
+          lethal ? 'text-illegal' : 'text-gold-300'
+        }`}
+      >
+        {result.maxPercent > 0 ? result.koChance : 'No damage'}
+      </p>
+      {/* solid = always dealt, light = depends on the roll */}
+      <div className="mt-2 flex h-3 bg-ink-800">
+        <div className="bg-gold-500" style={{ width: `${min}%` }} />
+        <div className="bg-gold-300" style={{ width: `${max - min}%` }} />
+      </div>
+      <p className="stat-num mt-2 text-xs text-ink-400">{result.rolls.join(', ')}</p>
+    </div>
   );
 }
 

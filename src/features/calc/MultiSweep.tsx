@@ -99,232 +99,252 @@ export function MultiSweep({ lookup }: { lookup: DexLookup }) {
     targets.length === 1 ? targets[0].species.name : matchMode === 'all' ? `all ${targets.length}` : 'any of them';
 
   return (
-    <div className="flex flex-col gap-3">
-      <Panel title="Targets" aside={<span className="label-caps">{targets.length}/{MAX_TARGETS}</span>}>
-        {targets.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {targets.map((t) => (
-              <button
-                key={t.species.id}
-                onClick={() => {
-                  setTargets(targets.filter((x) => x.species.name !== t.species.name));
-                  sweep.reset();
-                }}
-                className="chamfer-sm flex items-center gap-1.5 border border-gold-600/50 bg-gold-950 px-2 py-1 font-display text-xs font-semibold tracking-wide uppercase text-gold-300"
-                title="Remove target"
-              >
-                <Sprite spriteId={t.species.spriteId} size={22} />
-                {t.species.name} ✕
-              </button>
-            ))}
-          </div>
-        )}
-        {targets.length < MAX_TARGETS && (
-          <SpeciesSearch
-            species={lookup.species.filter((s) => !targets.some((t) => t.species.name === s.name))}
-            lookup={lookup}
-            usage={usage}
-            onPick={addTarget}
-            placeholder="Add a target (usage-ranked)…"
-            limit={30}
-            showTypes={false}
-            spriteSize={28}
-            listClass="max-h-48 overflow-y-auto"
-          />
-        )}
-      </Panel>
-
-      {targets.length > 0 && (
-        <Panel title={targets.length === 1 ? 'Target spread' : 'Target spreads'}>
-          <div className="flex flex-col gap-3">
-            {targets.map((t) => (
-              <div key={t.species.id}>
-                <p className="label-caps mb-1.5">{t.species.name}</p>
-                <SpreadChips
-                  named
-                  size="xs"
-                  spreads={sweepSpreads(usage?.get(t.species.name))}
-                  current={t.set}
-                  onPick={(alignment, sp) => patchTarget(t.species.id, { alignment, sp })}
-                />
-              </div>
-            ))}
-            <p className="text-xs text-ink-500">
-              Percentages are ladder usage. Max Def is Bold 32 HP / 32 Def / 2 SpD; Max SpD is Calm 32
-              HP / 2 Def / 32 SpD.
-            </p>
-          </div>
-        </Panel>
-      )}
-
-      {targets.length > 0 && (
-        <Panel title="Items & weather">
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-1.5">
-              <span className="label-caps w-16">Weather</span>
-              <Segmented<Weather>
-                value={weather}
-                options={WEATHERS}
-                onChange={(w) => {
-                  setWeather(w);
-                  sweep.reset();
-                }}
-              />
-            </div>
-            <ItemToggle
-              label="Attacker item"
-              on={attackerItemOn}
-              onToggle={(on) => {
-                setAttackerItemOn(on);
-                sweep.reset();
-              }}
-            >
-              <SearchSelect<DexItem>
-                value={pickedItem}
-                placeholder="Pick an item"
-                options={attackerItems}
-                keyOf={(i) => i.id}
-                filter={(i, q) => i.name.toLowerCase().includes(q)}
-                renderValue={(i) => <ItemRow item={i} />}
-                renderOption={(i) => <ItemRow item={i} />}
-                onSelect={(i) => {
-                  setPickedItem(i);
-                  sweep.reset();
-                }}
-              />
-              <p className="mt-1 text-xs text-ink-500">
-                Held by every attacker except megas, which keep their stone.
-              </p>
-            </ItemToggle>
-            <ItemToggle
-              label={targets.length === 1 ? 'Target item' : 'Target items'}
-              on={targetItemsOn}
-              onToggle={(on) => {
-                setTargetItemsOn(on);
-                sweep.reset();
-              }}
-            >
-              <div className="flex flex-col gap-1.5">
-                {targets.map((t) => (
-                  <TargetItem
-                    key={t.species.id}
-                    target={t}
-                    lookup={lookup}
-                    onChange={(item) => patchTarget(t.species.id, { item })}
-                  />
-                ))}
-              </div>
-            </ItemToggle>
-          </div>
-        </Panel>
-      )}
-
-      {targets.length > 0 && (
-        <Panel title="Attacker filters" aside={<span className="label-caps">optional</span>}>
-          <div className="flex flex-col gap-2.5">
-            {targets.length > 1 && (
-              <div className="flex items-center gap-1.5">
-                <span className="label-caps w-16">Must KO</span>
-                <Segmented<MatchMode>
-                  value={matchMode}
-                  options={[
-                    { value: 'all', label: 'All targets' },
-                    { value: 'any', label: 'Any target' },
-                  ]}
-                  onChange={(m) => {
-                    setMatchMode(m);
-                    sweep.reset();
-                  }}
-                />
-              </div>
-            )}
-            <div className="flex items-start gap-1.5">
-              <span className="label-caps w-16 pt-1">Type</span>
-              <div className="flex flex-1 flex-wrap gap-1">
-                {POKEMON_TYPES.map((pt) => (
-                  <button
-                    key={pt}
-                    onClick={() => {
-                      setFilterTypes(
-                        filterTypes.includes(pt) ? filterTypes.filter((x) => x !== pt) : [...filterTypes, pt],
-                      );
-                      sweep.reset();
-                    }}
-                    className={filterTypes.includes(pt) ? '' : 'opacity-40'}
-                  >
-                    <TypeBadge type={pt} size="sm" />
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="label-caps w-16">Ability</span>
-              <div className="flex-1">
-                <SearchSelect<DexAbility>
-                  value={filterAbility}
-                  placeholder="Any ability"
-                  options={lookup.abilities}
-                  keyOf={(a) => a.id}
-                  filter={(a, q) => a.name.toLowerCase().includes(q)}
-                  renderValue={(a) => <span>{a.name}</span>}
-                  renderOption={(a) => (
-                    <span className="flex flex-col">
-                      <span>{a.name}</span>
-                      {a.shortDesc && <span className="text-xs text-ink-500">{a.shortDesc}</span>}
-                    </span>
-                  )}
-                  onSelect={(a) => {
-                    setFilterAbility(a);
-                    sweep.reset();
-                  }}
-                  onClear={() => {
-                    setFilterAbility(undefined);
-                    sweep.reset();
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        </Panel>
-      )}
-
-      {targets.length > 0 && sweep.rows === null && (
-        <div className="flex items-center gap-3">
-          <Button variant="primary" onClick={run} disabled={sweep.running}>
-            {sweep.running
-              ? `Sweeping… ${sweep.progress}%`
-              : `Who can OHKO ${targets.length === 1 ? 'it' : targetLabel}?`}
-          </Button>
-          {sweep.running && (
-            <div className="h-1.5 flex-1 bg-ink-800">
-              <div className="h-full bg-gold-500" style={{ width: `${sweep.progress}%` }} />
-            </div>
-          )}
-        </div>
-      )}
-
-      {sweep.rows !== null && (
+    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-4 xl:grid-cols-[26rem_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-3">
         <Panel
-          title={`Can OHKO ${targets.length === 1 ? targetLabel : matchMode === 'all' ? `all ${targets.length} targets` : 'at least one target'}`}
+          title="Targets"
           aside={
-            <span className="stat-num text-xs text-illegal">
-              {sweep.rows.filter((r) => r.score >= 100).length} can
+            <span className="label-caps">
+              {targets.length}/{MAX_TARGETS}
             </span>
           }
         >
-          <SweepResults
-            rows={sweep.rows}
-            targets={activeTargets}
-            attackerItem={attackerItem}
-            weather={weather}
-            targetItems={targetItemsOn}
-            matchMode={matchMode}
-            gameMode={sweep.gameMode}
-            filtered={filtered}
-            onVerify={(row, idx, option) => verify(row, activeTargets[idx], idx, option)}
-          />
+          {targets.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {targets.map((t) => (
+                <button
+                  key={t.species.id}
+                  onClick={() => {
+                    setTargets(targets.filter((x) => x.species.name !== t.species.name));
+                    sweep.reset();
+                  }}
+                  className="chamfer-sm flex items-center gap-1.5 border border-gold-600/50 bg-gold-950 px-2 py-1 font-display text-xs font-semibold tracking-wide uppercase text-gold-300"
+                  title="Remove target"
+                >
+                  <Sprite spriteId={t.species.spriteId} size={22} />
+                  {t.species.name} ✕
+                </button>
+              ))}
+            </div>
+          )}
+          {targets.length < MAX_TARGETS && (
+            <SpeciesSearch
+              species={lookup.species.filter(
+                (s) => !targets.some((t) => t.species.name === s.name),
+              )}
+              lookup={lookup}
+              usage={usage}
+              onPick={addTarget}
+              placeholder="Add a target (usage-ranked)…"
+              limit={30}
+              showTypes={false}
+              spriteSize={28}
+              listClass="max-h-48 overflow-y-auto"
+            />
+          )}
         </Panel>
-      )}
+
+        {targets.length > 0 && (
+          <Panel title={targets.length === 1 ? 'Target spread' : 'Target spreads'}>
+            <div className="flex flex-col gap-3">
+              {targets.map((t) => (
+                <div key={t.species.id}>
+                  <p className="label-caps mb-1.5">{t.species.name}</p>
+                  <SpreadChips
+                    named
+                    size="xs"
+                    spreads={sweepSpreads(usage?.get(t.species.name))}
+                    current={t.set}
+                    onPick={(alignment, sp) => patchTarget(t.species.id, { alignment, sp })}
+                  />
+                </div>
+              ))}
+              <p className="text-xs text-ink-500">
+                Percentages are ladder usage. Max Def is Bold 32 HP / 32 Def / 2 SpD; Max SpD is
+                Calm 32 HP / 2 Def / 32 SpD.
+              </p>
+            </div>
+          </Panel>
+        )}
+
+        {targets.length > 0 && (
+          <Panel title="Items & weather">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="label-caps w-16">Weather</span>
+                <Segmented<Weather>
+                  value={weather}
+                  options={WEATHERS}
+                  onChange={(w) => {
+                    setWeather(w);
+                    sweep.reset();
+                  }}
+                />
+              </div>
+              <ItemToggle
+                label="Attacker item"
+                on={attackerItemOn}
+                onToggle={(on) => {
+                  setAttackerItemOn(on);
+                  sweep.reset();
+                }}
+              >
+                <SearchSelect<DexItem>
+                  value={pickedItem}
+                  placeholder="Pick an item"
+                  options={attackerItems}
+                  keyOf={(i) => i.id}
+                  filter={(i, q) => i.name.toLowerCase().includes(q)}
+                  renderValue={(i) => <ItemRow item={i} />}
+                  renderOption={(i) => <ItemRow item={i} />}
+                  onSelect={(i) => {
+                    setPickedItem(i);
+                    sweep.reset();
+                  }}
+                />
+                <p className="mt-1 text-xs text-ink-500">
+                  Held by every attacker except megas, which keep their stone.
+                </p>
+              </ItemToggle>
+              <ItemToggle
+                label={targets.length === 1 ? 'Target item' : 'Target items'}
+                on={targetItemsOn}
+                onToggle={(on) => {
+                  setTargetItemsOn(on);
+                  sweep.reset();
+                }}
+              >
+                <div className="flex flex-col gap-1.5">
+                  {targets.map((t) => (
+                    <TargetItem
+                      key={t.species.id}
+                      target={t}
+                      lookup={lookup}
+                      onChange={(item) => patchTarget(t.species.id, { item })}
+                    />
+                  ))}
+                </div>
+              </ItemToggle>
+            </div>
+          </Panel>
+        )}
+
+        {targets.length > 0 && (
+          <Panel title="Attacker filters" aside={<span className="label-caps">optional</span>}>
+            <div className="flex flex-col gap-2.5">
+              {targets.length > 1 && (
+                <div className="flex items-center gap-1.5">
+                  <span className="label-caps w-16">Must KO</span>
+                  <Segmented<MatchMode>
+                    value={matchMode}
+                    options={[
+                      { value: 'all', label: 'All targets' },
+                      { value: 'any', label: 'Any target' },
+                    ]}
+                    onChange={(m) => {
+                      setMatchMode(m);
+                      sweep.reset();
+                    }}
+                  />
+                </div>
+              )}
+              <div className="flex items-start gap-1.5">
+                <span className="label-caps w-16 pt-1">Type</span>
+                <div className="flex flex-1 flex-wrap gap-1">
+                  {POKEMON_TYPES.map((pt) => (
+                    <button
+                      key={pt}
+                      onClick={() => {
+                        setFilterTypes(
+                          filterTypes.includes(pt)
+                            ? filterTypes.filter((x) => x !== pt)
+                            : [...filterTypes, pt],
+                        );
+                        sweep.reset();
+                      }}
+                      className={filterTypes.includes(pt) ? '' : 'opacity-40'}
+                    >
+                      <TypeBadge type={pt} size="sm" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="label-caps w-16">Ability</span>
+                <div className="flex-1">
+                  <SearchSelect<DexAbility>
+                    value={filterAbility}
+                    placeholder="Any ability"
+                    options={lookup.abilities}
+                    keyOf={(a) => a.id}
+                    filter={(a, q) => a.name.toLowerCase().includes(q)}
+                    renderValue={(a) => <span>{a.name}</span>}
+                    renderOption={(a) => (
+                      <span className="flex flex-col">
+                        <span>{a.name}</span>
+                        {a.shortDesc && <span className="text-xs text-ink-500">{a.shortDesc}</span>}
+                      </span>
+                    )}
+                    onSelect={(a) => {
+                      setFilterAbility(a);
+                      sweep.reset();
+                    }}
+                    onClear={() => {
+                      setFilterAbility(undefined);
+                      sweep.reset();
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </Panel>
+        )}
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-3">
+        {targets.length === 0 && (
+          <p className="hidden py-4 text-sm text-ink-400 lg:block">
+            Pick up to {MAX_TARGETS} targets to find every Pokémon that can OHKO them.
+          </p>
+        )}
+        {targets.length > 0 && sweep.rows === null && (
+          <div className="flex items-center gap-3">
+            <Button variant="primary" onClick={run} disabled={sweep.running}>
+              {sweep.running
+                ? `Sweeping… ${sweep.progress}%`
+                : `Who can OHKO ${targets.length === 1 ? 'it' : targetLabel}?`}
+            </Button>
+            {sweep.running && (
+              <div className="h-1.5 flex-1 bg-ink-800">
+                <div className="h-full bg-gold-500" style={{ width: `${sweep.progress}%` }} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {sweep.rows !== null && (
+          <Panel
+            title={`Can OHKO ${targets.length === 1 ? targetLabel : matchMode === 'all' ? `all ${targets.length} targets` : 'at least one target'}`}
+            aside={
+              <span className="stat-num text-xs text-illegal">
+                {sweep.rows.filter((r) => r.score >= 100).length} can
+              </span>
+            }
+          >
+            <SweepResults
+              rows={sweep.rows}
+              targets={activeTargets}
+              attackerItem={attackerItem}
+              weather={weather}
+              targetItems={targetItemsOn}
+              matchMode={matchMode}
+              gameMode={sweep.gameMode}
+              filtered={filtered}
+              onVerify={(row, idx, option) => verify(row, activeTargets[idx], idx, option)}
+            />
+          </Panel>
+        )}
+      </div>
     </div>
   );
 }
