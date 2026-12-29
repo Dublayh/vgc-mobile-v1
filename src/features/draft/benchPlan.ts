@@ -44,6 +44,8 @@ export interface PlanMon {
   /** forme display name (mega forme if the set is a mega) */
   name: string;
   set: ChampionsSet;
+  /** holds a mega stone but isn't the one Mega Evolving here */
+  stone?: boolean;
   /** ladder usage share 0..1 (0 when unknown) */
   usage: number;
   roles: Role[];
@@ -466,10 +468,10 @@ export interface BringPlan {
 }
 
 /** Softmax the (sorted) options into sheet odds; returns per-mon bring odds. */
-function bringOdds(options: BringOption[], n: number): number[] {
+function bringOdds(options: BringOption[], n: number, temperature: number): number[] {
   const top = options[0]?.score ?? 0;
   let z = 0;
-  for (const o of options) z += (o.prob = Math.exp((o.score - top) / PLAN_WEIGHTS.temperature));
+  for (const o of options) z += (o.prob = Math.exp((o.score - top) / temperature));
   for (const o of options) o.prob! /= z || 1;
   const odds = Array<number>(n).fill(0);
   for (const o of options) for (const j of o.bring) odds[j] += o.prob!;
@@ -481,9 +483,16 @@ export function planBring(
   them: PlanSide,
   matrix: MatchupMatrix,
   speed?: SpeedContext,
+  opts: {
+    /** mons per side: a 6-mon sheet, or the 4 (3 in singles) of one game */
+    size?: number;
+    /** softmax temperature: higher = less sure of either side's choice */
+    temperature?: number;
+  } = {},
 ): BringPlan {
-  const kThem = Math.min(BRING_SIZE, them.mons.length);
-  const kMe = Math.min(BRING_SIZE, me.mons.length);
+  const { size = BRING_SIZE, temperature = PLAN_WEIGHTS.temperature } = opts;
+  const kThem = Math.min(size, them.mons.length);
+  const kMe = Math.min(size, me.mons.length);
 
   // Their sheet vs. my WHOLE roster (they don't know which 6 I'll bring).
   const myUniform = me.mons.map(() => (me.mons.length ? kMe / me.mons.length : 1));
@@ -499,7 +508,7 @@ export function planBring(
     };
   });
   theirOptions.sort((a, b) => b.score - a.score);
-  const theirBringProb = bringOdds(theirOptions, them.mons.length);
+  const theirBringProb = bringOdds(theirOptions, them.mons.length, temperature);
 
   // My sheet vs. their roster weighted by bring likelihood — exactly the
   // expectation over their sheets (coverageScore is linear in the weights
@@ -517,7 +526,7 @@ export function planBring(
   });
   myOptions.sort((a, b) => b.score - a.score);
   // My odds the same way — what THEY should prepare for (set optimization).
-  const myBringProb = bringOdds(myOptions, me.mons.length);
+  const myBringProb = bringOdds(myOptions, me.mons.length, temperature);
 
   return { theirOptions, theirBringProb, myOptions, myBringProb };
 }

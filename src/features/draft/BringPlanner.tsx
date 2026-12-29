@@ -34,7 +34,8 @@ import { analyzeDraftMatchup, type DraftAnalysis } from './draftPipeline';
 import {
   allVerdicts,
   applyTech,
-  gameLines,
+  megaLines,
+  megaViews,
   priorityEdges,
   speedContext,
   speedLadder,
@@ -290,10 +291,16 @@ export function BringPlanner({
       threats: supportThreats(bring, myActors, theirActors, theirBringProb, matrix, lookup, gameMode),
       lines:
         gameMode === 'Doubles'
-          ? gameLines(bring, myActors, theirActors, theirBringProb, matrix, speed, lookup)
+          ? megaLines(
+              megaViews({ me, mine: myActors, matrix, speed }, them, theirActors, bring, lookup, usage, gameMode),
+              bring,
+              theirActors,
+              theirBringProb,
+              lookup,
+            )
           : [],
     };
-  }, [view, optionIdx, lookup, gameMode, weatherPick, terrainPick]);
+  }, [view, optionIdx, lookup, usage, gameMode, weatherPick, terrainPick]);
 
   const header = (
     <div className="flex items-center justify-between gap-2">
@@ -775,7 +782,7 @@ export function BringPlanner({
       lines={plan.lines}
       modes={plan.plainModes}
       fields={plan.fields}
-      mine={myLabels}
+      labels={(l) => labels(l.view.me)}
       theirs={theirLabels}
     />
   );

@@ -35,7 +35,7 @@ import { rankWorstThreats, type WorstRow } from '../analysis/worstThreats';
 import { SpeciesSearch } from '../dex/SpeciesSearch';
 import { usageMonToSet } from '../meta/threatSet';
 import { tournamentMonToSet } from '../meta/tournamentSets';
-import { withTournamentMons } from '../meta/tournamentUsage';
+import { useMetaPool } from '../meta/useMetaPool';
 import { updateSet } from '../../storage/teams';
 
 const SHORTLIST = 40; // statistical candidates that get calc-audited
@@ -55,11 +55,7 @@ export function TeamCompleter({ team, lookup }: { team: Team; lookup: DexLookup 
   const ladder = useUsage();
   const tournaments = useTournaments();
   const { gameMode } = useSettings();
-  // In a new regulation its own mons are only on tournament teams (doubles data).
-  const usage = useMemo(() => {
-    if (!ladder || gameMode !== 'Doubles') return ladder;
-    return tournaments === undefined ? undefined : withTournamentMons(ladder, tournaments, lookup);
-  }, [ladder, tournaments, lookup, gameMode]);
+  const usage = useMetaPool(lookup);
   const [more, setMore] = useState(false);
   const { completerTargets: targets, setCompleterTargets: setTargets } = useUI();
   const full = team.sets.length >= 6;

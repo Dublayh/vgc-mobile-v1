@@ -70,6 +70,13 @@ export function SpeciesSearch({
         autoFocus={autoFocus}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          // Type a few letters, Enter takes the top match, keep typing.
+          if (e.key !== 'Enter' || !query.trim() || !rows[0]) return;
+          e.preventDefault();
+          onPick(rows[0]);
+          setQuery('');
+        }}
         placeholder={placeholder}
         className="min-h-10 w-full border border-ink-700 bg-ink-850 px-2.5 text-sm outline-none placeholder:text-ink-500 focus:border-gold-600"
       />

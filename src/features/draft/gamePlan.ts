@@ -14,7 +14,8 @@
 import type { DexLookup, DexMove } from '../../data/dex';
 import { nominalPower } from '../../data/movePower';
 import type { UsageLookup } from '../../data/usage';
-import { autoFieldOptions, isTerrain, speedOnField, speedStateOf, type FieldState, type Terrain, type Weather } from '../../engine/autoField';
+import { withoutMega } from '../../data/formes';
+import { autoFieldOptions, fieldOf, isTerrain, speedOnField, speedStateOf, type FieldState, type Terrain, type Weather } from '../../engine/autoField';
 import { toCalcPokemon } from '../../engine/calc';
 import type { ChampionsSet } from '../../engine/types';
 import {
@@ -23,12 +24,14 @@ import {
   subsets,
   turnOrder,
   verdictsUnder,
+  withMySet,
   type MatchupMatrix,
   type PlanSide,
   type SetterInfo,
   type SpeedContext,
   type SpeedMode,
 } from './benchPlan';
+import { toPlanSide } from './planInputs';
 import {
   answersOf,
   COUNTERS,
@@ -616,10 +619,77 @@ export function gameLines(
         }))
         .filter((f) => f.foes.length > 0);
     // A field nobody profits from is not a plan of its own.
+    if (w && best.flips.length + best.beats.length === 0) continue;
     if (w && best.score <= (lines.find((l) => l.mode === 'neutral' && !l.state)?.score ?? -Infinity)) continue;
     lines.push(best);
   }
   return lines.sort((a, b) => b.score - a.score);
+}
+
+/** My side with one mon Mega Evolving and every other mega in its base forme. */
+export interface MegaView {
+  me: PlanSide;
+  mine: Actor[];
+  matrix: MatchupMatrix;
+  speed: SpeedContext;
+  /** who evolves (null = no mega among them) */
+  mega: number | null;
+}
+
+/** Only one mon can Mega Evolve per battle: one view per mon that could be it. */
+export function megaViews(
+  all: Omit<MegaView, 'mega'>,
+  them: PlanSide,
+  theirs: Actor[],
+  bring: number[],
+  lookup: DexLookup,
+  usage: UsageLookup | null | undefined,
+  gameType: 'Doubles' | 'Singles',
+): MegaView[] {
+  const megas = bring.filter((i) => all.me.mons[i].set.megaStone);
+  if (megas.length < 2) return [{ ...all, mega: megas[0] ?? null }];
+  const theirSets = them.mons.map((m) => m.set);
+  const base = new Map(megas.map((i) => [i, withoutMega(all.me.mons[i].set, lookup)]));
+  return megas.map((mega) => {
+    const stay = megas.filter((i) => i !== mega);
+    const swap = (m: MatchupMatrix, state?: FieldState) =>
+      stay.reduce(
+        (x, i) => withMySet(x, i, base.get(i)!, theirSets, { gameType, ...(state ? fieldOf(state) : {}) }),
+        m,
+      );
+    const sets = all.me.mons.map((m, i) => (stay.includes(i) ? base.get(i)! : m.set));
+    const me = toPlanSide(sets, lookup, usage, all.me.locks ?? []);
+    for (const i of stay) me.mons[i].stone = true;
+    const mine = toActors(me, lookup, usage);
+    const matrix = swap(all.matrix);
+    const fields = Object.fromEntries(all.speed.fields.map((f) => [f.state, swap(f.matrix, f.state)]));
+    return { me, mine, matrix, speed: speedContext(mine, theirs, matrix, lookup, fields), mega };
+  });
+}
+
+export interface MegaLine extends GameLine {
+  /** the sets, verdicts and names this line was scored with */
+  view: MegaView;
+}
+
+/** gameLines over every choice of Mega Evolution, keeping the best of each kind. */
+export function megaLines(
+  views: MegaView[],
+  bring: number[],
+  theirs: Actor[],
+  theirProb: number[],
+  lookup: DexLookup,
+): MegaLine[] {
+  const best = new Map<string, MegaLine>();
+  for (const view of views) {
+    for (const l of gameLines(bring, view.mine, theirs, theirProb, view.matrix, view.speed, lookup)) {
+      const key = l.mode + (l.state ?? '');
+      const old = best.get(key);
+      if (!old || l.score > old.score) best.set(key, { ...l, view });
+    }
+  }
+  const plain = best.get('neutral')?.score ?? -Infinity;
+  return [...best.values()].filter((l) => !l.state || l.score > plain).sort((a, b) => b.score - a.score);
 }
 
 /** `set` with a tech applied; unchanged if it no longer fits. */

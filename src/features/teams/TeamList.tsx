@@ -11,7 +11,7 @@ import { createTeam, deleteTeam, duplicateTeam } from '../../storage/teams';
 
 export function TeamList({ lookup }: { lookup: DexLookup }) {
   const teams = useLiveQuery(() => db.teams.toArray(), []);
-  const { openTeam } = useUI();
+  const { openTeam, openPreview } = useUI();
   const ctx = lookup.legalityContext();
 
   if (!teams) return null;
@@ -79,6 +79,15 @@ export function TeamList({ lookup }: { lookup: DexLookup }) {
               </span>
             </button>
             <div className="flex justify-end gap-1 px-2 py-1.5">
+              {team.sets.length >= 3 && (
+                <Button
+                  variant="ghost"
+                  className="mr-auto !px-1.5 !text-gold-400"
+                  onClick={() => openPreview(true, team.id)}
+                >
+                  Team preview ›
+                </Button>
+              )}
               <Button variant="ghost" onClick={() => duplicateTeam(team.id)}>
                 Duplicate
               </Button>

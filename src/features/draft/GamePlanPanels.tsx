@@ -3,7 +3,7 @@
  * (GameLinesPanel), turn order per speed field (SpeedPanel) and their support
  * moves with the answers to them (SupportPanel). Logic: gamePlan.ts.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '../../app/ui/Button';
 import { Chip, Segmented } from '../../app/ui/Chip';
 import { pct } from '../../app/ui/format';
@@ -12,7 +12,7 @@ import { Panel } from '../../app/ui/Panel';
 import { Sprite } from '../../app/ui/Sprite';
 import { isTerrain, type FieldState } from '../../engine/autoField';
 import type { SpeedMode } from './benchPlan';
-import type { GameLine, ModeSummary, PriorityEdge, SpeedRow, SupportThreat, Tech, FieldSummary } from './gamePlan';
+import type { GameLine, MegaLine, MegaView, ModeSummary, PriorityEdge, SpeedRow, SupportThreat, Tech, FieldSummary } from './gamePlan';
 import type { SupportKind } from './support';
 
 /** Name + sprite of a roster mon, by side and index. */
@@ -161,65 +161,84 @@ export function SpeedPanel({
         )}
       </Panel>
 
-      <Panel title="Who moves first" aside={<span className="label-caps">{MODE_LABEL[mode]}</span>}>
-      <div className="grid grid-cols-[1fr_3rem_1fr] items-center gap-x-2 text-xs lg:text-sm">
-        <span className="label-caps text-right">Yours</span>
-        <span className="label-caps text-center">Spe</span>
-        <span className="label-caps">Theirs</span>
-        {ladder.map((r) => {
-          const mon = (r.mine ? mine : theirs)[r.index];
-          const label = (
-            <span className={`flex min-w-0 items-center gap-1.5 ${r.mine ? 'flex-row-reverse text-right' : ''}`}>
-              <Mon mon={mon} size={26} />
-              <span className="min-w-0">
-                <span
-                  className={`block truncate font-display font-semibold tracking-wide uppercase ${
-                    r.mine ? 'text-gold-300' : 'text-ink-200'
-                  }`}
-                >
-                  {mon.name}
+      <SpeedOrder mode={mode} ladder={ladder} priority={priority} mine={mine} theirs={theirs} />
+    </>
+  );
+}
+
+/** Both sides in acting order, plus the priority moves that ignore it. */
+export function SpeedOrder({
+  mode,
+  ladder,
+  priority,
+  mine,
+  theirs,
+}: {
+  mode: SpeedMode;
+  ladder: SpeedRow[];
+  priority: PriorityEdge[];
+  mine: MonLabel[];
+  theirs: MonLabel[];
+}) {
+  return (
+    <Panel title="Who moves first" aside={<span className="label-caps">{MODE_LABEL[mode]}</span>}>
+    <div className="grid grid-cols-[1fr_3rem_1fr] items-center gap-x-2 text-xs lg:text-sm">
+      <span className="label-caps text-right">Yours</span>
+      <span className="label-caps text-center">Spe</span>
+      <span className="label-caps">Theirs</span>
+      {ladder.map((r) => {
+        const mon = (r.mine ? mine : theirs)[r.index];
+        const label = (
+          <span className={`flex min-w-0 items-center gap-1.5 ${r.mine ? 'flex-row-reverse text-right' : ''}`}>
+            <Mon mon={mon} size={26} />
+            <span className="min-w-0">
+              <span
+                className={`block truncate font-display font-semibold tracking-wide uppercase ${
+                  r.mine ? 'text-gold-300' : 'text-ink-200'
+                }`}
+              >
+                {mon.name}
+              </span>
+              {r.boosted && (
+                <span className="block text-ink-500">
+                  <span className="stat-num">{r.boosted.speed}</span> with {r.boosted.by}
                 </span>
-                {r.boosted && (
-                  <span className="block text-ink-500">
-                    <span className="stat-num">{r.boosted.speed}</span> with {r.boosted.by}
-                  </span>
-                )}
+              )}
+            </span>
+          </span>
+        );
+        return (
+          <div key={`${r.mine}-${r.index}`} className="col-span-3 grid grid-cols-subgrid items-center border-t border-ink-800/60 py-0.5">
+            {r.mine ? label : <span />}
+            <span className={`stat-num text-center ${r.mine ? 'text-gold-300' : 'text-ink-200'}`}>{r.speed}</span>
+            {r.mine ? <span /> : label}
+          </div>
+        );
+      })}
+    </div>
+    <p className="mt-2 text-xs text-ink-500">
+      {mode === 'trickRoom' ? 'Slowest moves first. ' : 'Fastest moves first. '}
+      Priority moves ignore this order{priority.length > 0 ? ' and decide these:' : '.'}
+    </p>
+    {priority.length > 0 && (
+      <div className="text-xs lg:text-sm">
+        {priority.map((e) => (
+          <div key={`${e.mine}-${e.index}-${e.move}`} className="mt-1 flex items-center gap-1.5">
+            <Mon mon={(e.mine ? mine : theirs)[e.index]} size={24} />
+            <span className="min-w-0">
+              <span className={e.mine ? 'text-legal' : 'text-warn'}>
+                {e.mine ? 'Your' : 'Their'} {(e.mine ? mine : theirs)[e.index].name}: {e.move}
+              </span>{' '}
+              <span className="text-ink-500">
+                improves the matchup vs {names(e.foes, e.mine ? theirs : mine)}
+                {e.guess && ' (only if they attack, so counted as close)'}
               </span>
             </span>
-          );
-          return (
-            <div key={`${r.mine}-${r.index}`} className="col-span-3 grid grid-cols-subgrid items-center border-t border-ink-800/60 py-0.5">
-              {r.mine ? label : <span />}
-              <span className={`stat-num text-center ${r.mine ? 'text-gold-300' : 'text-ink-200'}`}>{r.speed}</span>
-              {r.mine ? <span /> : label}
-            </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
-      <p className="mt-2 text-xs text-ink-500">
-        {mode === 'trickRoom' ? 'Slowest moves first. ' : 'Fastest moves first. '}
-        Priority moves ignore this order{priority.length > 0 ? ' and decide these:' : '.'}
-      </p>
-      {priority.length > 0 && (
-        <div className="text-xs lg:text-sm">
-          {priority.map((e) => (
-            <div key={`${e.mine}-${e.index}-${e.move}`} className="mt-1 flex items-center gap-1.5">
-              <Mon mon={(e.mine ? mine : theirs)[e.index]} size={24} />
-              <span className="min-w-0">
-                <span className={e.mine ? 'text-legal' : 'text-warn'}>
-                  {e.mine ? 'Your' : 'Their'} {(e.mine ? mine : theirs)[e.index].name}: {e.move}
-                </span>{' '}
-                <span className="text-ink-500">
-                  improves the matchup vs {names(e.foes, e.mine ? theirs : mine)}
-                  {e.guess && ' (only if they attack, so counted as close)'}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-      </Panel>
-    </>
+    )}
+    </Panel>
   );
 }
 
@@ -236,19 +255,36 @@ const LINE_CLOCK: Partial<Record<SpeedMode, string>> = {
   trickRoom: 'Lasts 5 turns counting the one it goes up. It moves last, so the setter must survive the turn.',
 };
 
+/** Two stone holders in one game: say who evolves and who doesn't. */
+export function MegaNote({ view, picks }: { view: MegaView; picks: number[] }) {
+  const { mega, me } = view;
+  const stay = picks.filter((i) => i !== mega && me.mons[i].stone);
+  if (stay.length === 0) return null;
+  const rest = stay.map((i) => me.mons[i].name).join(' and ');
+  return (
+    <p className="mt-2 text-sm text-gold-300">
+      {mega !== null && picks.includes(mega) ? `Mega Evolve ${me.mons[mega].name}. ` : ''}
+      {rest} {stay.length > 1 ? 'stay' : 'stays'} unevolved.
+    </p>
+  );
+}
+
+export const lineTitle = (l: GameLine): string => (l.state ? STATE_LABEL[l.state] : LINE_TITLE[l.mode]);
+
 /** One card per way to play the six, best first. */
 export function GameLines({
   lines,
   modes,
   fields,
-  mine,
+  labels,
   theirs,
 }: {
-  lines: GameLine[];
+  lines: MegaLine[];
   /** win counts without a field picked */
   modes: ModeSummary[];
   fields: FieldSummary[];
-  mine: MonLabel[];
+  /** my mons as a line plays them (a mega that doesn't evolve is its base forme) */
+  labels: (l: MegaLine) => MonLabel[];
   theirs: MonLabel[];
 }) {
   return (
@@ -260,7 +296,7 @@ export function GameLines({
           best={k === 0}
           modes={modes}
           fields={fields}
-          mine={mine}
+          mine={labels(l)}
           theirs={theirs}
         />
       ))}
@@ -268,16 +304,21 @@ export function GameLines({
   );
 }
 
-function LineCard({
+export function LineCard({
   line: l,
   best,
   modes,
   fields,
   mine,
   theirs,
+  bench,
+  children,
 }: {
-  line: GameLine;
+  line: MegaLine;
   best: boolean;
+  /** team preview: the two that stay home (also names every mon) */
+  bench?: number[];
+  children?: ReactNode;
   modes: ModeSummary[];
   fields: FieldSummary[];
   mine: MonLabel[];
@@ -300,10 +341,10 @@ function LineCard({
   const more = !!LINE_CLOCK[l.mode] || l.flips.length > 0 || l.beats.length > 0 || l.risks.length > 0;
   return (
     <Panel
-      title={l.state ? STATE_LABEL[l.state] : LINE_TITLE[l.mode]}
+      title={lineTitle(l)}
       aside={best && <span className="label-caps text-gold-400">best line</span>}
     >
-      <div className="flex items-end gap-8">
+      <div className={bench ? 'grid grid-cols-2 gap-x-2 gap-y-3' : 'flex items-end gap-8'}>
         {(
           [
             ['Lead', l.leads],
@@ -314,15 +355,24 @@ function LineCard({
             <span className="label-caps">{label}</span>
             <div className="flex gap-2">
               {group.map((i) => (
-                <span key={i} title={mine[i].name}>
-                  <Mon mon={mine[i]} size={44} />
-                  <span className="sr-only">{mine[i].name}</span>
+                <span key={i} title={mine[i].name} className={bench ? 'flex w-20 flex-col items-center' : ''}>
+                  <Mon mon={mine[i]} size={bench ? 52 : 44} />
+                  <span
+                    className={
+                      bench
+                        ? 'text-center font-display text-xs leading-tight font-semibold uppercase'
+                        : 'sr-only'
+                    }
+                  >
+                    {mine[i].name}
+                  </span>
                 </span>
               ))}
             </div>
           </div>
         ))}
       </div>
+      <MegaNote view={l.view} picks={[...l.leads, ...l.back]} />
       <p className="mt-2 text-sm text-ink-200">
         {plan}
         {(setup || l.state) &&
@@ -368,6 +418,10 @@ function LineCard({
           ))}
         </div>
       )}
+      {children}
+      {bench && bench.length > 0 && (
+        <p className="mt-1.5 text-xs text-ink-400">Leave out: {names(bench, mine)}</p>
+      )}
     </Panel>
   );
 }
@@ -400,6 +454,7 @@ export function SupportPanel({
   mine,
   theirs,
   onTech,
+  title = 'Their support, your answers',
 }: {
   threats: SupportThreat[];
   /** win counts without a field picked (the panel compares against neutral) */
@@ -407,14 +462,16 @@ export function SupportPanel({
   fields: FieldSummary[];
   mine: MonLabel[];
   theirs: MonLabel[];
-  onTech: (t: Tech) => void;
+  /** swap a suggested move in (missing = too late to change sets, don't suggest) */
+  onTech?: (t: Tech) => void;
+  title?: string;
 }) {
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<SupportKind | null>(null);
   const wins = (m: SpeedMode) => modes.find((x) => x.mode === m);
   const neutral = wins('neutral');
   return (
-    <Panel title="Their support, your answers" aside={<span className="label-caps">odds</span>}>
+    <Panel title={title} aside={<span className="label-caps">odds</span>}>
       {threats.length === 0 && <p className="text-sm text-ink-400">No notable support expected from their side.</p>}
       <ul className="flex flex-col">
         {(all ? threats : threats.slice(0, FIRST_SHOWN)).map((t) => {
@@ -499,7 +556,7 @@ export function SupportPanel({
                   Nothing on this six stops it. {KIND[t.kind].tip}
                 </div>
               )}
-              {t.techs.map((x) => (
+              {onTech && t.techs.map((x) => (
                 <div key={`${x.index}-${x.move}`} className="mt-1 flex items-center gap-1.5">
                   <Mon mon={mine[x.index]} size={24} />
                   <span className="min-w-0 flex-1">

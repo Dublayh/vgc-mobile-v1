@@ -7,6 +7,7 @@ import { Sprite } from '../../app/ui/Sprite';
 import { TypeBadge } from '../../app/ui/TypeBadge';
 import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
+import { withMegaFromItem } from '../../data/formes';
 import { teamViolations } from '../../engine/legality';
 import type { Team } from '../../engine/types';
 import { putTeam, renameTeam } from '../../storage/teams';
@@ -36,7 +37,7 @@ export function TeamEditor({
   /** desktop only: slot being edited beside the team */
   slot?: number | null;
 }) {
-  const { openTeam, openSlot } = useUI();
+  const { openTeam, openSlot, openPreview } = useUI();
   const desktop = useDesktop();
   const [showImport, setShowImport] = useState(false);
   const [showCompleter, setShowCompleter] = useState(false);
@@ -49,7 +50,9 @@ export function TeamEditor({
 
   const doImport = async () => {
     try {
-      const sets = parsePaste(pasteText).slice(0, 6);
+      const sets = parsePaste(pasteText)
+        .slice(0, 6)
+        .map((s) => withMegaFromItem(s, lookup));
       if (sets.length === 0) return;
       await putTeam({ ...team, sets });
       setShowImport(false);
@@ -235,6 +238,9 @@ export function TeamEditor({
       )}
 
       <div className="flex flex-wrap items-center gap-2 lg:-order-2 lg:-mt-1">
+        {team.sets.length >= 3 && (
+          <Button onClick={() => openPreview(true)}>Team preview</Button>
+        )}
         <Button onClick={() => setShowImport((v) => !v)}>Import</Button>
         <Button onClick={() => doExport('sp')} disabled={team.sets.length === 0}>
           Export

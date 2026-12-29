@@ -1,6 +1,6 @@
 /** Tournament placement → ChampionsSets (megas inferred from held stones). */
 import type { DexLookup } from '../../data/dex';
-import { baseSpeciesOf, formeSet } from '../../data/formes';
+import { baseSpeciesOf, formeSet, megaFromItem, withMegaFromItem } from '../../data/formes';
 import type { TournamentMon, TournamentTeam } from '../../data/tournaments';
 import { ALIGNMENTS, type AlignmentName, type ChampionsSet } from '../../engine/types';
 import { parsePaste } from '../import-export/showdown';
@@ -12,16 +12,7 @@ export function tournamentMonToSet(m: TournamentMon, lookup: DexLookup): Champio
 
   // Sources (Limitless) list megas as base species holding the stone —
   // the stone pins the exact forme, so mark the set as that mega.
-  let megaForme = sp.baseSpecies ? sp.name : undefined;
-  if (!megaForme && m.item) {
-    // A stone can cover several formes (Tatsugirinite) — pick the one whose
-    // roster-legal base is this mon.
-    const stone = lookup.getItem(m.item);
-    const hit = stone
-      ? lookup.stoneFormes(stone).find(([evolver, f]) => (lookup.megaBaseOf(f) ?? evolver) === base)
-      : undefined;
-    if (hit) megaForme = lookup.getSpecies(hit[1])?.name;
-  }
+  const megaForme = sp.baseSpecies ? sp.name : megaFromItem(base, m.item, lookup);
 
   return formeSet(sp, lookup, {
     ...(megaForme ? { megaStone: megaForme } : {}),
@@ -36,7 +27,9 @@ export function tournamentMonToSet(m: TournamentMon, lookup: DexLookup): Champio
 export function placementToSets(t: TournamentTeam, lookup: DexLookup): ChampionsSet[] {
   if (t.paste) {
     try {
-      return parsePaste(t.paste).slice(0, 6);
+      return parsePaste(t.paste)
+        .slice(0, 6)
+        .map((s) => withMegaFromItem(s, lookup));
     } catch {
       /* fall through to structured mons */
     }

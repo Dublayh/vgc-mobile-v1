@@ -61,7 +61,8 @@ const ownWeather = (set: ChampionsSet, roster: FieldState[]): Weather | undefine
   return w && !isTerrain(w) && roster.includes(w) ? w : undefined;
 };
 
-const toFoes = (sets: ChampionsSet[], weights: number[], lookup: DexLookup): Foe[] => {
+/** One side's sets as what the other side's sets are built against. */
+export const toFoes = (sets: ChampionsSet[], weights: number[], lookup: DexLookup): Foe[] => {
   const roster = rosterFields(sets, lookup);
   return sets.map((set, i) => {
     const sp = lookup.getSpecies(set.megaStone ?? set.species);

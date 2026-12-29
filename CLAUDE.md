@@ -171,6 +171,15 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   tournament team and checking it still ranks top 8 (2026-12: 72%). Keep all pure;
   the UI chunks them. `provenTeams.ts` matches tournament placements that
   contain the locked core.
+- Team preview helper (`src/features/preview/`): my saved six vs. the six on
+  the opponent's preview screen → 4 to bring (3 in singles) and leads, reusing
+  the draft engine (`planBring(…, { size, temperature })`, `gameLines`) with real sets on my
+  side and the most common sets on theirs. Preview shows base species, so
+  `likelyForme` assumes the most used mega and the UI lets the user change it.
+  Only ONE mon Mega Evolves per battle: `megaViews` scores every choice (the
+  other stone holders in base forme, `withoutMega`) and `megaLines` keeps the
+  best; use them instead of `gameLines` for anything shown to the user.
+  Their pick odds are a heuristic, never checked against recorded games.
 - App-wide game mode: `src/app/settings.ts` (`useSettings().gameMode`,
   persisted). ANY new damage-calc consumer must pass it as `gameType`
   (spread penalties differ); combined-damage/partner UI is doubles-only.
@@ -179,7 +188,7 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   back to doubles — check `isSinglesData(lookup)`. Tournament data is
   doubles-only.
 - Navigation is hash-based via the zustand store in `src/app/store.ts`
-  (`#teams/<id>/<slot>`, `#calc[/sweep]`, `#dex/<speciesId>[/<forme>]`,
+  (`#teams/<id>/<slot>`, `#teams/<id>/preview`, `#calc[/sweep]`, `#dex/<speciesId>[/<forme>]`,
   `#meta/<segment>/<mon>`, `#meta/threats/browse`, `#meta/speed/ladder`, `#draft/<id>/plan[/lines|speed|matchups]` = phone tabs
   of the bring planner, desktop shows all of them at once) — no router library;
   extend the store, don't add one. The Meta tab's team selection

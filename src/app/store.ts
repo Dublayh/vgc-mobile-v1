@@ -11,7 +11,7 @@ export type DraftTab = 'bring' | 'lines' | 'speed' | 'matchups';
 /**
  * Navigation state, mirrored to the URL hash with REAL history entries —
  * the browser/phone back button pops one nested level at a time:
- *   #teams · #teams/<teamId> · #teams/<teamId>/<slot>
+ *   #teams · #teams/<teamId> · #teams/<teamId>/<slot> · #teams/<teamId>/preview
  *   #calc · #calc/sweep
  *   #dex · #dex/<speciesId> · #dex/<speciesId>/<forme>
  *   #meta/<segment> · #meta/usage/<mon> · #meta/threats/<mon> · #meta/threats/browse
@@ -26,6 +26,8 @@ interface NavState {
   tab: Tab;
   teamId: string | null;
   slot: number | null;
+  /** team preview helper for teamId */
+  teamPreview: boolean;
   calcScreen: CalcScreen;
   dexSpecies: string | null;
   /** forme name shown on the dex detail (null = base) */
@@ -59,6 +61,11 @@ interface UIState extends NavState {
   setTab: (tab: Tab) => void;
   openTeam: (id: string | null) => void;
   openSlot: (slot: number | null) => void;
+  /** open or close the team preview helper (optionally on another team) */
+  openPreview: (open: boolean, teamId?: string) => void;
+  /** the opponent's team there, as forme names — session-scoped */
+  previewFoes: string[];
+  setPreviewFoes: (names: string[]) => void;
   openCalc: (screen: CalcScreen) => void;
   openDexSpecies: (id: string | null) => void;
   openDexForme: (name: string | null) => void;
@@ -78,6 +85,7 @@ const DEFAULT_NAV: NavState = {
   tab: 'teams',
   teamId: null,
   slot: null,
+  teamPreview: false,
   calcScreen: 'matchup',
   dexSpecies: null,
   dexForme: null,
@@ -119,7 +127,8 @@ function parseHash(): NavState {
   nav.tab = tab;
   if (tab === 'teams') {
     nav.teamId = parts[1] ?? null;
-    nav.slot = parts[2] !== undefined ? Number(parts[2]) : null;
+    nav.teamPreview = !!parts[1] && parts[2] === 'preview';
+    nav.slot = parts[2] !== undefined && !nav.teamPreview ? Number(parts[2]) : null;
   } else if (tab === 'calc') {
     nav.calcScreen = parts[1] === 'sweep' ? 'sweep' : 'matchup';
   } else if (tab === 'dex') {
@@ -146,7 +155,8 @@ function toHash(s: NavState): string {
   let hash = `#${s.tab}`;
   if (s.tab === 'teams' && s.teamId) {
     hash += `/${s.teamId}`;
-    if (s.slot !== null) hash += `/${s.slot}`;
+    if (s.teamPreview) hash += '/preview';
+    else if (s.slot !== null) hash += `/${s.slot}`;
   } else if (s.tab === 'calc') {
     if (s.calcScreen === 'sweep') hash += '/sweep';
   } else if (s.tab === 'dex' && s.dexSpecies) {
@@ -184,7 +194,10 @@ export const useUI = create<UIState>((set, get) => {
     dexSort: 'usage',
     setDexSort: (dexSort) => set({ dexSort }),
     setTab: (tab) => apply({ tab, shareBlob: null }),
-    openTeam: (teamId) => apply({ tab: 'teams', teamId, slot: null, shareBlob: null }),
+    openTeam: (teamId) => apply({ tab: 'teams', teamId, slot: null, teamPreview: false, shareBlob: null }),
+    openPreview: (teamPreview, teamId) => apply({ teamPreview, slot: null, ...(teamId ? { teamId } : {}) }),
+    previewFoes: [],
+    setPreviewFoes: (previewFoes) => set({ previewFoes }),
     openSlot: (slot) => apply({ slot }),
     openCalc: (calcScreen) => apply({ tab: 'calc', calcScreen, shareBlob: null }),
     openDexSpecies: (dexSpecies) => apply({ dexSpecies, dexForme: null }),
