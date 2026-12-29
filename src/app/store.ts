@@ -69,11 +69,13 @@ interface UIState extends NavState {
   previewFoes: string[];
   setPreviewFoes: (names: string[]) => void;
   openBuild: (open: boolean) => void;
-  /** mons to beat / to use there (usage names) — session-scoped */
+  /** mons to beat / to use / to leave out there (usage names) — session-scoped */
   buildTargets: string[];
   buildKeep: string[];
+  buildAvoid: string[];
   setBuildTargets: (names: string[]) => void;
   setBuildKeep: (names: string[]) => void;
+  setBuildAvoid: (names: string[]) => void;
   openCalc: (screen: CalcScreen) => void;
   openDexSpecies: (id: string | null) => void;
   openDexForme: (name: string | null) => void;
@@ -212,8 +214,10 @@ export const useUI = create<UIState>((set, get) => {
     openBuild: (teamBuild) => apply({ tab: 'teams', teamBuild, teamId: null, slot: null, teamPreview: false }),
     buildTargets: [],
     buildKeep: [],
+    buildAvoid: [],
     setBuildTargets: (buildTargets) => set({ buildTargets }),
     setBuildKeep: (buildKeep) => set({ buildKeep }),
+    setBuildAvoid: (buildAvoid) => set({ buildAvoid }),
     previewFoes: [],
     setPreviewFoes: (previewFoes) => set({ previewFoes }),
     openSlot: (slot) => apply({ slot }),

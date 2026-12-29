@@ -11,7 +11,7 @@ import type { MatchupAudit } from '../../engine/threat';
 import type { ChampionsSet } from '../../engine/types';
 import { toActor } from '../draft/support';
 import { usageMonToSet } from '../meta/threatSet';
-import { buildToBeat, settleItems, worthIt } from './buildToBeat';
+import { buildToBeat, isAvoided, settleItems, worthIt } from './buildToBeat';
 import { pairPlay, toFighter, toFoe } from './pairPlay';
 import { playText } from './playText';
 
@@ -215,6 +215,19 @@ describe('buildToBeat', () => {
       for (const r of tuned!.reasons.filter((x) => x.kind === 'gain'))
         expect(['Garchomp', 'Kingambit', 'Rillaboom']).toContain(r.foe);
     }
+  });
+
+  it('never suggests what you left out, megas included', async () => {
+    const avoid = ['Rillaboom', 'Garchomp', 'Charizard-Mega-Y'];
+    const teams = (await buildToBeat({ targets, locked: [], avoid, usage, lookup }))!;
+    expect(teams).toHaveLength(3);
+    const species = teams.flatMap((t) => t.sets.map((s) => s.species));
+    expect(species).not.toContain('Rillaboom');
+    expect(species).not.toContain('Garchomp');
+    expect(teams.flatMap((t) => t.names)).not.toContain('Charizard-Mega-Y');
+    // Leaving out a mega says nothing about the rest of its species.
+    expect(isAvoided('Charizard-Mega-X', avoid, lookup)).toBe(false);
+    expect(isAvoided('Garchomp-Mega', avoid, lookup)).toBe(true);
   });
 
   it('stops when cancelled, and has nothing to build without targets', async () => {

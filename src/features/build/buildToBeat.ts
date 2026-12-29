@@ -20,6 +20,7 @@
  * Scores are estimates to rank teams by, never win rates.
  */
 import type { DexLookup } from '../../data/dex';
+import { baseSpeciesName } from '../../data/formes';
 import type { UsageLookup } from '../../data/usage';
 import { fieldOf, isTerrain, speedStateOf, type FieldState, type Weather } from '../../engine/autoField';
 import { setViolations, type LegalityContext } from '../../engine/legality';
@@ -48,6 +49,7 @@ import { pairPlay, toFighter, toFoe, type Fighter, type Foe, type PairPlay } fro
 
 export const MAX_TARGETS = 6;
 export const MAX_LOCKED = 4;
+export const MAX_AVOIDED = 20;
 const TEAM = 6;
 const SHORTLIST = 42;
 /** kept per support role whatever their matchups */
@@ -153,6 +155,8 @@ export interface BuildInput {
   /** usage names of the mons to beat */
   targets: string[];
   locked: ChampionsSet[];
+  /** usage names never to suggest (see isAvoided) */
+  avoid?: string[];
   usage: UsageLookup;
   lookup: DexLookup;
   onProgress?: (percent: number) => void;
@@ -467,6 +471,10 @@ export function settleItems(
   return out;
 }
 
+/** Leaving out a species leaves out its megas too; leaving out a mega, only that mega. */
+export const isAvoided = (name: string, avoid: string[], lookup: DexLookup): boolean =>
+  avoid.includes(name) || avoid.includes(baseSpeciesName(name, lookup));
+
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 /** The best few teams for these targets, best first; null when cancelled. */
@@ -492,7 +500,7 @@ export async function buildToBeat(input: BuildInput): Promise<BuiltTeam[] | null
   const locked = input.locked.slice(0, MAX_LOCKED).map((s) => toCand(s, lookup, usage, true));
   const lockedSpecies = new Set(locked.map((c) => c.set.species));
   const pool = usage.mons
-    .filter((m) => m.usage >= MIN_USAGE)
+    .filter((m) => m.usage >= MIN_USAGE && !isAvoided(m.name, input.avoid ?? [], lookup))
     .flatMap((m) => candidateSets(m.name, usage, lookup))
     .filter((s) => !lockedSpecies.has(s.species) && setViolations(s, ctx).length === 0)
     .map((s) => toCand(s, lookup, usage, false));

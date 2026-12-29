@@ -174,7 +174,7 @@ Full project plan: `champions-teambuilder-plan.md` (domain model, data pipeline,
   (`matchupMatrixNow` re-audits with both up).
   `?seed` adds demo rosters (`#draft/demo-opponent/plan`).
 - ✅ **Build to beat** (Teams → Build to beat, `#teams/build`): pick up to six Pokémon
-  that give you trouble, plus up to four you want to use, and get three different
+  that give you trouble, plus up to four you want to use and any you don't, and get three different
   doubles teams. Teams are scored whole: the best pair of leads per target and a
   backup pair, who moves first, Fake Out, redirection, Tailwind / Trick Room,
   Intimidate, stopping the target's own support, shared weaknesses, the wider meta

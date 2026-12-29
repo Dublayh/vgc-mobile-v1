@@ -19,7 +19,7 @@ import { VerdictGroup } from '../analysis/VerdictGroup';
 import { SpeciesSearch } from '../dex/SpeciesSearch';
 import { usageMonToSet } from '../meta/threatSet';
 import { useMetaPool } from '../meta/useMetaPool';
-import { buildToBeat, MAX_LOCKED, MAX_TARGETS, type BuiltTeam, type TargetPlan } from './buildToBeat';
+import { buildToBeat, isAvoided, MAX_AVOIDED, MAX_LOCKED, MAX_TARGETS, type BuiltTeam, type TargetPlan } from './buildToBeat';
 import { playText } from './playText';
 
 /** Survives opening a saved team and coming back (session only). */
@@ -28,8 +28,9 @@ let last: { key: string; teams: BuiltTeam[] } | null = null;
 export function BuildScreen({ lookup }: { lookup: DexLookup }) {
   const usage = useMetaPool(lookup);
   const gameMode = useSettings((s) => s.gameMode);
-  const { openBuild, buildTargets: targets, buildKeep: keep, setBuildTargets, setBuildKeep } = useUI();
-  const key = JSON.stringify([lookup.regulation.id, [...targets].sort(), [...keep].sort()]);
+  const { openBuild, buildTargets: targets, buildKeep: keep, buildAvoid: avoid } = useUI();
+  const { setBuildTargets, setBuildKeep, setBuildAvoid } = useUI();
+  const key = JSON.stringify([lookup.regulation.id, [...targets].sort(), [...keep].sort(), [...avoid].sort()]);
   const [teams, setTeams] = useState<BuiltTeam[] | null>(last?.key === key ? last.teams : null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState(false);
@@ -56,7 +57,7 @@ export function BuildScreen({ lookup }: { lookup: DexLookup }) {
         const mon = pool.get(n);
         return (mon && usageMonToSet(mon, lookup)) || [];
       });
-      const out = await buildToBeat({ targets, locked, usage: pool, lookup, onProgress: setProgress, cancelled });
+      const out = await buildToBeat({ targets, locked, avoid, usage: pool, lookup, onProgress: setProgress, cancelled });
       if (!out || cancelled()) return;
       last = { key, teams: out };
       setTeams(out);
@@ -112,8 +113,22 @@ export function BuildScreen({ lookup }: { lookup: DexLookup }) {
             lookup={lookup}
             // One per species, and two megas at most.
             allow={(n) =>
-              !keptBases.has(baseSpeciesName(n, lookup)) && (megas < 2 || !lookup.getSpecies(n)?.baseSpecies)
+              !isAvoided(n, avoid, lookup) &&
+              !keptBases.has(baseSpeciesName(n, lookup)) &&
+              (megas < 2 || !lookup.getSpecies(n)?.baseSpecies)
             }
+          />
+          <PickList
+            title="Don't use these"
+            optional
+            names={avoid}
+            max={MAX_AVOIDED}
+            placeholder="Add a Pokémon to leave out…"
+            hint="Leaving out a Pokémon leaves out its megas too."
+            onChange={setBuildAvoid}
+            usage={usage}
+            lookup={lookup}
+            allow={(n) => !isAvoided(n, avoid, lookup) && !keep.some((k) => isAvoided(k, [n], lookup))}
           />
           <Button
             variant="primary"
@@ -129,7 +144,7 @@ export function BuildScreen({ lookup }: { lookup: DexLookup }) {
           )}
           {error && <p className="text-sm text-illegal">Something went wrong while building. Try again.</p>}
           {teams?.length === 0 && (
-            <p className="text-sm text-warn">No full team fits these picks. Remove one of the Pokémon to use.</p>
+            <p className="text-sm text-warn">No full team fits these picks. Use or leave out fewer Pokémon.</p>
           )}
           {teams && teams.length > 0 && <Results key={key} teams={teams} targets={targets} usage={usage} lookup={lookup} />}
         </>
@@ -144,6 +159,7 @@ function PickList({
   names,
   max,
   placeholder,
+  hint,
   onChange,
   usage,
   lookup,
@@ -154,6 +170,7 @@ function PickList({
   names: string[];
   max: number;
   placeholder: string;
+  hint?: string;
   onChange: (names: string[]) => void;
   usage: UsageLookup;
   lookup: DexLookup;
@@ -208,6 +225,7 @@ function PickList({
           />
         )
       )}
+      {open && hint && <p className="mt-2 text-xs text-ink-500">{hint}</p>}
     </Panel>
   );
 }
