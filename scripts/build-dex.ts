@@ -15,11 +15,12 @@ const VENDOR_DIR = join(import.meta.dirname, 'vendor');
 const toId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
- * Champions grants extra TM/tutor moves beyond the mainline gen-9 learnsets
- * (e.g. Ancient Power on Camerupt). Showdown encodes these as ADDITIVE diffs
- * in data/mods/champions/learnsets.ts — @pkmn/dex does not bundle mods, so we
- * vendor that file and union it in. Refresh with REFRESH_MODS=1, which
- * re-downloads from the showdown repo before building.
+ * Showdown's data/mods/champions/learnsets.ts holds each species' COMPLETE
+ * Champions move list — it replaces the mainline learnset, it is not a diff.
+ * (Merging in @pkmn/dex learnsets added 1,752 illegal moves from older gens:
+ * Toxic Garchomp, Knock Off Incineroar…) Used alone it matches Showdown's
+ * TeamValidator exactly. @pkmn/dex does not bundle mods, so the file is
+ * vendored; refresh with REFRESH_MODS=1.
  */
 const MOD_LEARNSETS_URL =
   'https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/learnsets.ts';
@@ -288,17 +289,21 @@ async function buildSpecies(name: string): Promise<DexSpecies> {
       ? s.baseSpecies
       : (rosterByBase.get(toId(s.baseSpecies)) ?? s.baseSpecies)
     : s.name;
-  const data = await Dex.learnsets.get(learnsetSource);
-  // Gen-9-legal moves that Champions kept (drops Hidden Power, Return, and
-  // the mod's "Past" list — Tera Blast etc.).
-  const mainline = Object.keys(data?.learnset ?? {}).filter(moveInChampions);
-  // Union in Champions-specific TM/tutor additions (authoritative: the mod).
-  const additions = (
-    modLearnsets.get(toId(learnsetSource)) ??
-    modLearnsets.get(toId(s.name)) ??
-    []
-  ).filter((moveId) => Dex.moves.get(moveId).exists && modMoves.get(toId(moveId)) !== 'Past');
-  const learnset = [...new Set([...mainline, ...additions])];
+  // Formes without their own entry (Gourgeist sizes, Squawkabilly colors,
+  // Tatsugiri-Droopy…) learn what their base species learns.
+  const learnset = [
+    ...new Set(
+      (
+        modLearnsets.get(toId(learnsetSource)) ??
+        modLearnsets.get(toId(s.name)) ??
+        modLearnsets.get(toId(s.baseSpecies)) ??
+        []
+      )
+        .filter(moveInChampions)
+        .map((id) => Dex.moves.get(id).id as string),
+    ),
+  ];
+  if (learnset.length === 0) throw new Error(`${s.name} has no learnset — REFRESH_MODS=1?`);
   for (const m of learnset) usedMoves.add(m);
 
   // Showdown-live corrections over the @pkmn/dex snapshot (see loadSpeciesOverrides).
@@ -328,7 +333,7 @@ function moveDrawback(id: string): string | undefined {
   const m = Dex.moves.get(id);
   if (m.flags.recharge) return 'recharge';
   if (m.flags.charge) return 'charge turn';
-  if (m.selfdestruct === 'always') return 'self-KO';
+  if (m.selfdestruct) return 'self-KO';
   if (id === 'focuspunch' || id === 'shelltrap') return 'interruptible';
   if (id === 'dreameater' || id === 'lastresort' || id === 'belch') return 'conditional';
   return undefined;
@@ -355,6 +360,13 @@ function championsShortDesc(mainline: string, base: { secondary?: unknown }, mod
   return mainline;
 }
 
+/** Effects the mod changed in ways championsShortDesc can't derive. */
+const CHAMPIONS_MOVE_DESCS: Record<string, string> = {
+  makeitrain: "Lowers the user's Sp. Atk by 2. Hits foe(s).",
+  saltcure: 'Deals 1/16 max HP each turn; 1/8 on Steel, Water.',
+  toxicthread: "Lowers the target's Speed by 2 and poisons it.",
+};
+
 const rebalanced: string[] = [];
 const moves = [...usedMoves].sort().map((id) => {
   const m = Dex.moves.get(id);
@@ -371,8 +383,15 @@ const moves = [...usedMoves].sort().map((id) => {
     accuracy: accuracy === true ? null : accuracy,
     priority: pick<number>('priority', m.priority),
     target: pick<string>('target', m.target),
-    shortDesc: championsShortDesc(m.shortDesc, m, mod),
+    shortDesc: CHAMPIONS_MOVE_DESCS[m.id] ?? championsShortDesc(m.shortDesc, m, mod),
     ...(drawback ? { drawback } : {}),
+    ...(m.multihit ? { multihit: m.multihit } : {}),
+    ...(m.category !== 'Status' && (m.critRatio ?? 1) > 1 ? { critRatio: m.critRatio } : {}),
+    // Flags the mod changed (Dragon/Shadow Claw are slicing here, Double
+    // Shock is a punch) and removed secondaries (Freeze-Dry) — the calc
+    // library only knows mainline's.
+    ...('flags' in mod ? { flags: Object.keys(mod.flags as object) } : {}),
+    ...('secondary' in mod && !mod.secondary ? { noSecondary: true } : {}),
   };
   if (
     entry.basePower !== m.basePower ||
@@ -393,6 +412,9 @@ console.log(`  Champions rebalances applied to ${rebalanced.length} moves: ${reb
  */
 const CHAMPIONS_ABILITY_DESCS: Record<string, string> = {
   toxicboost: 'While this Pokemon is poisoned, its physical attacks have 2x power.',
+  healer: '50% chance each ally has its status cured at the end of each turn.',
+  unseenfist: "This Pokemon's contact moves ignore a target's protection and deal 1/4 the usual damage.",
+  runaway: 'This Pokemon cannot be prevented from switching out.',
 };
 
 const abilities = [...usedAbilities].sort().map((name) => {

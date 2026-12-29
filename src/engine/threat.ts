@@ -4,8 +4,8 @@
  * A heuristic — verdicts are advisory, and every number is a real calc that
  * can be reproduced in CalcView.
  */
-import { buildField, runCalc, toCalcPokemon } from './calc';
-import { effectiveSpeed } from './speed';
+import { autoField, autoFieldOptions, speedOnField } from './autoField';
+import { runCalc, toCalcPokemon } from './calc';
 import type { ChampionsSet } from './types';
 
 export interface BestMove {
@@ -26,7 +26,7 @@ export interface MatchupAudit {
   incoming: BestMove | null;
   /** my best damaging move vs. the threat */
   outgoing: BestMove | null;
-  /** relative EFFECTIVE speed (tailwinds applied) */
+  /** relative EFFECTIVE speed (tailwind, items, abilities, their weather) */
   speed: 'faster' | 'slower' | 'tie';
   mySpeed: number; // effective
   theirSpeed: number; // effective
@@ -41,7 +41,7 @@ function bestMove(
   defender: ReturnType<typeof toCalcPokemon>,
   gameType: 'Doubles' | 'Singles',
 ): BestMove | null {
-  const field = buildField({ gameType });
+  const field = autoField(attacker, defender, gameType);
   let best: BestMove | null = null;
   for (const move of attackerMoves) {
     if (!move) continue;
@@ -69,14 +69,9 @@ export function auditMatchup(
   const me = toCalcPokemon(mine, { formeName: mine.megaStone });
   const them = toCalcPokemon(threat, { formeName: threat.megaStone });
 
-  const mySpeed = effectiveSpeed(me.rawStats.spe, {
-    tailwind: ctx.myTailwind,
-    choiceScarf: mine.item === 'Choice Scarf',
-  });
-  const theirSpeed = effectiveSpeed(them.rawStats.spe, {
-    tailwind: ctx.theirTailwind,
-    choiceScarf: threat.item === 'Choice Scarf',
-  });
+  const field = autoFieldOptions(me, them);
+  const mySpeed = speedOnField(me, field, ctx.myTailwind);
+  const theirSpeed = speedOnField(them, field, ctx.theirTailwind);
   const speed = mySpeed > theirSpeed ? 'faster' : mySpeed < theirSpeed ? 'slower' : 'tie';
 
   // Trick Room inverts acting order; speed ties are treated as acting second.

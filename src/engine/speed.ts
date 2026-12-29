@@ -12,6 +12,8 @@ export interface SpeedModifiers {
   paralysis?: boolean;     // ×0.5 (gen 7+)
   ironBall?: boolean;      // ×0.5
   swiftSwimLike?: boolean; // Swift Swim / Chlorophyll / Sand Rush / Slush Rush / Surge Surfer / Unburden ×2
+  quickFeet?: boolean;     // Quick Feet while statused ×1.5
+  slowStart?: boolean;     // Slow Start ×0.5
   protosynthesisLike?: boolean; // Protosynthesis / Quark Drive speed boost ×1.5
 }
 
@@ -29,6 +31,8 @@ export function effectiveSpeed(baseSpeed50: number, mods: SpeedModifiers = {}): 
   }
   if (mods.swiftSwimLike) speed = Math.floor(speed * 2);
   if (mods.protosynthesisLike) speed = Math.floor(speed * 1.5);
+  if (mods.quickFeet) speed = Math.floor(speed * 1.5);
+  if (mods.slowStart) speed = Math.floor(speed * 0.5);
   if (mods.choiceScarf) speed = Math.floor(speed * 1.5);
   if (mods.ironBall) speed = Math.floor(speed * 0.5);
   if (mods.tailwind) speed = Math.floor(speed * 2);

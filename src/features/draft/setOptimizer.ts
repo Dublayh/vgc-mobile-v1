@@ -20,8 +20,9 @@
 import type { DexLookup, DexSpecies } from '../../data/dex';
 import { formeSet } from '../../data/formes';
 import type { UsageLookup } from '../../data/usage';
-import { buildField, runCalc, toCalcPokemon } from '../../engine/calc';
-import { speedStat } from '../../engine/speed';
+import { nominalPower } from '../../data/movePower';
+import { autoField, autoFieldOptions, speedOnField } from '../../engine/autoField';
+import { runCalc, toCalcPokemon } from '../../engine/calc';
 import { validateSP } from '../../engine/stats';
 import { auditMatchup, type MatchupAudit } from '../../engine/threat';
 import {
@@ -127,8 +128,8 @@ function offenseOf(set: ChampionsSet, sp: DexSpecies, lookup: DexLookup): Off {
   let spec = 0;
   for (const m of set.moves) {
     const mv = m ? lookup.getMove(m) : undefined;
-    if (mv?.category === 'Physical' && mv.basePower > 0) phys++;
-    if (mv?.category === 'Special' && mv.basePower > 0) spec++;
+    if (mv?.category === 'Physical' && nominalPower(mv) > 0) phys++;
+    if (mv?.category === 'Special' && nominalPower(mv) > 0) spec++;
   }
   if (phys !== spec) return phys > spec ? 'atk' : 'spa';
   return sp.baseStats.atk >= sp.baseStats.spa ? 'atk' : 'spa';
@@ -187,7 +188,7 @@ function bestHit(
   attacker: ReturnType<typeof toCalcPokemon>,
   moves: (string | undefined)[],
   defender: ReturnType<typeof toCalcPokemon>,
-  field: ReturnType<typeof buildField>,
+  field: ReturnType<typeof autoField>,
 ): { move: string; pct: number } | null {
   let best: { move: string; pct: number } | null = null;
   for (const m of moves) {
@@ -224,7 +225,7 @@ function spreadCandidates(
     sp.baseStats.spe <= 55 || set.moves.some((m) => m?.toLowerCase() === 'trick room');
   const attacks = set.moves.filter((m) => {
     const mv = m ? lookup.getMove(m) : undefined;
-    return mv && mv.category !== 'Status' && mv.basePower > 0;
+    return mv && nominalPower(mv) > 0;
   }).length;
   const out: Candidate[] = [];
   const add = (alignment: AlignmentName, s: SPSpread | null, label: string) => {
@@ -247,7 +248,6 @@ function spreadCandidates(
   }).length;
   const support = supportMoves >= 2;
 
-  const field = buildField({ gameType });
   const calcMon = (s: ChampionsSet) => toCalcPokemon(s, { formeName: s.megaStone });
   let me: ReturnType<typeof toCalcPokemon>;
   try {
@@ -266,15 +266,15 @@ function spreadCandidates(
     } catch {
       continue;
     }
+    const field = autoField(me, foe, gameType);
 
     // Speed creep.
     if (!slow) {
       const fsp = lookup.getSpecies(f.set.megaStone ?? f.set.species);
       if (fsp) {
-        let theirs = speedStat(fsp.baseStats.spe, f.set.sp.spe, f.set.alignment);
-        if (f.set.item === 'Choice Scarf') theirs = Math.floor(theirs * 1.5);
-        const scarf = set.item === 'Choice Scarf' ? 1.5 : 1;
-        const mine = (s: number) => Math.floor(speedStat(sp.baseStats.spe, s, set.alignment) * scarf);
+        const conditions = autoFieldOptions(me, foe);
+        const theirs = speedOnField(foe, conditions);
+        const mine = (s: number) => speedOnField(calcMon({ ...set, sp: { ...set.sp, spe: s } }), conditions);
         if (mine(base.spe) <= theirs) {
           for (let s = base.spe + 1; s <= SP_STAT_MAX; s++) {
             if (mine(s) > theirs) {

@@ -1,6 +1,6 @@
 /**
  * Combined damage (doubles' real question): can these TWO attackers KO the
- * defender together? Exact math over all 16×16 roll pairs — not an estimate.
+ * defender together? Exact math over every damage roll — not an estimate.
  * Both attacks are computed under the current field.
  */
 import { useMemo, useState } from 'react';
@@ -8,7 +8,7 @@ import { Chip } from '../../app/ui/Chip';
 import { Panel } from '../../app/ui/Panel';
 import { TypeBadge } from '../../app/ui/TypeBadge';
 import type { DexLookup } from '../../data/dex';
-import { buildField, runCalc, toCalcPokemon, type DamageResult } from '../../engine/calc';
+import { buildField, damageOdds, runCalc, toCalcPokemon, type DamageResult } from '../../engine/calc';
 import { useCalc, type CalcSelection } from './calcStore';
 import { combatantsFromState, partnerPokemon } from './combatants';
 
@@ -66,26 +66,19 @@ export function ComboPanel({
 
   const summary = useMemo(() => {
     if (!pickA || !pickB) return null;
-    const a = pickA.result.rolls;
-    const b = pickB.result.rolls;
+    const b = damageOdds(pickB.result);
     let ko = 0;
-    let min = Infinity;
-    let max = 0;
-    for (const ra of a) {
-      for (const rb of b) {
-        const sum = ra + rb;
-        if (sum >= combo.hp) ko++;
-        if (sum < min) min = sum;
-        if (sum > max) max = sum;
-      }
+    for (const [da, pa] of damageOdds(pickA.result)) {
+      for (const [db, pb] of b) if (da + db >= combo.hp) ko += pa * pb;
     }
-    const pairs = a.length * b.length;
+    const min = Math.min(...pickA.result.rolls) + Math.min(...pickB.result.rolls);
+    const max = Math.max(...pickA.result.rolls) + Math.max(...pickB.result.rolls);
+    // Never round a near-certain or near-impossible KO to a flat 100 / 0.
+    const koPct = min >= combo.hp ? 100 : max < combo.hp ? 0 : Math.min(99.9, Math.max(0.1, ko * 100));
     return {
       minPct: Math.round((min / combo.hp) * 1000) / 10,
       maxPct: Math.round((max / combo.hp) * 1000) / 10,
-      koPct: Math.round((ko / pairs) * 1000) / 10,
-      ko,
-      pairs,
+      koPct: Math.round(koPct * 10) / 10,
     };
   }, [pickA, pickB, combo.hp]);
 
@@ -155,10 +148,10 @@ export function ComboPanel({
                 ? 'guaranteed KO'
                 : summary.koPct <= 0
                   ? 'never KOs'
-                  : `${summary.koPct}% to KO (${summary.ko}/${summary.pairs} roll pairs)`}
+                  : `${summary.koPct}% to KO`}
             </p>
             <p className="mt-1 text-xs text-ink-500">
-              Exact over all roll pairs. Field settings apply to both attacks; damage-order
+              Exact over all damage rolls. Field settings apply to both attacks; damage-order
               effects (Weakness Policy, berries) aren't modeled.
             </p>
           </div>
