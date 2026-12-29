@@ -1,29 +1,1411 @@
 {
-  "generatedAt": "2026-12-02T23:41:48.744Z",
+  "generatedAt": "2026-12-29T07:52:26.284Z",
   "source": "play.limitlesstcg.com",
   "sourceUrl": "https://play.limitlesstcg.com/tournaments/completed?game=VGC&format=M-D",
   "events": [
     {
-      "id": "6b08764ee0b5cca158bbe0ca",
-      "name": "Hatterene Series Weekly #14 2027 - 7PM UTC - M-D",
-      "date": "2026-12-02T19:20:00.000Z",
+      "id": "6ac16f1d245696afb351590d",
+      "name": "RookideeVGC Qualifier| Prize Shiny Metagross",
+      "date": "2026-12-28T22:00:00.000Z",
       "format": "Reg M-D",
-      "playerCount": 6,
-      "url": "https://play.limitlesstcg.com/tournament/6b08764ee0b5cca158bbe0ca",
+      "playerCount": 73,
+      "url": "https://play.limitlesstcg.com/tournament/6ac16f1d245696afb351590d",
       "placements": [
         {
           "place": 1,
-          "player": "Scarlett01",
+          "player": "DarthGlacies",
           "mons": [
             {
-              "species": "Latias",
-              "item": "Latiasite",
-              "ability": "Levitate",
+              "species": "Froslass",
+              "item": "Froslassite",
+              "ability": "Cursed Body",
               "alignment": "Timid",
               "moves": [
-                "Mist Ball",
-                "Draco Meteor",
+                "Blizzard",
+                "Shadow Ball",
+                "Aurora Veil",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Whimsicott",
+              "item": "Fairy Feather",
+              "ability": "Prankster",
+              "alignment": "Timid",
+              "moves": [
+                "Moonblast",
                 "Tailwind",
+                "Encore",
+                "Charm"
+              ]
+            },
+            {
+              "species": "Glimmora",
+              "item": "Focus Sash",
+              "ability": "Toxic Debris",
+              "alignment": "Modest",
+              "moves": [
+                "Power Gem",
+                "Earth Power",
+                "Sludge Bomb",
+                "Spiky Shield"
+              ]
+            },
+            {
+              "species": "Armarouge",
+              "item": "Sitrus Berry",
+              "ability": "Flash Fire",
+              "alignment": "Modest",
+              "moves": [
+                "Psyshock",
+                "Armor Cannon",
+                "Wide Guard",
+                "Trick Room"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Iron Head",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Staraptor",
+              "item": "Staraptite",
+              "ability": "Intimidate",
+              "alignment": "Jolly",
+              "moves": [
+                "Brave Bird",
+                "Close Combat",
+                "Roost",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 2,
+          "player": "KST| KAMPFI",
+          "mons": [
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Draining Kiss",
+                "Dazzling Gleam",
+                "Calm Mind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Focus Sash",
+              "ability": "Unburden",
+              "alignment": "Jolly",
+              "moves": [
+                "Fake Out",
+                "Close Combat",
+                "Dire Claw",
+                "Coaching"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Careful",
+              "moves": [
+                "Flare Blitz",
+                "Throat Chop",
+                "Fake Out",
+                "Parting Shot"
+              ]
+            },
+            {
+              "species": "Sinistcha",
+              "item": "Occa Berry",
+              "ability": "Hospitality",
+              "alignment": "Calm",
+              "moves": [
+                "Matcha Gotcha",
+                "Rage Powder",
+                "Trick Room",
+                "Life Dew"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Assault Vest",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Low Kick",
+                "Sucker Punch",
+                "Iron Head"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Wave Crash",
+                "Last Respects",
+                "Aqua Jet",
+                "Flip Turn"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 3,
+          "player": "xubaca",
+          "mons": [
+            {
+              "species": "Talonflame",
+              "item": "Sharp Beak",
+              "ability": "Gale Wings",
+              "alignment": "Jolly",
+              "moves": [
+                "Flare Blitz",
+                "Dual Wingbeat",
+                "Protect",
+                "Tailwind"
+              ]
+            },
+            {
+              "species": "Froslass",
+              "item": "Froslassite",
+              "ability": "Cursed Body",
+              "alignment": "Modest",
+              "moves": [
+                "Blizzard",
+                "Shadow Ball",
+                "Aurora Veil",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Garchompite Z",
+              "ability": "Rough Skin",
+              "alignment": "Modest",
+              "moves": [
+                "Dragon Pulse",
+                "Earth Power",
+                "Power Gem",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Fake Out",
+                "Dire Claw",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Chople Berry",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Iron Head",
+                "Sucker Punch",
+                "Swords Dance"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Grassy Glide",
+                "Fake Out",
+                "Wood Hammer",
+                "High Horsepower"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 4,
+          "player": "Evan M",
+          "mons": [
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Moonblast",
+                "Protect",
+                "Dazzling Gleam",
+                "Calm Mind"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Wave Crash",
+                "Last Respects",
+                "Flip Turn",
+                "Aqua Jet"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Wood Hammer",
+                "High Horsepower",
+                "Grassy Glide",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Careful",
+              "moves": [
+                "Flare Blitz",
+                "Fake Out",
+                "Throat Chop",
+                "Parting Shot"
+              ]
+            },
+            {
+              "species": "Volcarona",
+              "item": "Leftovers",
+              "ability": "Flame Body",
+              "alignment": "Modest",
+              "moves": [
+                "Heat Wave",
+                "Protect",
+                "Struggle Bug",
+                "Quiver Dance"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 5,
+          "player": "AlexShyness",
+          "mons": [
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
+              "alignment": "Timid",
+              "moves": [
+                "Protect",
+                "Heat Wave",
+                "Scorching Sands",
+                "Weather Ball"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Focus Sash",
+              "ability": "Chlorophyll",
+              "alignment": "Timid",
+              "moves": [
+                "Protect",
+                "Leaf Storm",
+                "Sludge Bomb",
+                "Sleep Powder"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Chople Berry",
+              "ability": "Intimidate",
+              "alignment": "Brave",
+              "moves": [
+                "Fake Out",
+                "Flare Blitz",
+                "Darkest Lariat",
+                "Parting Shot"
+              ]
+            },
+            {
+              "species": "Farigiraf",
+              "item": "Sitrus Berry",
+              "ability": "Armor Tail",
+              "alignment": "Calm",
+              "moves": [
+                "Protect",
+                "Psychic",
+                "Trick Room",
+                "Helping Hand"
+              ]
+            },
+            {
+              "species": "Primarina",
+              "item": "Choice Specs",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Moonblast",
+                "Dazzling Gleam",
+                "Energy Ball"
+              ]
+            },
+            {
+              "species": "Rhyperior",
+              "item": "Life Orb",
+              "ability": "Solid Rock",
+              "alignment": "Brave",
+              "moves": [
+                "Protect",
+                "Rock Slide",
+                "High Horsepower",
+                "Rock Wrecker"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 6,
+          "player": "saegusa",
+          "mons": [
+            {
+              "species": "Basculegion",
+              "item": "Focus Sash",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Wave Crash",
+                "Last Respects",
+                "Aqua Jet",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Jolly",
+              "moves": [
+                "Close Combat",
+                "Gunk Shot",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Intimidate",
+              "alignment": "Timid",
+              "moves": [
+                "Hyper Voice",
+                "Draco Meteor",
+                "Protect",
+                "Tailwind"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Iron Head",
+                "Sucker Punch",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Primarina",
+              "item": "Leftovers",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Moonblast",
+                "Hyper Voice",
+                "Calm Mind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Gholdengo",
+              "item": "Choice Specs",
+              "ability": "Good as Gold",
+              "alignment": "Modest",
+              "moves": [
+                "Make It Rain",
+                "Shadow Ball",
+                "Power Gem",
+                "Trick"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 7,
+          "player": "Titouzerr",
+          "mons": [
+            {
+              "species": "Gengar",
+              "item": "Gengarite",
+              "ability": "Cursed Body",
+              "alignment": "Modest",
+              "moves": [
+                "Perish Song",
+                "Shadow Ball",
+                "Sludge Bomb",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Primarina",
+              "item": "Sitrus Berry",
+              "ability": "Liquid Voice",
+              "alignment": "Quiet",
+              "moves": [
+                "Hyper Voice",
+                "Moonblast",
+                "Perish Song",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Chople Berry",
+              "ability": "Intimidate",
+              "alignment": "Sassy",
+              "moves": [
+                "Protect",
+                "Flare Blitz",
+                "Parting Shot",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Coba Berry",
+              "ability": "Grassy Surge",
+              "alignment": "Brave",
+              "moves": [
+                "Grassy Glide",
+                "U-turn",
+                "Protect",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Grassy Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Close Combat",
+                "Acrobatics",
+                "Rock Slide"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Sucker Punch",
+                "Kowtow Cleave",
+                "Protect",
+                "Swords Dance"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 8,
+          "player": "James Finneran",
+          "mons": [
+            {
+              "species": "Primarina",
+              "item": "Leftovers",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Moonblast",
+                "Calm Mind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Close Combat",
+                "Dire Claw",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Intimidate",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Tailwind",
+                "Hyper Voice",
+                "Draco Meteor"
+              ]
+            },
+            {
+              "species": "Volcarona",
+              "item": "Grassy Seed",
+              "ability": "Flame Body",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Giga Drain",
+                "Heat Wave",
+                "Quiver Dance"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Overgrow",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "High Horsepower",
+                "Wood Hammer",
+                "U-turn"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Fake Out",
+                "Protect",
+                "Focus Blast",
+                "Zap Cannon"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6b2b2b29ef9304f9b97ac053",
+      "name": "End of Year Celebration Tour",
+      "date": "2026-12-28T13:00:00.000Z",
+      "format": "Reg M-D",
+      "playerCount": 25,
+      "url": "https://play.limitlesstcg.com/tournament/6b2b2b29ef9304f9b97ac053",
+      "placements": [
+        {
+          "place": 1,
+          "player": "TitanoPigro3",
+          "mons": [
+            {
+              "species": "Aerodactyl",
+              "item": "Lum Berry",
+              "ability": "Unnerve",
+              "alignment": "Jolly",
+              "moves": [
+                "Tailwind",
+                "Dual Wingbeat",
+                "Rock Slide",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Lycanroc-Dusk",
+              "item": "Focus Sash",
+              "ability": "Tough Claws",
+              "alignment": "Adamant",
+              "moves": [
+                "Rock Slide",
+                "Protect",
+                "Accelerock",
+                "Close Combat"
+              ]
+            },
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
+              "alignment": "Modest",
+              "moves": [
+                "Weather Ball",
+                "Heat Wave",
+                "Protect",
+                "Ancient Power"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Wide Lens",
+              "ability": "Chlorophyll",
+              "alignment": "Modest",
+              "moves": [
+                "Leaf Storm",
+                "Sleep Powder",
+                "Protect",
+                "Sludge Bomb"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Fake Out",
+                "Protect",
+                "Focus Blast",
+                "Zap Cannon"
+              ]
+            },
+            {
+              "species": "Metagross",
+              "item": "Life Orb",
+              "ability": "Clear Body",
+              "alignment": "Adamant",
+              "moves": [
+                "Stomping Tantrum",
+                "Protect",
+                "Iron Head",
+                "Bullet Punch"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 2,
+          "player": "Svenny",
+          "mons": [
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Protect",
+                "Fake Out",
+                "Focus Blast"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Venusaurite",
+              "ability": "Chlorophyll",
+              "alignment": "Modest",
+              "moves": [
+                "Giga Drain",
+                "Sludge Bomb",
+                "Earth Power",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Tatsugiri",
+              "item": "Choice Scarf",
+              "ability": "Storm Drain",
+              "alignment": "Modest",
+              "moves": [
+                "Draco Meteor",
+                "Muddy Water",
+                "Icy Wind",
+                "Soak"
+              ]
+            },
+            {
+              "species": "Ceruledge",
+              "item": "Life Orb",
+              "ability": "Flash Fire",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Bitter Blade",
+                "Shadow Sneak",
+                "Swords Dance"
+              ]
+            },
+            {
+              "species": "Sylveon",
+              "item": "Choice Specs",
+              "ability": "Pixilate",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Hyper Beam",
+                "Mystical Fire",
+                "Shadow Ball"
+              ]
+            },
+            {
+              "species": "Vivillon",
+              "item": "Focus Sash",
+              "ability": "Compound Eyes",
+              "alignment": "Timid",
+              "moves": [
+                "Hurricane",
+                "Sleep Powder",
+                "Rage Powder",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 3,
+          "player": "OupaArrie",
+          "mons": [
+            {
+              "species": "Raichu",
+              "item": "Raichunite X",
+              "ability": "Lightning Rod",
+              "alignment": "Jolly",
+              "moves": [
+                "Fake Out",
+                "Reflect",
+                "Light Screen",
+                "Volt Tackle"
+              ]
+            },
+            {
+              "species": "Jolteon",
+              "item": "Choice Specs",
+              "ability": "Volt Absorb",
+              "alignment": "Timid",
+              "moves": [
+                "Rising Voltage",
+                "Volt Switch",
+                "Electroweb",
+                "Weather Ball"
+              ]
+            },
+            {
+              "species": "Aerodactyl",
+              "item": "Focus Sash",
+              "ability": "Unnerve",
+              "alignment": "Jolly",
+              "moves": [
+                "Rock Slide",
+                "Dual Wingbeat",
+                "Tailwind",
+                "Wide Guard"
+              ]
+            },
+            {
+              "species": "Metagross",
+              "item": "Metagrossite",
+              "ability": "Clear Body",
+              "alignment": "Adamant",
+              "moves": [
+                "Psychic Fangs",
+                "Stomping Tantrum",
+                "Bullet Punch",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Armarouge",
+              "item": "Weakness Policy",
+              "ability": "Weak Armor",
+              "alignment": "Timid",
+              "moves": [
+                "Heat Wave",
+                "Armor Cannon",
+                "Stored Power",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Blastoise",
+              "item": "Assault Vest",
+              "ability": "Torrent",
+              "alignment": "Modest",
+              "moves": [
+                "Fake Out",
+                "Aqua Jet",
+                "Icy Wind",
+                "Muddy Water"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 4,
+          "player": "Ceres",
+          "mons": [
+            {
+              "species": "Metagross",
+              "item": "Metagrossite",
+              "ability": "Clear Body",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Psychic Fangs",
+                "Iron Head",
+                "Stomping Tantrum"
+              ]
+            },
+            {
+              "species": "Aerodactyl",
+              "item": "Focus Sash",
+              "ability": "Unnerve",
+              "alignment": "Jolly",
+              "moves": [
+                "Rock Slide",
+                "Dual Wingbeat",
+                "Tailwind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Vaporeon",
+              "item": "Leftovers",
+              "ability": "Water Absorb",
+              "alignment": "Bold",
+              "moves": [
+                "Detect",
+                "Icy Wind",
+                "Muddy Water",
+                "Helping Hand"
+              ]
+            },
+            {
+              "species": "Armarouge",
+              "item": "Life Orb",
+              "ability": "Flash Fire",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Armor Cannon",
+                "Trick Room",
+                "Psychic"
+              ]
+            },
+            {
+              "species": "Tsareena",
+              "item": "Wide Lens",
+              "ability": "Queenly Majesty",
+              "alignment": "Adamant",
+              "moves": [
+                "Triple Axel",
+                "Protect",
+                "Power Whip",
+                "High Jump Kick"
+              ]
+            },
+            {
+              "species": "Sylveon",
+              "item": "Fairy Feather",
+              "ability": "Pixilate",
+              "alignment": "Modest",
+              "moves": [
+                "Detect",
+                "Hyper Voice",
+                "Hyper Beam",
+                "Moonblast"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 5,
+          "player": "Alllegro",
+          "mons": [
+            {
+              "species": "Tsareena",
+              "item": "Sitrus Berry",
+              "ability": "Queenly Majesty",
+              "alignment": "Adamant",
+              "moves": [
+                "Power Whip",
+                "Triple Axel",
+                "Helping Hand",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Aerodactyl",
+              "item": "Aerodactylite",
+              "ability": "Unnerve",
+              "alignment": "Jolly",
+              "moves": [
+                "Rock Slide",
+                "Dual Wingbeat",
+                "Tailwind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite X",
+              "ability": "Lightning Rod",
+              "alignment": "Jolly",
+              "moves": [
+                "Volt Tackle",
+                "Volt Switch",
+                "Protect",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Ninetales-Alola",
+              "item": "Light Clay",
+              "ability": "Snow Warning",
+              "alignment": "Timid",
+              "moves": [
+                "Blizzard",
+                "Aurora Veil",
+                "Protect",
+                "Encore"
+              ]
+            },
+            {
+              "species": "Ceruledge",
+              "item": "Electric Seed",
+              "ability": "Flash Fire",
+              "alignment": "Adamant",
+              "moves": [
+                "Bitter Blade",
+                "Protect",
+                "Shadow Sneak",
+                "Swords Dance"
+              ]
+            },
+            {
+              "species": "Jolteon",
+              "item": "Life Orb",
+              "ability": "Volt Absorb",
+              "alignment": "Timid",
+              "moves": [
+                "Rising Voltage",
+                "Electroweb",
+                "Weather Ball",
+                "Detect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 6,
+          "player": "halfazedd",
+          "mons": [
+            {
+              "species": "Aerodactyl",
+              "item": "Red Card",
+              "ability": "Unnerve",
+              "alignment": "Adamant",
+              "moves": [
+                "Round",
+                "Tailwind",
+                "Rock Slide",
+                "Wide Guard"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Round",
+                "Fake Out",
+                "Zap Cannon",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Malamar",
+              "item": "Malamarite",
+              "ability": "Contrary",
+              "alignment": "Careful",
+              "moves": [
+                "Throat Chop",
+                "Psycho Cut",
+                "Superpower",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sylveon",
+              "item": "Life Orb",
+              "ability": "Pixilate",
+              "alignment": "Modest",
+              "moves": [
+                "Round",
+                "Hyper Voice",
+                "Protect",
+                "Helping Hand"
+              ]
+            },
+            {
+              "species": "Zoroark-Hisui",
+              "item": "Focus Sash",
+              "ability": "Illusion",
+              "alignment": "Timid",
+              "moves": [
+                "Bitter Malice",
+                "Protect",
+                "Snowscape",
+                "Round"
+              ]
+            },
+            {
+              "species": "Tsareena",
+              "item": "Wide Lens",
+              "ability": "Queenly Majesty",
+              "alignment": "Adamant",
+              "moves": [
+                "Taunt",
+                "Triple Axel",
+                "Power Whip",
+                "Helping Hand"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 7,
+          "player": "KrystalKiwii",
+          "mons": [
+            {
+              "species": "Charizard",
+              "item": "Charizardite X",
+              "ability": "Blaze",
+              "alignment": "Adamant",
+              "moves": [
+                "Flare Blitz",
+                "Breaking Swipe",
+                "Dragon Dance",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Maushold",
+              "item": "Chople Berry",
+              "ability": "Friend Guard",
+              "alignment": "Jolly",
+              "moves": [
+                "Follow Me",
+                "Super Fang",
+                "Sunny Day",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sylveon",
+              "item": "Choice Specs",
+              "ability": "Pixilate",
+              "alignment": "Timid",
+              "moves": [
+                "Hyper Beam",
+                "Hyper Voice",
+                "Moonblast",
+                "Shadow Ball"
+              ]
+            },
+            {
+              "species": "Zoroark-Hisui",
+              "item": "Focus Sash",
+              "ability": "Illusion",
+              "alignment": "Timid",
+              "moves": [
+                "Shadow Ball",
+                "Icy Wind",
+                "Helping Hand",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Tsareena",
+              "item": "Choice Scarf",
+              "ability": "Queenly Majesty",
+              "alignment": "Jolly",
+              "moves": [
+                "Power Whip",
+                "Knock Off",
+                "High Jump Kick",
+                "U-turn"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 8,
+          "player": "Ksondae",
+          "mons": [
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
+              "alignment": "Modest",
+              "moves": [
+                "Heat Wave",
+                "Scorching Sands",
+                "Ancient Power",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Focus Sash",
+              "ability": "Chlorophyll",
+              "alignment": "Modest",
+              "moves": [
+                "Leaf Storm",
+                "Sludge Bomb",
+                "Earth Power",
+                "Sleep Powder"
+              ]
+            },
+            {
+              "species": "Metagross",
+              "item": "Life Orb",
+              "ability": "Clear Body",
+              "alignment": "Adamant",
+              "moves": [
+                "Meteor Mash",
+                "Stomping Tantrum",
+                "Psychic Fangs",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sylveon",
+              "item": "Fairy Feather",
+              "ability": "Pixilate",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Moonblast",
+                "Mystical Fire",
+                "Detect"
+              ]
+            },
+            {
+              "species": "Greninja",
+              "item": "Choice Specs",
+              "ability": "Battle Bond",
+              "alignment": "Timid",
+              "moves": [
+                "Water Shuriken",
+                "Dark Pulse",
+                "Sludge Wave",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Punch",
+                "Fake Out",
+                "Protect"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6b28f9d3688eccc4e903ef48",
+      "name": "Sketch Academy Sunday Regulation M-D Tournament",
+      "date": "2026-12-28T02:00:00.000Z",
+      "format": "Reg M-D",
+      "playerCount": 82,
+      "url": "https://play.limitlesstcg.com/tournament/6b28f9d3688eccc4e903ef48",
+      "placements": [
+        {
+          "place": 1,
+          "player": "Evan M",
+          "mons": [
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Moonblast",
+                "Protect",
+                "Dazzling Gleam",
+                "Calm Mind"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Wave Crash",
+                "Last Respects",
+                "Flip Turn",
+                "Aqua Jet"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Wood Hammer",
+                "High Horsepower",
+                "Grassy Glide",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Careful",
+              "moves": [
+                "Flare Blitz",
+                "Fake Out",
+                "Throat Chop",
+                "Parting Shot"
+              ]
+            },
+            {
+              "species": "Volcarona",
+              "item": "Leftovers",
+              "ability": "Flame Body",
+              "alignment": "Modest",
+              "moves": [
+                "Heat Wave",
+                "Protect",
+                "Struggle Bug",
+                "Quiver Dance"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 2,
+          "player": "joniaco",
+          "mons": [
+            {
+              "species": "Froslass",
+              "item": "Froslassite",
+              "ability": "Cursed Body",
+              "alignment": "Timid",
+              "moves": [
+                "Blizzard",
+                "Shadow Ball",
+                "Aurora Veil",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Blaziken",
+              "item": "Blazikenite",
+              "ability": "Speed Boost",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Flare Blitz",
+                "Rock Slide",
+                "Detect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Focus Sash",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Iron Head",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Farigiraf",
+              "item": "Sitrus Berry",
+              "ability": "Armor Tail",
+              "alignment": "Calm",
+              "moves": [
+                "Psychic",
+                "Trick Room",
+                "Helping Hand",
                 "Protect"
               ]
             },
@@ -33,10 +1415,118 @@
               "ability": "Grassy Surge",
               "alignment": "Adamant",
               "moves": [
-                "Fake Out",
-                "Wood Hammer",
                 "Grassy Glide",
+                "Wood Hammer",
+                "High Horsepower",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Primarina",
+              "item": "Life Orb",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Moonblast",
+                "Protect",
+                "Calm Mind"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 3,
+          "player": "TingusThePingus",
+          "mons": [
+            {
+              "species": "Dragonite",
+              "item": "Dragoninite",
+              "ability": "Inner Focus",
+              "alignment": "Modest",
+              "moves": [
+                "Dragon Pulse",
+                "Heat Wave",
+                "Tailwind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Jolly",
+              "moves": [
+                "Gunk Shot",
+                "Close Combat",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Miracle Seed",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Grassy Glide",
+                "Wood Hammer",
                 "High Horsepower"
+              ]
+            },
+            {
+              "species": "Mimikyu",
+              "item": "Life Orb",
+              "ability": "Disguise",
+              "alignment": "Adamant",
+              "moves": [
+                "Shadow Sneak",
+                "Play Rough",
+                "Shadow Claw",
+                "Swords Dance"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Assault Vest",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Iron Head",
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Low Kick"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 4,
+          "player": "Jess_ie_a",
+          "mons": [
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
+              "alignment": "Modest",
+              "moves": [
+                "Scorching Sands",
+                "Protect",
+                "Weather Ball",
+                "Heat Wave"
               ]
             },
             {
@@ -45,33 +1535,189 @@
               "ability": "Intimidate",
               "alignment": "Careful",
               "moves": [
-                "Throat Chop",
                 "Flare Blitz",
                 "Fake Out",
-                "Parting Shot"
+                "Parting Shot",
+                "Helping Hand"
               ]
             },
             {
-              "species": "Sneasler",
-              "item": "Grassy Seed",
-              "ability": "Unburden",
-              "alignment": "Adamant",
+              "species": "Venusaur",
+              "item": "Wide Lens",
+              "ability": "Chlorophyll",
+              "alignment": "Timid",
               "moves": [
-                "Dire Claw",
-                "Close Combat",
-                "Swords Dance",
+                "Sleep Powder",
+                "Sludge Bomb",
+                "Solar Beam",
                 "Protect"
               ]
             },
             {
-              "species": "Heatran",
-              "item": "Shuca Berry",
-              "ability": "Flash Fire",
+              "species": "Basculegion",
+              "item": "Choice Band",
+              "ability": "Adaptability",
+              "alignment": "Adamant",
+              "moves": [
+                "Aqua Jet",
+                "Flip Turn",
+                "Wave Crash",
+                "Last Respects"
+              ]
+            },
+            {
+              "species": "Whimsicott",
+              "item": "Focus Sash",
+              "ability": "Prankster",
+              "alignment": "Timid",
+              "moves": [
+                "Moonblast",
+                "Tailwind",
+                "Encore",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Regidrago",
+              "item": "Choice Specs",
+              "ability": "Dragon's Maw",
+              "alignment": "Modest",
+              "moves": [
+                "Earth Power",
+                "Dragon Energy",
+                "Draco Meteor",
+                "Breaking Swipe"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 5,
+          "player": "Wb_vg",
+          "mons": [
+            {
+              "species": "Regieleki",
+              "item": "Focus Sash",
+              "ability": "Transistor",
+              "alignment": "Timid",
+              "moves": [
+                "Protect",
+                "Electroweb",
+                "Thunder",
+                "Volt Switch"
+              ]
+            },
+            {
+              "species": "Pelipper",
+              "item": "Damp Rock",
+              "ability": "Drizzle",
+              "alignment": "Bold",
+              "moves": [
+                "Wide Guard",
+                "Helping Hand",
+                "Weather Ball",
+                "Hurricane"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Specs",
+              "ability": "Swift Swim",
+              "alignment": "Modest",
+              "moves": [
+                "Hydro Pump",
+                "Muddy Water",
+                "Shadow Ball",
+                "Ice Beam"
+              ]
+            },
+            {
+              "species": "Archaludon",
+              "item": "Assault Vest",
+              "ability": "Stamina",
+              "alignment": "Bold",
+              "moves": [
+                "Electro Shot",
+                "Draco Meteor",
+                "Snarl",
+                "Flash Cannon"
+              ]
+            },
+            {
+              "species": "Golisopod",
+              "item": "Golisopite",
+              "ability": "Emergency Exit",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Leech Life",
+                "Sucker Punch",
+                "Iron Head"
+              ]
+            },
+            {
+              "species": "Grimmsnarl",
+              "item": "Light Clay",
+              "ability": "Prankster",
+              "alignment": "Careful",
+              "moves": [
+                "Spirit Break",
+                "Reflect",
+                "Light Screen",
+                "Parting Shot"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 6,
+          "player": "SuperDialga",
+          "mons": [
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
               "alignment": "Modest",
               "moves": [
                 "Heat Wave",
-                "Earth Power",
-                "Flash Cannon",
+                "Weather Ball",
+                "Scorching Sands",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Chople Berry",
+              "ability": "Intimidate",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Flare Blitz",
+                "Darkest Lariat",
+                "Parting Shot"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Choice Scarf",
+              "ability": "Rough Skin",
+              "alignment": "Adamant",
+              "moves": [
+                "Dragon Claw",
+                "Earthquake",
+                "Stomping Tantrum",
+                "Rock Slide"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Focus Sash",
+              "ability": "Chlorophyll",
+              "alignment": "Modest",
+              "moves": [
+                "Leaf Storm",
+                "Sludge Bomb",
+                "Sleep Powder",
                 "Protect"
               ]
             },
@@ -86,13 +1732,139 @@
                 "Calm Mind",
                 "Protect"
               ]
+            },
+            {
+              "species": "Farigiraf",
+              "item": "Sitrus Berry",
+              "ability": "Armor Tail",
+              "alignment": "Quiet",
+              "moves": [
+                "Psychic",
+                "Thunderbolt",
+                "Trick Room",
+                "Protect"
+              ]
             }
           ]
         },
         {
-          "place": 2,
-          "player": "Meaghan B",
+          "place": 7,
+          "player": "monkeychese",
           "mons": [
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Fairy Aura",
+              "alignment": "Modest",
+              "moves": [
+                "Moonblast",
+                "Dazzling Gleam",
+                "Light of Ruin",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sinistcha",
+              "item": "Sitrus Berry",
+              "ability": "Hospitality",
+              "alignment": "Bold",
+              "moves": [
+                "Matcha Gotcha",
+                "Rage Powder",
+                "Strength Sap",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Assault Vest",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Iron Head",
+                "Low Kick",
+                "Sucker Punch"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Jolly",
+              "moves": [
+                "Gunk Shot",
+                "Close Combat",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Gholdengo",
+              "item": "Focus Sash",
+              "ability": "Good as Gold",
+              "alignment": "Timid",
+              "moves": [
+                "Make It Rain",
+                "Shadow Ball",
+                "Power Gem",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Aerilate",
+              "alignment": "Hasty",
+              "moves": [
+                "Double-Edge",
+                "Draco Meteor",
+                "Tailwind",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 8,
+          "player": "KilamanolaVGC",
+          "mons": [
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Moonblast",
+                "Dazzling Gleam",
+                "Calm Mind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Wood Hammer",
+                "Grassy Glide",
+                "High Horsepower",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Careful",
+              "moves": [
+                "Flare Blitz",
+                "Throat Chop",
+                "Parting Shot",
+                "Fake Out"
+              ]
+            },
             {
               "species": "Raichu",
               "item": "Raichunite Y",
@@ -106,14 +1878,180 @@
               ]
             },
             {
-              "species": "Regidrago",
-              "item": "Dragon Fang",
-              "ability": "Dragon's Maw",
+              "species": "Volcarona",
+              "item": "Leftovers",
+              "ability": "Flame Body",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Heat Wave",
+                "Struggle Bug",
+                "Quiver Dance"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Last Respects",
+                "Wave Crash",
+                "Flip Turn",
+                "Aqua Jet"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6b21f646d3a8bbad6366ae18",
+      "name": "Xperience Play-Monthly Champions $500 Tournament#2",
+      "date": "2026-12-27T17:00:00.000Z",
+      "format": "Reg M-D",
+      "playerCount": 31,
+      "url": "https://play.limitlesstcg.com/tournament/6b21f646d3a8bbad6366ae18",
+      "placements": [
+        {
+          "place": 1,
+          "player": "Yugax",
+          "mons": [
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Intimidate",
               "alignment": "Timid",
               "moves": [
-                "Dragon Energy",
-                "Dragon Pulse",
+                "Hyper Voice",
+                "Double-Edge",
+                "Tailwind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Black Glasses",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Sucker Punch",
+                "Kowtow Cleave",
+                "Low Kick"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Focus Sash",
+              "ability": "Adaptability",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Aqua Jet",
+                "Last Respects",
+                "Liquidation"
+              ]
+            },
+            {
+              "species": "Dragapult",
+              "item": "Life Orb",
+              "ability": "Cursed Body",
+              "alignment": "Modest",
+              "moves": [
+                "Draco Meteor",
+                "Shadow Ball",
+                "Will-O-Wisp",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Close Combat",
+                "Dire Claw",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Golisopod",
+              "item": "Golisopite",
+              "ability": "Emergency Exit",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Sucker Punch",
+                "Leech Life",
+                "Iron Head"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 2,
+          "player": "Penglin",
+          "mons": [
+            {
+              "species": "Garchomp",
+              "item": "Garchompite Z",
+              "ability": "Rough Skin",
+              "alignment": "Modest",
+              "moves": [
                 "Earth Power",
+                "Power Gem",
+                "Draco Meteor",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Volcarona",
+              "item": "Grassy Seed",
+              "ability": "Flame Body",
+              "alignment": "Modest",
+              "moves": [
+                "Quiver Dance",
+                "Giga Drain",
+                "Heat Wave",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "High Horsepower",
+                "Grassy Glide",
+                "Wood Hammer"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Chople Berry",
+              "ability": "Intimidate",
+              "alignment": "Impish",
+              "moves": [
+                "Parting Shot",
+                "Fake Out",
+                "Throat Chop",
+                "Flare Blitz"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Fake Out",
                 "Protect"
               ]
             },
@@ -124,44 +2062,8 @@
               "alignment": "Timid",
               "moves": [
                 "Moonblast",
+                "Tailwind",
                 "Encore",
-                "Protect",
-                "Tailwind"
-              ]
-            },
-            {
-              "species": "Heatran",
-              "item": "Heatranite",
-              "ability": "Flash Fire",
-              "alignment": "Modest",
-              "moves": [
-                "Heat Wave",
-                "Earth Power",
-                "Power Gem",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Rillaboom",
-              "item": "Assault Vest",
-              "ability": "Grassy Surge",
-              "alignment": "Adamant",
-              "moves": [
-                "Wood Hammer",
-                "Grassy Glide",
-                "Fake Out",
-                "High Horsepower"
-              ]
-            },
-            {
-              "species": "Gholdengo",
-              "item": "Life Orb",
-              "ability": "Good as Gold",
-              "alignment": "Modest",
-              "moves": [
-                "Make It Rain",
-                "Shadow Ball",
-                "Nasty Plot",
                 "Protect"
               ]
             }
@@ -169,132 +2071,18 @@
         },
         {
           "place": 3,
-          "player": "rainbuckets",
+          "player": "Altkyle",
           "mons": [
             {
               "species": "Salamence",
               "item": "Salamencite",
               "ability": "Intimidate",
-              "alignment": "Jolly",
-              "moves": [
-                "Protect",
-                "Breaking Swipe",
-                "Double-Edge",
-                "Tailwind"
-              ]
-            },
-            {
-              "species": "Tyranitar",
-              "item": "Assault Vest",
-              "ability": "Sand Stream",
-              "alignment": "Adamant",
-              "moves": [
-                "Rock Slide",
-                "Knock Off",
-                "Snarl",
-                "Low Kick"
-              ]
-            },
-            {
-              "species": "Excadrill",
-              "item": "Focus Sash",
-              "ability": "Sand Rush",
-              "alignment": "Adamant",
-              "moves": [
-                "Protect",
-                "High Horsepower",
-                "Iron Head",
-                "Rock Slide"
-              ]
-            },
-            {
-              "species": "Milotic",
-              "item": "Leftovers",
-              "ability": "Competitive",
-              "alignment": "Bold",
-              "moves": [
-                "Protect",
-                "Scald",
-                "Ice Beam",
-                "Haze"
-              ]
-            },
-            {
-              "species": "Grimmsnarl",
-              "item": "Light Clay",
-              "ability": "Prankster",
-              "alignment": "Sassy",
-              "moves": [
-                "Spirit Break",
-                "Light Screen",
-                "Reflect",
-                "Parting Shot"
-              ]
-            },
-            {
-              "species": "Sinistcha",
-              "item": "Sitrus Berry",
-              "ability": "Hospitality",
-              "alignment": "Calm",
-              "moves": [
-                "Protect",
-                "Matcha Gotcha",
-                "Rage Powder",
-                "Trick Room"
-              ]
-            }
-          ]
-        },
-        {
-          "place": 4,
-          "player": "PotatoThingy",
-          "mons": [
-            {
-              "species": "Heatran",
-              "item": "Heatranite",
-              "ability": "Flash Fire",
-              "alignment": "Modest",
-              "moves": [
-                "Heat Wave",
-                "Flash Cannon",
-                "Power Gem",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Tatsugiri",
-              "item": "Tatsugirinite",
-              "ability": "Commander",
               "alignment": "Timid",
               "moves": [
-                "Muddy Water",
+                "Hyper Voice",
                 "Draco Meteor",
-                "Icy Wind",
+                "Tailwind",
                 "Protect"
-              ]
-            },
-            {
-              "species": "Rillaboom",
-              "item": "Assault Vest",
-              "ability": "Grassy Surge",
-              "alignment": "Adamant",
-              "moves": [
-                "Wood Hammer",
-                "Grassy Glide",
-                "High Horsepower",
-                "Fake Out"
-              ]
-            },
-            {
-              "species": "Incineroar",
-              "item": "Sitrus Berry",
-              "ability": "Intimidate",
-              "alignment": "Adamant",
-              "moves": [
-                "Flare Blitz",
-                "Darkest Lariat",
-                "Parting Shot",
-                "Fake Out"
               ]
             },
             {
@@ -303,97 +2091,9 @@
               "ability": "Unburden",
               "alignment": "Adamant",
               "moves": [
-                "Close Combat",
                 "Dire Claw",
-                "Fake Out",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Dondozo",
-              "item": "Leftovers",
-              "ability": "Unaware",
-              "alignment": "Adamant",
-              "moves": [
-                "Wave Crash",
-                "Order Up",
-                "Body Press",
-                "Protect"
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "6ad8f1978a8383117e3f0c28",
-      "name": "Alpensee Tour (Reg M-D) #86",
-      "date": "2026-12-02T18:00:00.000Z",
-      "format": "Reg M-D",
-      "playerCount": 116,
-      "url": "https://play.limitlesstcg.com/tournament/6ad8f1978a8383117e3f0c28",
-      "placements": [
-        {
-          "place": 1,
-          "player": "Magic_rana",
-          "mons": [
-            {
-              "species": "Regirock",
-              "item": "Grassy Seed",
-              "ability": "Clear Body",
-              "alignment": "Impish",
-              "moves": [
-                "Rock Slide",
-                "Body Press",
-                "Protect",
-                "Iron Defense"
-              ]
-            },
-            {
-              "species": "Rillaboom",
-              "item": "Assault Vest",
-              "ability": "Grassy Surge",
-              "alignment": "Adamant",
-              "moves": [
-                "Fake Out",
-                "U-turn",
-                "Grassy Glide",
-                "Wood Hammer"
-              ]
-            },
-            {
-              "species": "Floette-Eternal",
-              "item": "Floettite",
-              "ability": "Flower Veil",
-              "alignment": "Modest",
-              "moves": [
-                "Moonblast",
-                "Draining Kiss",
-                "Calm Mind",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Incineroar",
-              "item": "Sitrus Berry",
-              "ability": "Intimidate",
-              "alignment": "Careful",
-              "moves": [
-                "Parting Shot",
-                "Fake Out",
-                "Throat Chop",
-                "Flare Blitz"
-              ]
-            },
-            {
-              "species": "Basculegion",
-              "item": "Focus Sash",
-              "ability": "Adaptability",
-              "alignment": "Adamant",
-              "moves": [
-                "Last Respects",
-                "Liquidation",
-                "Aqua Jet",
+                "Close Combat",
+                "Acrobatics",
                 "Protect"
               ]
             },
@@ -403,17 +2103,209 @@
               "ability": "Lightning Rod",
               "alignment": "Timid",
               "moves": [
-                "Zap Cannon",
                 "Fake Out",
+                "Zap Cannon",
                 "Focus Blast",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Arcanine-Hisui",
+              "item": "Focus Sash",
+              "ability": "Rock Head",
+              "alignment": "Jolly",
+              "moves": [
+                "Flare Blitz",
+                "Head Smash",
+                "Extreme Speed",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Iron Head",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Wood Hammer",
+                "Grassy Glide",
+                "High Horsepower"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 4,
+          "player": "KB BUSH",
+          "mons": [
+            {
+              "species": "Sneasler",
+              "item": "Psychic Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Dire Claw",
+                "Close Combat",
+                "Rock Slide",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Indeedee",
+              "item": "Rocky Helmet",
+              "ability": "Psychic Surge",
+              "alignment": "Bold",
+              "moves": [
+                "Follow Me",
+                "Helping Hand",
+                "Psychic",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Gengar",
+              "item": "Gengarite",
+              "ability": "Cursed Body",
+              "alignment": "Timid",
+              "moves": [
+                "Substitute",
+                "Shadow Ball",
+                "Sludge Bomb",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Primarina",
+              "item": "Choice Specs",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Dazzling Gleam",
+                "Moonblast",
+                "Haze"
+              ]
+            },
+            {
+              "species": "Volcarona",
+              "item": "Focus Sash",
+              "ability": "Flame Body",
+              "alignment": "Timid",
+              "moves": [
+                "Overheat",
+                "Rage Powder",
+                "Struggle Bug",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Garchompite Z",
+              "ability": "Rough Skin",
+              "alignment": "Modest",
+              "moves": [
+                "Draco Meteor",
+                "Earth Power",
+                "Power Gem",
                 "Protect"
               ]
             }
           ]
         },
         {
-          "place": 2,
-          "player": "liamvgc1",
+          "place": 5,
+          "player": "Owe",
+          "mons": [
+            {
+              "species": "Basculegion",
+              "item": "Focus Sash",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Wave Crash",
+                "Last Respects",
+                "Aqua Jet",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Iron Head",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Froslass",
+              "item": "Froslassite",
+              "ability": "Cursed Body",
+              "alignment": "Timid",
+              "moves": [
+                "Blizzard",
+                "Shadow Ball",
+                "Aurora Veil",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Jolly",
+              "moves": [
+                "Close Combat",
+                "Gunk Shot",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Intimidate",
+              "alignment": "Modest",
+              "moves": [
+                "Tailwind",
+                "Hyper Voice",
+                "Draco Meteor",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Heatran",
+              "item": "Shuca Berry",
+              "ability": "Flash Fire",
+              "alignment": "Modest",
+              "moves": [
+                "Heat Wave",
+                "Earth Power",
+                "Substitute",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 6,
+          "player": "Fcjavic",
           "mons": [
             {
               "species": "Charizard",
@@ -428,27 +2320,427 @@
               ]
             },
             {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Moonblast",
+                "Dazzling Gleam",
+                "Light of Ruin"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Chople Berry",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Iron Head",
+                "Sucker Punch",
+                "Low Kick"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Assault Vest",
+              "ability": "Rough Skin",
+              "alignment": "Adamant",
+              "moves": [
+                "Stomping Tantrum",
+                "Rock Slide",
+                "Earthquake",
+                "Dragon Claw"
+              ]
+            },
+            {
               "species": "Whimsicott",
               "item": "Focus Sash",
               "ability": "Prankster",
               "alignment": "Timid",
               "moves": [
                 "Moonblast",
-                "Encore",
                 "Tailwind",
+                "Encore",
                 "Protect"
               ]
             },
             {
-              "species": "Glimmora",
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Gunk Shot",
+                "Rock Tomb",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 7,
+          "player": "StoneStormVGC",
+          "mons": [
+            {
+              "species": "Sneasler",
+              "item": "Focus Sash",
+              "ability": "Poison Touch",
+              "alignment": "Jolly",
+              "moves": [
+                "Dire Claw",
+                "Close Combat",
+                "Fake Out",
+                "Quick Guard"
+              ]
+            },
+            {
+              "species": "Delphox",
+              "item": "Delphoxite",
+              "ability": "Blaze",
+              "alignment": "Timid",
+              "moves": [
+                "Heat Wave",
+                "Psyshock",
+                "Nasty Plot",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Tatsugiri",
+              "item": "Tatsugirinite",
+              "ability": "Storm Drain",
+              "alignment": "Timid",
+              "moves": [
+                "Dragon Pulse",
+                "Muddy Water",
+                "Nasty Plot",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sinistcha",
+              "item": "Sitrus Berry",
+              "ability": "Hospitality",
+              "alignment": "Calm",
+              "moves": [
+                "Matcha Gotcha",
+                "Rage Powder",
+                "Life Dew",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
               "item": "Life Orb",
-              "ability": "Toxic Debris",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Swords Dance",
+                "Sucker Punch",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Grimmsnarl",
+              "item": "Light Clay",
+              "ability": "Prankster",
+              "alignment": "Relaxed",
+              "moves": [
+                "Spirit Break",
+                "Reflect",
+                "Parting Shot",
+                "Light Screen"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 8,
+          "player": "sempra",
+          "mons": [
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
               "alignment": "Modest",
               "moves": [
-                "Power Gem",
+                "Weather Ball",
+                "Heat Wave",
+                "Ancient Power",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Focus Sash",
+              "ability": "Chlorophyll",
+              "alignment": "Timid",
+              "moves": [
                 "Sludge Bomb",
+                "Leaf Storm",
+                "Sleep Powder",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Chople Berry",
+              "ability": "Intimidate",
+              "alignment": "Brave",
+              "moves": [
+                "Fake Out",
+                "Flare Blitz",
+                "Darkest Lariat",
+                "Parting Shot"
+              ]
+            },
+            {
+              "species": "Annihilape",
+              "item": "Assault Vest",
+              "ability": "Defiant",
+              "alignment": "Brave",
+              "moves": [
+                "Drain Punch",
+                "Rage Fist",
+                "Gunk Shot",
+                "Ice Punch"
+              ]
+            },
+            {
+              "species": "Farigiraf",
+              "item": "Sitrus Berry",
+              "ability": "Armor Tail",
+              "alignment": "Calm",
+              "moves": [
+                "Psychic",
+                "Beat Up",
+                "Trick Room",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Primarina",
+              "item": "Choice Specs",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Moonblast",
+                "Dazzling Gleam",
+                "Hyper Voice",
+                "Energy Ball"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6b1f0a51d3a8bbad63669195",
+      "name": "VGC Argentina - Online #2 Circuito Nacional 2027",
+      "date": "2026-12-27T14:00:00.000Z",
+      "format": "Reg M-D",
+      "playerCount": 71,
+      "url": "https://play.limitlesstcg.com/tournament/6b1f0a51d3a8bbad63669195",
+      "placements": [
+        {
+          "place": 1,
+          "player": "tobías fioranelli",
+          "mons": [
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
+              "alignment": "Modest",
+              "moves": [
+                "Heat Wave",
+                "Weather Ball",
+                "Protect",
+                "Scorching Sands"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Life Orb",
+              "ability": "Chlorophyll",
+              "alignment": "Modest",
+              "moves": [
+                "Sludge Bomb",
+                "Leaf Storm",
                 "Earth Power",
-                "Spiky Shield"
+                "Protect"
+              ]
+            },
+            {
+              "species": "Toxapex",
+              "item": "Leftovers",
+              "ability": "Regenerator",
+              "alignment": "Bold",
+              "moves": [
+                "Baneful Bunker",
+                "Toxic",
+                "Wide Guard",
+                "Infestation"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Impish",
+              "moves": [
+                "Fake Out",
+                "Parting Shot",
+                "Throat Chop",
+                "Flare Blitz"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Choice Scarf",
+              "ability": "Rough Skin",
+              "alignment": "Adamant",
+              "moves": [
+                "Dragon Claw",
+                "Stomping Tantrum",
+                "Earthquake",
+                "Rock Slide"
+              ]
+            },
+            {
+              "species": "Sylveon",
+              "item": "Fairy Feather",
+              "ability": "Pixilate",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Yawn",
+                "Quick Attack",
+                "Detect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 2,
+          "player": "Nicolas Romano",
+          "mons": [
+            {
+              "species": "Basculegion",
+              "item": "Focus Sash",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Last Respects",
+                "Aqua Jet",
+                "Wave Crash",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Jolly",
+              "moves": [
+                "Close Combat",
+                "Protect",
+                "Fake Out",
+                "Gunk Shot"
+              ]
+            },
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Intimidate",
+              "alignment": "Timid",
+              "moves": [
+                "Protect",
+                "Hyper Voice",
+                "Draco Meteor",
+                "Tailwind"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Sucker Punch",
+                "Kowtow Cleave",
+                "Iron Head",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Primarina",
+              "item": "Leftovers",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Hyper Voice",
+                "Moonblast",
+                "Calm Mind"
+              ]
+            },
+            {
+              "species": "Archaludon",
+              "item": "Assault Vest",
+              "ability": "Stamina",
+              "alignment": "Modest",
+              "moves": [
+                "Electro Shot",
+                "Snarl",
+                "Draco Meteor",
+                "Aura Sphere"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 3,
+          "player": "Daiky daikyh",
+          "mons": [
+            {
+              "species": "Whimsicott",
+              "item": "Focus Sash",
+              "ability": "Prankster",
+              "alignment": "Timid",
+              "moves": [
+                "Protect",
+                "Tailwind",
+                "Moonblast",
+                "Encore"
+              ]
+            },
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Heat Wave",
+                "Scorching Sands",
+                "Weather Ball"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Life Orb",
+              "ability": "Rough Skin",
+              "alignment": "Jolly",
+              "moves": [
+                "Protect",
+                "Rock Slide",
+                "Dragon Claw",
+                "Stomping Tantrum"
               ]
             },
             {
@@ -457,63 +2749,129 @@
               "ability": "Flower Veil",
               "alignment": "Modest",
               "moves": [
+                "Protect",
                 "Moonblast",
                 "Dazzling Gleam",
-                "Light of Ruin",
-                "Protect"
+                "Light of Ruin"
               ]
             },
             {
-              "species": "Indeedee",
-              "item": "Psychic Seed",
-              "ability": "Psychic Surge",
-              "alignment": "Bold",
+              "species": "Basculegion",
+              "item": "Choice Band",
+              "ability": "Adaptability",
+              "alignment": "Adamant",
               "moves": [
-                "Psychic",
-                "Trick Room",
-                "Follow Me",
-                "Imprison"
+                "Last Respects",
+                "Wave Crash",
+                "Aqua Jet",
+                "Flip Turn"
               ]
             },
             {
-              "species": "Regidrago",
-              "item": "Choice Scarf",
-              "ability": "Dragon's Maw",
-              "alignment": "Modest",
+              "species": "Kingambit",
+              "item": "Assault Vest",
+              "ability": "Defiant",
+              "alignment": "Adamant",
               "moves": [
-                "Dragon Energy",
-                "Draco Meteor",
-                "Earth Power",
-                "Breaking Swipe"
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Iron Head",
+                "Low Kick"
               ]
             }
           ]
         },
         {
-          "place": 3,
-          "player": "MichaelderBeste",
+          "place": 4,
+          "player": "Agustin Fiorini",
           "mons": [
             {
-              "species": "Heatran",
-              "item": "Leftovers",
-              "ability": "Flash Fire",
-              "alignment": "Modest",
+              "species": "Regieleki",
+              "item": "Focus Sash",
+              "ability": "Transistor",
+              "alignment": "Timid",
               "moves": [
-                "Magma Storm",
-                "Earth Power",
-                "Substitute",
+                "Electroweb",
+                "Thunderbolt",
+                "Screech",
                 "Protect"
               ]
             },
             {
-              "species": "Primarina",
-              "item": "Sitrus Berry",
-              "ability": "Liquid Voice",
+              "species": "Staraptor",
+              "item": "Staraptite",
+              "ability": "Intimidate",
+              "alignment": "Jolly",
+              "moves": [
+                "Close Combat",
+                "Brave Bird",
+                "Roost",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Dragapult",
+              "item": "Choice Band",
+              "ability": "Clear Body",
+              "alignment": "Adamant",
+              "moves": [
+                "Dragon Darts",
+                "Phantom Force",
+                "Steel Wing",
+                "U-turn"
+              ]
+            },
+            {
+              "species": "Glimmora",
+              "item": "Glimmoranite",
+              "ability": "Toxic Debris",
               "alignment": "Modest",
               "moves": [
-                "Hyper Voice",
-                "Moonblast",
-                "Haze",
+                "Power Gem",
+                "Earth Power",
+                "Sludge Bomb",
+                "Spiky Shield"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Assault Vest",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Iron Head",
+                "Sucker Punch",
+                "Low Kick"
+              ]
+            },
+            {
+              "species": "Volcarona",
+              "item": "Sitrus Berry",
+              "ability": "Flame Body",
+              "alignment": "Timid",
+              "moves": [
+                "Overheat",
+                "Struggle Bug",
+                "Tailwind",
+                "Rage Powder"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 5,
+          "player": "Francisco Kinaszuk",
+          "mons": [
+            {
+              "species": "Regieleki",
+              "item": "Focus Sash",
+              "ability": "Transistor",
+              "alignment": "Timid",
+              "moves": [
+                "Electroweb",
+                "Volt Switch",
+                "Thunderbolt",
                 "Protect"
               ]
             },
@@ -523,156 +2881,66 @@
               "ability": "Grassy Surge",
               "alignment": "Adamant",
               "moves": [
-                "Wood Hammer",
+                "Fake Out",
                 "Grassy Glide",
                 "High Horsepower",
-                "Fake Out"
+                "Wood Hammer"
               ]
             },
             {
-              "species": "Dragapult",
-              "item": "Life Orb",
-              "ability": "Clear Body",
-              "alignment": "Modest",
-              "moves": [
-                "Draco Meteor",
-                "Shadow Ball",
-                "Will-O-Wisp",
-                "Light Screen"
-              ]
-            },
-            {
-              "species": "Glimmora",
-              "item": "Glimmoranite",
-              "ability": "Toxic Debris",
-              "alignment": "Modest",
-              "moves": [
-                "Sludge Bomb",
-                "Power Gem",
-                "Earth Power",
-                "Spiky Shield"
-              ]
-            },
-            {
-              "species": "Staraptor",
-              "item": "Staraptite",
-              "ability": "Intimidate",
-              "alignment": "Jolly",
-              "moves": [
-                "Brave Bird",
-                "Close Combat",
-                "Tailwind",
-                "Protect"
-              ]
-            }
-          ]
-        },
-        {
-          "place": 4,
-          "player": "tenki",
-          "mons": [
-            {
-              "species": "Sneasler",
-              "item": "Psychic Seed",
-              "ability": "Unburden",
+              "species": "Blaziken",
+              "item": "Blazikenite",
+              "ability": "Speed Boost",
               "alignment": "Adamant",
               "moves": [
                 "Close Combat",
-                "Dire Claw",
-                "Throat Chop",
-                "Protect"
+                "Flare Blitz",
+                "Detect",
+                "Rock Slide"
+              ]
+            },
+            {
+              "species": "Farigiraf",
+              "item": "Sitrus Berry",
+              "ability": "Armor Tail",
+              "alignment": "Calm",
+              "moves": [
+                "Trick Room",
+                "Helping Hand",
+                "Protect",
+                "Psychic"
               ]
             },
             {
               "species": "Primarina",
-              "item": "Assault Vest",
+              "item": "Choice Specs",
               "ability": "Liquid Voice",
               "alignment": "Modest",
               "moves": [
                 "Hyper Voice",
                 "Dazzling Gleam",
-                "Energy Ball",
-                "Aqua Jet"
+                "Moonblast",
+                "Hydro Cannon"
               ]
             },
             {
-              "species": "Armarouge",
-              "item": "Weakness Policy",
-              "ability": "Weak Armor",
-              "alignment": "Modest",
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
               "moves": [
-                "Heat Wave",
-                "Expanding Force",
-                "Stored Power",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Dragonite",
-              "item": "Dragoninite",
-              "ability": "Multiscale",
-              "alignment": "Modest",
-              "moves": [
-                "Dragon Pulse",
-                "Hydro Pump",
-                "Haze",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Heliolisk",
-              "item": "Focus Sash",
-              "ability": "Dry Skin",
-              "alignment": "Timid",
-              "moves": [
-                "Thunderbolt",
-                "Hyper Voice",
-                "Ally Switch",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Indeedee",
-              "item": "Rocky Helmet",
-              "ability": "Psychic Surge",
-              "alignment": "Bold",
-              "moves": [
-                "Psychic",
-                "Follow Me",
-                "Helping Hand",
-                "Trick Room"
+                "Knock Off",
+                "Iron Head",
+                "Protect",
+                "Sucker Punch"
               ]
             }
           ]
         },
         {
-          "place": 5,
-          "player": "DarthGlacies",
+          "place": 6,
+          "player": "Francisco Lorences",
           "mons": [
-            {
-              "species": "Pelipper",
-              "item": "Choice Scarf",
-              "ability": "Drizzle",
-              "alignment": "Timid",
-              "moves": [
-                "Weather Ball",
-                "Hurricane",
-                "Surf",
-                "Icy Wind"
-              ]
-            },
-            {
-              "species": "Tatsugiri",
-              "item": "Tatsugirinite",
-              "ability": "Storm Drain",
-              "alignment": "Timid",
-              "moves": [
-                "Muddy Water",
-                "Draco Meteor",
-                "Dragon Pulse",
-                "Protect"
-              ]
-            },
             {
               "species": "Whimsicott",
               "item": "Focus Sash",
@@ -680,9 +2948,289 @@
               "alignment": "Timid",
               "moves": [
                 "Moonblast",
-                "Encore",
                 "Tailwind",
+                "Encore",
                 "Protect"
+              ]
+            },
+            {
+              "species": "Regidrago",
+              "item": "Life Orb",
+              "ability": "Dragon's Maw",
+              "alignment": "Timid",
+              "moves": [
+                "Dragon Energy",
+                "Earth Power",
+                "Draco Meteor",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Indeedee",
+              "item": "Rocky Helmet",
+              "ability": "Psychic Surge",
+              "alignment": "Relaxed",
+              "moves": [
+                "Follow Me",
+                "Psychic",
+                "Helping Hand",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Psychic Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Gunk Shot",
+                "Rock Slide",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Metagross",
+              "item": "Metagrossite",
+              "ability": "Clear Body",
+              "alignment": "Adamant",
+              "moves": [
+                "Steel Roller",
+                "Psychic Fangs",
+                "Stomping Tantrum",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
+              "alignment": "Modest",
+              "moves": [
+                "Heat Wave",
+                "Weather Ball",
+                "Scorching Sands",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 7,
+          "player": "José Vaccaloni",
+          "mons": [
+            {
+              "species": "Gengar",
+              "item": "Gengarite",
+              "ability": "Cursed Body",
+              "alignment": "Modest",
+              "moves": [
+                "Sludge Bomb",
+                "Shadow Ball",
+                "Perish Song",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Dazzling Gleam",
+                "Draining Kiss",
+                "Calm Mind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Chople Berry",
+              "ability": "Intimidate",
+              "alignment": "Sassy",
+              "moves": [
+                "Protect",
+                "Flare Blitz",
+                "Parting Shot",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Occa Berry",
+              "ability": "Grassy Surge",
+              "alignment": "Sassy",
+              "moves": [
+                "Grassy Glide",
+                "Fake Out",
+                "U-turn",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Grassy Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Gunk Shot",
+                "Acrobatics",
+                "Close Combat",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Swords Dance",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 8,
+          "player": "Luca Castillo",
+          "mons": [
+            {
+              "species": "Mawile",
+              "item": "Mawilite",
+              "ability": "Intimidate",
+              "alignment": "Brave",
+              "moves": [
+                "Play Rough",
+                "Rock Slide",
+                "Sucker Punch",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Farigiraf",
+              "item": "Sitrus Berry",
+              "ability": "Armor Tail",
+              "alignment": "Bold",
+              "moves": [
+                "Trick Room",
+                "Helping Hand",
+                "Psychic",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Dragapult",
+              "item": "Choice Band",
+              "ability": "Clear Body",
+              "alignment": "Adamant",
+              "moves": [
+                "Dragon Darts",
+                "Dragon Claw",
+                "Phantom Force",
+                "U-turn"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Encore",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Grassy Glide",
+                "Wood Hammer",
+                "High Horsepower"
+              ]
+            },
+            {
+              "species": "Torkoal",
+              "item": "Life Orb",
+              "ability": "Drought",
+              "alignment": "Quiet",
+              "moves": [
+                "Weather Ball",
+                "Earth Power",
+                "Heat Wave",
+                "Protect"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6b3080b205a20e299439bcbd",
+      "name": "Outlanders Trainers' Camp: Encampment #5",
+      "date": "2026-12-27T11:30:00.000Z",
+      "format": "Reg M-D",
+      "playerCount": 18,
+      "url": "https://play.limitlesstcg.com/tournament/6b3080b205a20e299439bcbd",
+      "placements": [
+        {
+          "place": 1,
+          "player": "Speqtral09",
+          "mons": [
+            {
+              "species": "Golisopod",
+              "item": "Golisopite",
+              "ability": "Emergency Exit",
+              "alignment": "Adamant",
+              "moves": [
+                "Iron Head",
+                "Leech Life",
+                "Sucker Punch",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite X",
+              "ability": "Lightning Rod",
+              "alignment": "Jolly",
+              "moves": [
+                "Fake Out",
+                "Volt Tackle",
+                "Volt Switch",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Electric Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Dire Claw",
+                "Close Combat",
+                "Swords Dance",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Archaludon",
+              "item": "Assault Vest",
+              "ability": "Stamina",
+              "alignment": "Bold",
+              "moves": [
+                "Electro Shot",
+                "Draco Meteor",
+                "Flash Cannon",
+                "Aura Sphere"
               ]
             },
             {
@@ -698,135 +3246,33 @@
               ]
             },
             {
-              "species": "Garchomp",
-              "item": "Life Orb",
-              "ability": "Rough Skin",
-              "alignment": "Jolly",
+              "species": "Pelipper",
+              "item": "Damp Rock",
+              "ability": "Drizzle",
+              "alignment": "Bold",
               "moves": [
-                "Stomping Tantrum",
-                "Rock Slide",
-                "Dragon Claw",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Metagross",
-              "item": "Metagrossite",
-              "ability": "Clear Body",
-              "alignment": "Adamant",
-              "moves": [
-                "Iron Head",
-                "Psychic Fangs",
-                "Ice Punch",
-                "Protect"
-              ]
-            }
-          ]
-        },
-        {
-          "place": 6,
-          "player": "dialghite",
-          "mons": [
-            {
-              "species": "Whimsicott",
-              "item": "Focus Sash",
-              "ability": "Prankster",
-              "alignment": "Timid",
-              "moves": [
-                "Moonblast",
-                "Tailwind",
-                "Encore",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Regidrago",
-              "item": "Life Orb",
-              "ability": "Dragon's Maw",
-              "alignment": "Timid",
-              "moves": [
-                "Dragon Energy",
-                "Draco Meteor",
-                "Earth Power",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Registeel",
-              "item": "Leftovers",
-              "ability": "Clear Body",
-              "alignment": "Impish",
-              "moves": [
-                "Heavy Slam",
-                "Body Press",
-                "Iron Defense",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Charizard",
-              "item": "Charizardite Y",
-              "ability": "Blaze",
-              "alignment": "Modest",
-              "moves": [
-                "Heat Wave",
                 "Weather Ball",
-                "Scorching Sands",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Rillaboom",
-              "item": "Assault Vest",
-              "ability": "Grassy Surge",
-              "alignment": "Adamant",
-              "moves": [
-                "Wood Hammer",
-                "Grassy Glide",
-                "High Horsepower",
-                "Fake Out"
-              ]
-            },
-            {
-              "species": "Terrakion",
-              "item": "Choice Band",
-              "ability": "Justified",
-              "alignment": "Jolly",
-              "moves": [
-                "Rock Slide",
-                "Close Combat",
-                "Iron Head",
-                "High Horsepower"
+                "Hurricane",
+                "Tailwind",
+                "Wide Guard"
               ]
             }
           ]
         },
         {
-          "place": 7,
-          "player": "HeatranVGC",
+          "place": 2,
+          "player": "FantaPoke",
           "mons": [
             {
-              "species": "Staraptor",
-              "item": "Staraptite",
-              "ability": "Intimidate",
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
               "alignment": "Jolly",
               "moves": [
-                "Close Combat",
-                "Brave Bird",
-                "Tailwind",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Heatran",
-              "item": "Life Orb",
-              "ability": "Flash Fire",
-              "alignment": "Modest",
-              "moves": [
-                "Heat Wave",
-                "Earth Power",
-                "Flash Cannon",
-                "Protect"
+                "Aqua Jet",
+                "Last Respects",
+                "Wave Crash",
+                "Flip Turn"
               ]
             },
             {
@@ -835,176 +3281,10 @@
               "ability": "Grassy Surge",
               "alignment": "Adamant",
               "moves": [
-                "Wood Hammer",
-                "Grassy Glide",
+                "Fake Out",
                 "High Horsepower",
-                "Fake Out"
-              ]
-            },
-            {
-              "species": "Raichu",
-              "item": "Raichunite Y",
-              "ability": "Lightning Rod",
-              "alignment": "Timid",
-              "moves": [
-                "Zap Cannon",
-                "Focus Blast",
-                "Fake Out",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Farigiraf",
-              "item": "Sitrus Berry",
-              "ability": "Armor Tail",
-              "alignment": "Calm",
-              "moves": [
-                "Psychic",
-                "Roar",
-                "Helping Hand",
-                "Trick Room"
-              ]
-            },
-            {
-              "species": "Sylveon",
-              "item": "Choice Specs",
-              "ability": "Pixilate",
-              "alignment": "Modest",
-              "moves": [
-                "Hyper Voice",
-                "Hyper Beam",
-                "Moonblast",
-                "Quick Attack"
-              ]
-            }
-          ]
-        },
-        {
-          "place": 8,
-          "player": "ARegularGuy",
-          "mons": [
-            {
-              "species": "Froslass",
-              "item": "Froslassite",
-              "ability": "Cursed Body",
-              "alignment": "Timid",
-              "moves": [
-                "Blizzard",
-                "Shadow Ball",
-                "Aurora Veil",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Regieleki",
-              "item": "Focus Sash",
-              "ability": "Transistor",
-              "alignment": "Timid",
-              "moves": [
-                "Thunderbolt",
-                "Volt Switch",
-                "Electroweb",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Heatran",
-              "item": "Shuca Berry",
-              "ability": "Flash Fire",
-              "alignment": "Modest",
-              "moves": [
-                "Heat Wave",
-                "Earth Power",
-                "Substitute",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Kingambit",
-              "item": "Assault Vest",
-              "ability": "Defiant",
-              "alignment": "Adamant",
-              "moves": [
-                "Assurance",
-                "Sucker Punch",
-                "Iron Head",
-                "Low Kick"
-              ]
-            },
-            {
-              "species": "Rillaboom",
-              "item": "Miracle Seed",
-              "ability": "Grassy Surge",
-              "alignment": "Adamant",
-              "moves": [
                 "Grassy Glide",
-                "Wood Hammer",
-                "High Horsepower",
-                "Fake Out"
-              ]
-            },
-            {
-              "species": "Sneasler",
-              "item": "Grassy Seed",
-              "ability": "Unburden",
-              "alignment": "Adamant",
-              "moves": [
-                "Close Combat",
-                "Dire Claw",
-                "Acrobatics",
-                "Protect"
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "6afd9c84ee43ef7891477ea1",
-      "name": "Chilled Beans - M-D VGC Testfire 4x Heatran Prizes",
-      "date": "2026-12-02T18:00:00.000Z",
-      "format": "Reg M-D",
-      "playerCount": 20,
-      "url": "https://play.limitlesstcg.com/tournament/6afd9c84ee43ef7891477ea1",
-      "placements": [
-        {
-          "place": 1,
-          "player": "CueshiSsj",
-          "mons": [
-            {
-              "species": "Latias",
-              "item": "Latiasite",
-              "ability": "Levitate",
-              "alignment": "Timid",
-              "moves": [
-                "Protect",
-                "Mist Ball",
-                "Tailwind",
-                "Dragon Pulse"
-              ]
-            },
-            {
-              "species": "Rillaboom",
-              "item": "Assault Vest",
-              "ability": "Grassy Surge",
-              "alignment": "Adamant",
-              "moves": [
-                "Grassy Glide",
-                "Wood Hammer",
-                "Fake Out",
-                "U-turn"
-              ]
-            },
-            {
-              "species": "Incineroar",
-              "item": "Sitrus Berry",
-              "ability": "Intimidate",
-              "alignment": "Impish",
-              "moves": [
-                "Fake Out",
-                "Darkest Lariat",
-                "Flare Blitz",
-                "Parting Shot"
+                "Wood Hammer"
               ]
             },
             {
@@ -1013,166 +3293,142 @@
               "ability": "Flower Veil",
               "alignment": "Modest",
               "moves": [
+                "Protect",
                 "Moonblast",
                 "Dazzling Gleam",
-                "Calm Mind",
-                "Protect"
+                "Calm Mind"
               ]
             },
             {
-              "species": "Gholdengo",
-              "item": "Choice Specs",
-              "ability": "Good as Gold",
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Fake Out",
+                "Protect",
+                "Gunk Shot"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Garchompite Z",
+              "ability": "Rough Skin",
               "alignment": "Modest",
               "moves": [
-                "Make It Rain",
-                "Shadow Ball",
-                "Power Gem",
-                "Thunderbolt"
-              ]
-            },
-            {
-              "species": "Terrakion",
-              "item": "Life Orb",
-              "ability": "Justified",
-              "alignment": "Jolly",
-              "moves": [
-                "Rock Slide",
-                "Close Combat",
-                "High Horsepower",
-                "Protect"
-              ]
-            }
-          ]
-        },
-        {
-          "place": 2,
-          "player": "JayWarwick",
-          "mons": [
-            {
-              "species": "Delphox",
-              "item": "Delphoxite",
-              "ability": "Blaze",
-              "alignment": "Timid",
-              "moves": [
-                "Heat Wave",
-                "Psyshock",
-                "Nasty Plot",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Staraptor",
-              "item": "Staraptite",
-              "ability": "Intimidate",
-              "alignment": "Jolly",
-              "moves": [
-                "Brave Bird",
-                "Close Combat",
-                "Roost",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Regidrago",
-              "item": "Dragon Fang",
-              "ability": "Dragon's Maw",
-              "alignment": "Timid",
-              "moves": [
-                "Dragon Energy",
+                "Protect",
                 "Draco Meteor",
                 "Earth Power",
-                "Protect"
+                "Power Gem"
               ]
             },
             {
-              "species": "Gholdengo",
-              "item": "Life Orb",
-              "ability": "Good as Gold",
-              "alignment": "Timid",
-              "moves": [
-                "Make It Rain",
-                "Shadow Ball",
-                "Nasty Plot",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Whimsicott",
-              "item": "Focus Sash",
-              "ability": "Prankster",
-              "alignment": "Timid",
-              "moves": [
-                "Moonblast",
-                "Tailwind",
-                "Light Screen",
-                "Fake Tears"
-              ]
-            },
-            {
-              "species": "Farigiraf",
+              "species": "Incineroar",
               "item": "Sitrus Berry",
-              "ability": "Armor Tail",
-              "alignment": "Bold",
+              "ability": "Intimidate",
+              "alignment": "Impish",
               "moves": [
-                "Psychic",
-                "Thunderbolt",
-                "Helping Hand",
-                "Trick Room"
+                "Flare Blitz",
+                "Fake Out",
+                "Parting Shot",
+                "Darkest Lariat"
               ]
             }
           ]
         },
         {
           "place": 3,
-          "player": "yukimoth",
+          "player": "tanghe",
           "mons": [
             {
               "species": "Salamence",
               "item": "Salamencite",
               "ability": "Intimidate",
-              "alignment": "Timid",
+              "alignment": "Modest",
               "moves": [
                 "Hyper Voice",
                 "Draco Meteor",
-                "Tailwind",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Froslass",
-              "item": "Froslassite",
-              "ability": "Cursed Body",
-              "alignment": "Modest",
-              "moves": [
-                "Blizzard",
-                "Shadow Ball",
-                "Aurora Veil",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Heatran",
-              "item": "Life Orb",
-              "ability": "Flash Fire",
-              "alignment": "Modest",
-              "moves": [
-                "Heat Wave",
-                "Flash Cannon",
-                "Earth Power",
+                "Flamethrower",
                 "Protect"
               ]
             },
             {
               "species": "Rillaboom",
-              "item": "Assault Vest",
+              "item": "Life Orb",
               "ability": "Grassy Surge",
               "alignment": "Adamant",
               "moves": [
-                "Grassy Glide",
                 "Wood Hammer",
+                "Grassy Glide",
                 "High Horsepower",
                 "Fake Out"
+              ]
+            },
+            {
+              "species": "Talonflame",
+              "item": "Expert Belt",
+              "ability": "Gale Wings",
+              "alignment": "Jolly",
+              "moves": [
+                "Flare Blitz",
+                "Dual Wingbeat",
+                "Tailwind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Lucario",
+              "item": "Lucarionite Z",
+              "ability": "Inner Focus",
+              "alignment": "Timid",
+              "moves": [
+                "Aura Sphere",
+                "Flash Cannon",
+                "Nasty Plot",
+                "Detect"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Assault Vest",
+              "ability": "Rough Skin",
+              "alignment": "Adamant",
+              "moves": [
+                "Dragon Claw",
+                "Stomping Tantrum",
+                "Rock Slide",
+                "Poison Jab"
+              ]
+            },
+            {
+              "species": "Primarina",
+              "item": "Leftovers",
+              "ability": "Torrent",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Moonblast",
+                "Calm Mind",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 4,
+          "player": "Fhinn",
+          "mons": [
+            {
+              "species": "Regieleki",
+              "item": "Focus Sash",
+              "ability": "Transistor",
+              "alignment": "Timid",
+              "moves": [
+                "Volt Switch",
+                "Thunderbolt",
+                "Electroweb",
+                "Protect"
               ]
             },
             {
@@ -1188,22 +3444,380 @@
               ]
             },
             {
-              "species": "Basculegion",
-              "item": "Choice Band",
-              "ability": "Adaptability",
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
               "alignment": "Adamant",
               "moves": [
-                "Wave Crash",
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Swords Dance",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
                 "Last Respects",
+                "Wave Crash",
                 "Aqua Jet",
+                "Flip Turn"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Wood Hammer",
+                "Grassy Glide",
+                "High Horsepower",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Intimidate",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Draco Meteor",
+                "Flamethrower",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 5,
+          "player": "takumi_m",
+          "mons": [
+            {
+              "species": "Dondozo",
+              "item": "Leftovers",
+              "ability": "Unaware",
+              "alignment": "Impish",
+              "moves": [
+                "Wave Crash",
+                "Body Press",
+                "Earthquake",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Tatsugiri",
+              "item": "Tatsugirinite",
+              "ability": "Commander",
+              "alignment": "Timid",
+              "moves": [
+                "Dragon Pulse",
+                "Muddy Water",
+                "Protect",
+                "Helping Hand"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Iron Head",
+                "Sucker Punch",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Glimmora",
+              "item": "Focus Sash",
+              "ability": "Toxic Debris",
+              "alignment": "Timid",
+              "moves": [
+                "Sludge Bomb",
+                "Earth Power",
+                "Mortal Spin",
+                "Spiky Shield"
+              ]
+            },
+            {
+              "species": "Froslass",
+              "item": "Froslassite",
+              "ability": "Cursed Body",
+              "alignment": "Modest",
+              "moves": [
+                "Blizzard",
+                "Shadow Ball",
+                "Aurora Veil",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Regieleki",
+              "item": "Magnet",
+              "ability": "Transistor",
+              "alignment": "Timid",
+              "moves": [
+                "Thunderbolt",
+                "Electroweb",
+                "Volt Switch",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 6,
+          "player": "enrivgc",
+          "mons": [
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Moonblast",
+                "Draining Kiss",
+                "Calm Mind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Wood Hammer",
+                "Grassy Glide",
+                "High Horsepower",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Careful",
+              "moves": [
+                "Flare Blitz",
+                "Throat Chop",
+                "Fake Out",
+                "Parting Shot"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Grassy Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Gunk Shot",
+                "Rock Slide",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Wave Crash",
+                "Aqua Jet",
+                "Last Respects",
                 "Flip Turn"
               ]
             }
           ]
         },
         {
-          "place": 4,
-          "player": "Predator",
+          "place": 7,
+          "player": "Sasa96",
+          "mons": [
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Wood Hammer",
+                "Grassy Glide",
+                "High Horsepower",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Dazzling Gleam",
+                "Draining Kiss",
+                "Calm Mind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Relaxed",
+              "moves": [
+                "Flare Blitz",
+                "Fake Out",
+                "Parting Shot",
+                "Helping Hand"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
+              "alignment": "Jolly",
+              "moves": [
+                "Wave Crash",
+                "Last Respects",
+                "Flip Turn",
+                "Aqua Jet"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Dire Claw",
+                "Rock Slide",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 8,
+          "player": "Zia",
+          "mons": [
+            {
+              "species": "Primarina",
+              "item": "Leftovers",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Hyper Voice",
+                "Moonblast",
+                "Haze",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Wood Hammer",
+                "Grassy Glide",
+                "High Horsepower",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Careful",
+              "moves": [
+                "Flare Blitz",
+                "Throat Chop",
+                "Parting Shot",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Aerilate",
+              "alignment": "Timid",
+              "moves": [
+                "Hyper Voice",
+                "Draco Meteor",
+                "Tailwind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Grassy Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Dire Claw",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Black Glasses",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Sucker Punch",
+                "Iron Head",
+                "Protect"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6b3052d91778cf2281e83bd9",
+      "name": "🏆 Pokes Gratis LATAM Cup #0 | VGC Champions",
+      "date": "2026-12-27T02:35:00.000Z",
+      "format": "Reg M-D",
+      "playerCount": 26,
+      "url": "https://play.limitlesstcg.com/tournament/6b3052d91778cf2281e83bd9",
+      "placements": [
+        {
+          "place": 1,
+          "player": "kira43",
           "mons": [
             {
               "species": "Whimsicott",
@@ -1211,22 +3825,10 @@
               "ability": "Prankster",
               "alignment": "Timid",
               "moves": [
-                "Tailwind",
                 "Moonblast",
-                "Encore",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Regidrago",
-              "item": "Life Orb",
-              "ability": "Dragon's Maw",
-              "alignment": "Timid",
-              "moves": [
-                "Draco Meteor",
-                "Dragon Energy",
-                "Earth Power",
-                "Protect"
+                "Tailwind",
+                "Protect",
+                "Encore"
               ]
             },
             {
@@ -1235,9 +3837,33 @@
               "ability": "Blaze",
               "alignment": "Modest",
               "moves": [
-                "Heat Wave",
-                "Ancient Power",
                 "Weather Ball",
+                "Heat Wave",
+                "Solar Beam",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Chople Berry",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Kowtow Cleave",
+                "Iron Head",
+                "Sucker Punch",
+                "Low Kick"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Dire Claw",
+                "Fake Out",
                 "Protect"
               ]
             },
@@ -1254,235 +3880,313 @@
               ]
             },
             {
-              "species": "Kingambit",
-              "item": "Chople Berry",
-              "ability": "Defiant",
-              "alignment": "Adamant",
-              "moves": [
-                "Kowtow Cleave",
-                "Sucker Punch",
-                "Iron Head",
-                "Low Kick"
-              ]
-            },
-            {
-              "species": "Incineroar",
-              "item": "Sitrus Berry",
-              "ability": "Intimidate",
-              "alignment": "Adamant",
-              "moves": [
-                "Flare Blitz",
-                "Parting Shot",
-                "Fake Out",
-                "Darkest Lariat"
-              ]
-            }
-          ]
-        },
-        {
-          "place": 5,
-          "player": "sts",
-          "mons": [
-            {
-              "species": "Heatran",
-              "item": "Leftovers",
-              "ability": "Flash Fire",
-              "alignment": "Modest",
-              "moves": [
-                "Protect",
-                "Earth Power",
-                "Heat Wave",
-                "Flash Cannon"
-              ]
-            },
-            {
-              "species": "Primarina",
-              "item": "Sitrus Berry",
-              "ability": "Liquid Voice",
-              "alignment": "Modest",
-              "moves": [
-                "Hyper Voice",
-                "Haze",
-                "Moonblast",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Ninetales-Alola",
-              "item": "Light Clay",
-              "ability": "Snow Warning",
-              "alignment": "Timid",
-              "moves": [
-                "Protect",
-                "Blizzard",
-                "Aurora Veil",
-                "Freeze-Dry"
-              ]
-            },
-            {
-              "species": "Garchomp",
-              "item": "Garchompite Z",
-              "ability": "Rough Skin",
-              "alignment": "Timid",
-              "moves": [
-                "Protect",
-                "Power Gem",
-                "Earth Power",
-                "Dragon Pulse"
-              ]
-            },
-            {
-              "species": "Rillaboom",
-              "item": "Assault Vest",
-              "ability": "Grassy Surge",
-              "alignment": "Adamant",
-              "moves": [
-                "Fake Out",
-                "Grassy Glide",
-                "Knock Off",
-                "Wood Hammer"
-              ]
-            },
-            {
-              "species": "Metagross",
-              "item": "Metagrossite",
-              "ability": "Clear Body",
-              "alignment": "Adamant",
-              "moves": [
-                "Iron Head",
-                "Stomping Tantrum",
-                "Protect",
-                "Psychic Fangs"
-              ]
-            }
-          ]
-        },
-        {
-          "place": 6,
-          "player": "Naek_VGC",
-          "mons": [
-            {
-              "species": "Heatran",
-              "item": "Heatranite",
-              "ability": "Flash Fire",
-              "alignment": "Modest",
-              "moves": [
-                "Heat Wave",
-                "Earth Power",
-                "Flash Cannon",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Rillaboom",
-              "item": "Assault Vest",
-              "ability": "Grassy Surge",
-              "alignment": "Adamant",
-              "moves": [
-                "Fake Out",
-                "Grassy Glide",
-                "Wood Hammer",
-                "High Horsepower"
-              ]
-            },
-            {
-              "species": "Primarina",
-              "item": "Sitrus Berry",
-              "ability": "Liquid Voice",
-              "alignment": "Modest",
-              "moves": [
-                "Hyper Voice",
-                "Moonblast",
-                "Haze",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Tyranitar",
-              "item": "Choice Scarf",
-              "ability": "Sand Stream",
-              "alignment": "Jolly",
-              "moves": [
-                "Rock Slide",
-                "Knock Off",
-                "Ice Punch",
-                "Low Kick"
-              ]
-            },
-            {
-              "species": "Houndstone",
-              "item": "Life Orb",
-              "ability": "Sand Rush",
-              "alignment": "Jolly",
-              "moves": [
-                "Last Respects",
-                "Stomping Tantrum",
-                "Will-O-Wisp",
-                "Protect"
-              ]
-            },
-            {
-              "species": "Latias",
-              "item": "Latiasite",
-              "ability": "Levitate",
-              "alignment": "Bold",
-              "moves": [
-                "Dragon Pulse",
-                "Mist Ball",
-                "Tailwind",
-                "Protect"
-              ]
-            }
-          ]
-        },
-        {
-          "place": 7,
-          "player": "Begonia17",
-          "mons": [
-            {
               "species": "Regidrago",
               "item": "Dragon Fang",
               "ability": "Dragon's Maw",
-              "alignment": "Timid",
+              "alignment": "Modest",
               "moves": [
                 "Dragon Energy",
                 "Dragon Pulse",
                 "Earth Power",
                 "Protect"
               ]
+            }
+          ]
+        },
+        {
+          "place": 2,
+          "player": "YamhVGC",
+          "mons": [
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Impish",
+              "moves": [
+                "Flare Blitz",
+                "Parting Shot",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Wood Hammer",
+                "Grassy Glide",
+                "High Horsepower"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Life Orb",
+              "ability": "Rough Skin",
+              "alignment": "Jolly",
+              "moves": [
+                "Rock Slide",
+                "Stomping Tantrum",
+                "Dragon Claw",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
+              "moves": [
+                "Calm Mind",
+                "Protect",
+                "Dazzling Gleam",
+                "Moonblast"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Grassy Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Rock Tomb",
+                "Close Combat",
+                "Gunk Shot",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Gengar",
+              "item": "Gengarite",
+              "ability": "Cursed Body",
+              "alignment": "Timid",
+              "moves": [
+                "Shadow Ball",
+                "Sludge Bomb",
+                "Substitute",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 3,
+          "player": "Amphasaac",
+          "mons": [
+            {
+              "species": "Archaludon",
+              "item": "Assault Vest",
+              "ability": "Stamina",
+              "alignment": "Bold",
+              "moves": [
+                "Electro Shot",
+                "Snarl",
+                "Dragon Pulse",
+                "Flash Cannon"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Focus Sash",
+              "ability": "Swift Swim",
+              "alignment": "Modest",
+              "moves": [
+                "Muddy Water",
+                "Ice Beam",
+                "Shadow Ball",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite X",
+              "ability": "Electric Surge",
+              "alignment": "Jolly",
+              "moves": [
+                "Fake Out",
+                "Volt Tackle",
+                "Volt Switch",
+                "Feint"
+              ]
+            },
+            {
+              "species": "Golisopod",
+              "item": "Golisopite",
+              "ability": "Emergency Exit",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Iron Head",
+                "Leech Life",
+                "Sucker Punch"
+              ]
+            },
+            {
+              "species": "Pelipper",
+              "item": "Damp Rock",
+              "ability": "Drizzle",
+              "alignment": "Modest",
+              "moves": [
+                "Hurricane",
+                "Weather Ball",
+                "Tailwind",
+                "Wide Guard"
+              ]
+            },
+            {
+              "species": "Sableye",
+              "item": "Light Clay",
+              "ability": "Prankster",
+              "alignment": "Calm",
+              "moves": [
+                "Light Screen",
+                "Reflect",
+                "Rain Dance",
+                "Will-O-Wisp"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 4,
+          "player": "TROLLEN",
+          "mons": [
+            {
+              "species": "Gardevoir",
+              "item": "Gardevoirite",
+              "ability": "Synchronize",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Hyper Voice",
+                "Expanding Force",
+                "Mystical Fire"
+              ]
+            },
+            {
+              "species": "Lopunny",
+              "item": "Lopunnite",
+              "ability": "Limber",
+              "alignment": "Jolly",
+              "moves": [
+                "Close Combat",
+                "U-turn",
+                "Giga Impact",
+                "Fake Out"
+              ]
             },
             {
               "species": "Whimsicott",
               "item": "Focus Sash",
               "ability": "Prankster",
-              "alignment": "Timid",
+              "alignment": "Modest",
               "moves": [
-                "Moonblast",
                 "Tailwind",
-                "Encore",
+                "Sunny Day",
+                "Moonblast",
+                "Trick Room"
+              ]
+            },
+            {
+              "species": "Chandelure",
+              "item": "Life Orb",
+              "ability": "Flash Fire",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Heat Wave",
+                "Shadow Ball",
+                "Clear Smog"
+              ]
+            },
+            {
+              "species": "Indeedee",
+              "item": "Colbur Berry",
+              "ability": "Psychic Surge",
+              "alignment": "Bold",
+              "moves": [
+                "Trick Room",
+                "Dazzling Gleam",
+                "Follow Me",
+                "Helping Hand"
+              ]
+            },
+            {
+              "species": "Milotic",
+              "item": "Leftovers",
+              "ability": "Competitive",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Life Dew",
+                "Ice Beam",
+                "Scald"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 5,
+          "player": "Seb645X",
+          "mons": [
+            {
+              "species": "Garchomp",
+              "item": "Garchompite Z",
+              "ability": "Rough Skin",
+              "alignment": "Modest",
+              "moves": [
+                "Dragon Pulse",
+                "Earth Power",
+                "Power Gem",
                 "Protect"
               ]
             },
             {
-              "species": "Meganium",
-              "item": "Meganiumite",
-              "ability": "Overgrow",
-              "alignment": "Timid",
+              "species": "Floette-Eternal",
+              "item": "Floettite",
+              "ability": "Flower Veil",
+              "alignment": "Modest",
               "moves": [
+                "Moonblast",
                 "Dazzling Gleam",
-                "Solar Beam",
-                "Weather Ball",
+                "Calm Mind",
                 "Protect"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Impish",
+              "moves": [
+                "Flare Blitz",
+                "Parting Shot",
+                "Throat Chop",
+                "Fake Out"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Wood Hammer",
+                "Grassy Glide",
+                "High Horsepower"
               ]
             },
             {
               "species": "Basculegion",
               "item": "Life Orb",
               "ability": "Adaptability",
-              "alignment": "Jolly",
+              "alignment": "Adamant",
               "moves": [
-                "Wave Crash",
                 "Last Respects",
+                "Wave Crash",
                 "Aqua Jet",
                 "Protect"
               ]
@@ -1494,8 +4198,152 @@
               "alignment": "Adamant",
               "moves": [
                 "Close Combat",
-                "Dire Claw",
+                "Gunk Shot",
                 "Fake Out",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 6,
+          "player": "Marinofg",
+          "mons": [
+            {
+              "species": "Delphox",
+              "item": "Delphoxite",
+              "ability": "Blaze",
+              "alignment": "Timid",
+              "moves": [
+                "Heat Wave",
+                "Shadow Ball",
+                "Psyshock",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Mystic Water",
+              "ability": "Adaptability",
+              "alignment": "Adamant",
+              "moves": [
+                "Wave Crash",
+                "Last Respects",
+                "Aqua Jet",
+                "Flip Turn"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Focus Sash",
+              "ability": "Rough Skin",
+              "alignment": "Modest",
+              "moves": [
+                "Dragon Claw",
+                "Rock Slide",
+                "Earthquake",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Whimsicott",
+              "item": "Coba Berry",
+              "ability": "Prankster",
+              "alignment": "Timid",
+              "moves": [
+                "Moonblast",
+                "Giga Drain",
+                "Tailwind",
+                "Encore"
+              ]
+            },
+            {
+              "species": "Pawmot",
+              "item": "Sitrus Berry",
+              "ability": "Iron Fist",
+              "alignment": "Jolly",
+              "moves": [
+                "Close Combat",
+                "Double Shock",
+                "Fake Out",
+                "Revival Blessing"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Night Slash",
+                "Fake Out",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 7,
+          "player": "Dialing",
+          "mons": [
+            {
+              "species": "Pelipper",
+              "item": "Sitrus Berry",
+              "ability": "Drizzle",
+              "alignment": "Bold",
+              "moves": [
+                "Hurricane",
+                "Weather Ball",
+                "Tailwind",
+                "Wide Guard"
+              ]
+            },
+            {
+              "species": "Archaludon",
+              "item": "Leftovers",
+              "ability": "Stamina",
+              "alignment": "Calm",
+              "moves": [
+                "Snarl",
+                "Electro Shot",
+                "Draco Meteor",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Focus Sash",
+              "ability": "Chlorophyll",
+              "alignment": "Timid",
+              "moves": [
+                "Protect",
+                "Sleep Powder",
+                "Sludge Bomb",
+                "Leaf Storm"
+              ]
+            },
+            {
+              "species": "Grimmsnarl",
+              "item": "Light Clay",
+              "ability": "Prankster",
+              "alignment": "Sassy",
+              "moves": [
+                "Spirit Break",
+                "Reflect",
+                "Light Screen",
+                "Parting Shot"
+              ]
+            },
+            {
+              "species": "Swampert",
+              "item": "Swampertite",
+              "ability": "Torrent",
+              "alignment": "Adamant",
+              "moves": [
+                "Wave Crash",
+                "High Horsepower",
+                "Ice Punch",
                 "Protect"
               ]
             },
@@ -1515,66 +4363,232 @@
         },
         {
           "place": 8,
-          "player": "OnlyDmon",
+          "player": "Haize16",
           "mons": [
             {
-              "species": "Regieleki",
-              "item": "Focus Sash",
-              "ability": "Transistor",
-              "alignment": "Modest",
+              "species": "Farigiraf",
+              "item": "Sitrus Berry",
+              "ability": "Armor Tail",
+              "alignment": "Careful",
               "moves": [
-                "Electroweb",
-                "Thunderbolt",
-                "Volt Switch",
+                "Protect",
+                "Helping Hand",
+                "Trick Room",
+                "Twin Beam"
+              ]
+            },
+            {
+              "species": "Raichu",
+              "item": "Raichunite Y",
+              "ability": "Lightning Rod",
+              "alignment": "Timid",
+              "moves": [
+                "Zap Cannon",
+                "Focus Blast",
+                "Encore",
                 "Protect"
               ]
             },
             {
-              "species": "Latias",
-              "item": "Latiasite",
-              "ability": "Levitate",
-              "alignment": "Timid",
+              "species": "Staraptor",
+              "item": "Staraptite",
+              "ability": "Intimidate",
+              "alignment": "Jolly",
               "moves": [
-                "Mist Ball",
-                "Tailwind",
-                "Draco Meteor",
-                "Calm Mind"
-              ]
-            },
-            {
-              "species": "Tatsugiri",
-              "item": "Tatsugirinite",
-              "ability": "Commander",
-              "alignment": "Timid",
-              "moves": [
-                "Icy Wind",
                 "Protect",
-                "Draco Meteor",
-                "Surf"
+                "Close Combat",
+                "Brave Bird",
+                "Tailwind"
               ]
             },
             {
-              "species": "Dondozo",
+              "species": "Primarina",
               "item": "Leftovers",
-              "ability": "Unaware",
+              "ability": "Liquid Voice",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Hyper Voice",
+                "Moonblast",
+                "Haze"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Life Orb",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Fake Out",
+                "Grassy Glide",
+                "Wood Hammer",
+                "High Horsepower"
+              ]
+            },
+            {
+              "species": "Heatran",
+              "item": "Assault Vest",
+              "ability": "Flash Fire",
+              "alignment": "Modest",
+              "moves": [
+                "Heat Wave",
+                "Flash Cannon",
+                "Earth Power",
+                "Power Gem"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6b045d5dada8eea1c94d0d80",
+      "name": "Cusca Champions Weekly ⚡ M-D #24 (PCVGC)",
+      "date": "2026-12-27T01:00:00.000Z",
+      "format": "Reg M-D",
+      "playerCount": 14,
+      "url": "https://play.limitlesstcg.com/tournament/6b045d5dada8eea1c94d0d80",
+      "placements": [
+        {
+          "place": 1,
+          "player": "LEONARDO RITTER",
+          "mons": [
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Intimidate",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Hyper Voice",
+                "Draco Meteor",
+                "Flamethrower"
+              ]
+            },
+            {
+              "species": "Charizard",
+              "item": "Charizardite Y",
+              "ability": "Blaze",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Heat Wave",
+                "Weather Ball",
+                "Solar Beam"
+              ]
+            },
+            {
+              "species": "Whimsicott",
+              "item": "Focus Sash",
+              "ability": "Prankster",
+              "alignment": "Timid",
+              "moves": [
+                "Protect",
+                "Tailwind",
+                "Encore",
+                "Moonblast"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Band",
+              "ability": "Adaptability",
               "alignment": "Adamant",
               "moves": [
                 "Wave Crash",
-                "Body Press",
-                "Earthquake",
-                "Order Up"
+                "Last Respects",
+                "Aqua Jet",
+                "Flip Turn"
               ]
             },
             {
               "species": "Sneasler",
               "item": "White Herb",
-              "ability": "Pressure",
-              "alignment": "Adamant",
+              "ability": "Unburden",
+              "alignment": "Timid",
               "moves": [
+                "Quick Guard",
                 "Fake Out",
-                "Protect",
                 "Close Combat",
                 "Dire Claw"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Chople Berry",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Iron Head",
+                "Assurance",
+                "Sucker Punch"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 2,
+          "player": "Jesus Orozco",
+          "mons": [
+            {
+              "species": "Sneasler",
+              "item": "White Herb",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Dire Claw",
+                "Fake Out",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Garchomp",
+              "item": "Garchompite Z",
+              "ability": "Rough Skin",
+              "alignment": "Modest",
+              "moves": [
+                "Earth Power",
+                "Dragon Pulse",
+                "Power Gem",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Froslass",
+              "item": "Froslassite",
+              "ability": "Cursed Body",
+              "alignment": "Modest",
+              "moves": [
+                "Blizzard",
+                "Shadow Ball",
+                "Aurora Veil",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Life Orb",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Swords Dance",
+                "Kowtow Cleave",
+                "Sucker Punch"
+              ]
+            },
+            {
+              "species": "Talonflame",
+              "item": "Sharp Beak",
+              "ability": "Gale Wings",
+              "alignment": "Jolly",
+              "moves": [
+                "Protect",
+                "Tailwind",
+                "Dual Wingbeat",
+                "Flare Blitz"
               ]
             },
             {
@@ -1583,10 +4597,400 @@
               "ability": "Grassy Surge",
               "alignment": "Adamant",
               "moves": [
-                "U-turn",
+                "Wood Hammer",
+                "High Horsepower",
+                "Grassy Glide",
+                "Fake Out"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 3,
+          "player": "Kayden Zundel",
+          "mons": [
+            {
+              "species": "Staraptor",
+              "item": "Staraptite",
+              "ability": "Intimidate",
+              "alignment": "Jolly",
+              "moves": [
+                "Protect",
+                "Close Combat",
+                "Roost",
+                "Brave Bird"
+              ]
+            },
+            {
+              "species": "Glimmora",
+              "item": "Glimmoranite",
+              "ability": "Toxic Debris",
+              "alignment": "Timid",
+              "moves": [
+                "Spiky Shield",
+                "Earth Power",
+                "Power Gem",
+                "Sludge Bomb"
+              ]
+            },
+            {
+              "species": "Whimsicott",
+              "item": "Focus Sash",
+              "ability": "Prankster",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Tailwind",
+                "Charm",
+                "Moonblast"
+              ]
+            },
+            {
+              "species": "Incineroar",
+              "item": "Sitrus Berry",
+              "ability": "Intimidate",
+              "alignment": "Impish",
+              "moves": [
+                "Fake Out",
+                "Flare Blitz",
+                "Parting Shot",
+                "Darkest Lariat"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Black Glasses",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Protect",
+                "Iron Head",
+                "Sucker Punch",
+                "Kowtow Cleave"
+              ]
+            },
+            {
+              "species": "Sinistcha",
+              "item": "Rocky Helmet",
+              "ability": "Hospitality",
+              "alignment": "Sassy",
+              "moves": [
+                "Rage Powder",
+                "Trick Room",
+                "Matcha Gotcha",
+                "Strength Sap"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 4,
+          "player": "Arturo Martinez",
+          "mons": [
+            {
+              "species": "Staraptor",
+              "item": "Staraptite",
+              "ability": "Intimidate",
+              "alignment": "Jolly",
+              "moves": [
+                "Brave Bird",
+                "Close Combat",
+                "Tailwind",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Tyranitar",
+              "item": "Tyranitarite",
+              "ability": "Sand Stream",
+              "alignment": "Jolly",
+              "moves": [
+                "Knock Off",
+                "Rock Slide",
+                "Dragon Dance",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Excadrill",
+              "item": "Focus Sash",
+              "ability": "Sand Rush",
+              "alignment": "Adamant",
+              "moves": [
+                "Iron Head",
+                "High Horsepower",
+                "Rock Slide",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Sinistcha",
+              "item": "Kasib Berry",
+              "ability": "Hospitality",
+              "alignment": "Bold",
+              "moves": [
+                "Matcha Gotcha",
+                "Strength Sap",
+                "Protect",
+                "Rage Powder"
+              ]
+            },
+            {
+              "species": "Gholdengo",
+              "item": "Life Orb",
+              "ability": "Good as Gold",
+              "alignment": "Modest",
+              "moves": [
+                "Make It Rain",
+                "Shadow Ball",
+                "Nasty Plot",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Milotic",
+              "item": "Sitrus Berry",
+              "ability": "Competitive",
+              "alignment": "Calm",
+              "moves": [
+                "Scald",
+                "Icy Wind",
+                "Ice Beam",
+                "Protect"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 5,
+          "player": "Goku Satoru",
+          "mons": [
+            {
+              "species": "Salamence",
+              "item": "Salamencite",
+              "ability": "Intimidate",
+              "alignment": "Modest",
+              "moves": [
+                "Protect",
+                "Hyper Voice",
+                "Tailwind",
+                "Draco Meteor"
+              ]
+            },
+            {
+              "species": "Sneasler",
+              "item": "Grassy Seed",
+              "ability": "Unburden",
+              "alignment": "Adamant",
+              "moves": [
+                "Close Combat",
+                "Protect",
+                "Fake Out",
+                "Dire Claw"
+              ]
+            },
+            {
+              "species": "Tatsugiri",
+              "item": "Tatsugirinite",
+              "ability": "Commander",
+              "alignment": "Modest",
+              "moves": [
+                "Surf",
+                "Protect",
+                "Draco Meteor",
+                "Icy Wind"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Scarf",
+              "ability": "Adaptability",
+              "alignment": "Adamant",
+              "moves": [
+                "Last Respects",
+                "Aqua Jet",
+                "Wave Crash",
+                "Flip Turn"
+              ]
+            },
+            {
+              "species": "Kingambit",
+              "item": "Black Glasses",
+              "ability": "Defiant",
+              "alignment": "Adamant",
+              "moves": [
+                "Sucker Punch",
+                "Kowtow Cleave",
+                "Iron Head",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Rillaboom",
+              "item": "Assault Vest",
+              "ability": "Grassy Surge",
+              "alignment": "Adamant",
+              "moves": [
+                "Grassy Glide",
                 "Fake Out",
                 "Wood Hammer",
-                "Grassy Glide"
+                "High Horsepower"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 6,
+          "player": "Fernando Castillo",
+          "mons": [
+            {
+              "species": "Golisopod",
+              "item": "Golisopite",
+              "ability": "Emergency Exit",
+              "alignment": "Adamant",
+              "moves": [
+                "Leech Life",
+                "Iron Head",
+                "Sucker Punch",
+                "Protect"
+              ]
+            },
+            {
+              "species": "Archaludon",
+              "item": "Assault Vest",
+              "ability": "Stamina",
+              "alignment": "Bold",
+              "moves": [
+                "Electro Shot",
+                "Dragon Pulse",
+                "Aura Sphere",
+                "Snarl"
+              ]
+            },
+            {
+              "species": "Venusaur",
+              "item": "Venusaurite",
+              "ability": "Chlorophyll",
+              "alignment": "Bold",
+              "moves": [
+                "Sludge Bomb",
+                "Giga Drain",
+                "Earth Power",
+                "Sleep Powder"
+              ]
+            },
+            {
+              "species": "Basculegion",
+              "item": "Choice Band",
+              "ability": "Swift Swim",
+              "alignment": "Adamant",
+              "moves": [
+                "Last Respects",
+                "Wave Crash",
+                "Flip Turn",
+                "Aqua Jet"
+              ]
+            },
+            {
+              "species": "Pelipper",
+              "item": "Sitrus Berry",
+              "ability": "Drizzle",
+              "alignment": "Modest",
+              "moves": [
+                "Hurricane",
+                "Weather Ball",
+                "Tailwind",
+                "Wide Guard"
+              ]
+            },
+            {
+              "species": "Grimmsnarl",
+              "item": "Light Clay",
+              "ability": "Prankster",
+              "alignment": "Impish",
+              "moves": [
+                "Spirit Break",
+                "Parting Shot",
+                "Reflect",
+                "Light Screen"
+              ]
+            }
+          ]
+        },
+        {
+          "place": 7,
+          "player": "Lawrence Xu",
+          "mons": [
+            {
+              "species": "Gardevoir",
+              "item": "Gardevoirite",
+              "ability": "Trace",
+              "alignment": "Timid",
+              "moves": [
+                "Hyper Voice",
+                "Protect",
+                "Expanding Force",
+                "Calm Mind"
+              ]
+            },
+            {
+              "species": "Indeedee",
+              "item": "Rocky Helmet",
+              "ability": "Psychic Surge",
+              "alignment": "Bold",
+              "moves": [
+                "Follow Me",
+                "Helping Hand",
+                "Psychic",
+                "Trick Room"
+              ]
+            },
+            {
+              "species": "Gholdengo",
+              "item": "Life Orb",
+              "ability": "Good as Gold",
+              "alignment": "Modest",
+              "moves": [
+                "Make It Rain",
+                "Shadow Ball",
+                "Protect",
+                "Nasty Plot"
+              ]
+            },
+            {
+              "species": "Heatran",
+              "item": "Shuca Berry",
+              "ability": "Flash Fire",
+              "alignment": "Modest",
+              "moves": [
+                "Earth Power",
+                "Protect",
+                "Heat Wave",
+                "Flash Cannon"
+              ]
+            },
+            {
+              "species": "Staraptor",
+              "item": "Staraptite",
+              "ability": "Intimidate",
+              "alignment": "Jolly",
+              "moves": [
+                "Close Combat",
+                "Protect",
+                "Brave Bird",
+                "Roost"
+              ]
+            },
+            {
+              "species": "Regieleki",
+              "item": "Focus Sash",
+              "ability": "Transistor",
+              "alignment": "Timid",
+              "moves": [
+                "Electroweb",
+                "Volt Switch",
+                "Thunderbolt",
+                "Protect"
               ]
             }
           ]

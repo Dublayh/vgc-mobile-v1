@@ -4,6 +4,7 @@ export type Tab = 'teams' | 'calc' | 'dex' | 'meta' | 'draft';
 export type MetaSegment = 'usage' | 'speed' | 'threats' | 'tourney';
 export type CalcScreen = 'matchup' | 'sweep';
 export type ThreatView = 'worst' | 'browse';
+export type SpeedView = 'team' | 'ladder';
 
 /**
  * Navigation state, mirrored to the URL hash with REAL history entries —
@@ -12,6 +13,7 @@ export type ThreatView = 'worst' | 'browse';
  *   #calc · #calc/sweep
  *   #dex · #dex/<speciesId> · #dex/<speciesId>/<forme>
  *   #meta/<segment> · #meta/usage/<mon> · #meta/threats/<mon> · #meta/threats/browse
+ *   #meta/speed · #meta/speed/ladder
  *   #draft · #draft/<rosterId> · #draft/<opponentRosterId>/plan
  *   #share/<blob>
  * Forward navigation pushes; popstate re-parses without pushing.
@@ -32,6 +34,8 @@ interface NavState {
   /** selected threat name (Meta › Threats) */
   threatName: string | null;
   threatView: ThreatView;
+  /** Meta › Speed: my team's matchups, or the full ladder */
+  speedView: SpeedView;
   /** draft roster being edited / planned against */
   draftRosterId: string | null;
   /** bring planner (my roster vs. draftRosterId) */
@@ -55,6 +59,7 @@ interface UIState extends NavState {
   openMetaMon: (name: string | null) => void;
   openThreat: (name: string | null) => void;
   setThreatView: (view: ThreatView) => void;
+  setSpeedView: (view: SpeedView) => void;
   setMetaTeamId: (id: string | null) => void;
   openDraftRoster: (id: string | null) => void;
   openDraftPlan: (opponentId: string) => void;
@@ -72,6 +77,7 @@ const DEFAULT_NAV: NavState = {
   metaMon: null,
   threatName: null,
   threatView: 'worst',
+  speedView: 'team',
   draftRosterId: null,
   draftPlan: false,
 };
@@ -111,6 +117,7 @@ function parseHash(): NavState {
   } else if (tab === 'meta') {
     nav.metaSegment = SEGMENTS.find((s) => s === parts[1]) ?? 'usage';
     if (nav.metaSegment === 'usage') nav.metaMon = parts[2] ?? null;
+    if (nav.metaSegment === 'speed' && parts[2] === 'ladder') nav.speedView = 'ladder';
     if (nav.metaSegment === 'threats') {
       if (parts[2] === 'browse') nav.threatView = 'browse';
       else nav.threatName = parts[2] ?? null;
@@ -140,7 +147,9 @@ function toHash(s: NavState): string {
         ? s.metaMon
         : s.metaSegment === 'threats'
           ? (s.threatName ?? (s.threatView === 'browse' ? 'browse' : null))
-          : null;
+          : s.metaSegment === 'speed' && s.speedView === 'ladder'
+            ? 'ladder'
+            : null;
     if (leaf) hash += `/${encodeURIComponent(leaf)}`;
   } else if (s.tab === 'draft' && s.draftRosterId) {
     hash += `/${encodeURIComponent(s.draftRosterId)}`;
@@ -171,6 +180,7 @@ export const useUI = create<UIState>((set, get) => {
     openMetaMon: (metaMon) => apply({ metaMon }),
     openThreat: (threatName) => apply({ threatName }),
     setThreatView: (threatView) => apply({ threatView, threatName: null }),
+    setSpeedView: (speedView) => apply({ speedView }),
     setMetaTeamId: (metaTeamId) => set({ metaTeamId }),
     openDraftRoster: (draftRosterId) =>
       apply({ tab: 'draft', draftRosterId, draftPlan: false, shareBlob: null }),

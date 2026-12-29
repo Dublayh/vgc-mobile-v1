@@ -3,9 +3,10 @@
  * current regulation, importable into your own teams (SP left for you to
  * fill when the source doesn't publish spreads).
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useUI } from '../../app/store';
 import { Button } from '../../app/ui/Button';
+import { pct } from '../../app/ui/format';
 import { Icon } from '../../app/ui/Icon';
 import { Panel } from '../../app/ui/Panel';
 import { TypeBadge } from '../../app/ui/TypeBadge';
@@ -15,15 +16,36 @@ import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
 import type { TournamentEvent, TournamentTeam } from '../../data/tournaments';
 import { useTournaments } from '../../data/useTournaments';
+import type { UsageLookup } from '../../data/usage';
 import type { Team } from '../../engine/types';
 import { db } from '../../storage/db';
 import { placementToSets } from './tournamentSets';
+import { missingFromLadder, placementFormes, tournamentUsage, type TournamentMonUsage } from './tournamentUsage';
 
-export function TournamentTeams({ lookup }: { lookup: DexLookup }) {
+/** Most-used rows shown before "Show all". */
+const TOP_MONS = 10;
+
+export function TournamentTeams({ lookup, usage }: { lookup: DexLookup; usage: UsageLookup }) {
   const data = useTournaments();
   const { openTeam, setTab } = useUI();
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
   const desktop = useDesktop();
+  const mostUsed = useMemo(() => (data ? tournamentUsage(data, lookup) : []), [data, lookup]);
+  // Biggest event first: winning a 6-player bracket says little.
+  const events = useMemo(
+    () =>
+      [...(data?.events ?? [])]
+        .sort((a, b) => (b.playerCount ?? 0) - (a.playerCount ?? 0) || b.date.localeCompare(a.date))
+        .map((e) => ({
+          ...e,
+          placements: e.placements.filter(
+            (t) => !filter || placementFormes(t.mons, lookup).includes(filter),
+          ),
+        }))
+        .filter((e) => e.placements.length > 0),
+    [data, filter, lookup],
+  );
 
   if (data === undefined) {
     return <p className="py-4 text-center text-sm text-ink-500">Loading tournament data…</p>;
@@ -59,7 +81,7 @@ export function TournamentTeams({ lookup }: { lookup: DexLookup }) {
   };
 
   // Desktop shows one team at a time beside the list, starting with the first winner.
-  const all = data.events.flatMap((event) =>
+  const all = events.flatMap((event) =>
     event.placements.map((t) => ({ event, t, key: `${event.id}-${t.place}` })),
   );
   const current = desktop ? (all.find((x) => x.key === expanded) ?? all[0]) : undefined;
@@ -74,7 +96,16 @@ export function TournamentTeams({ lookup }: { lookup: DexLookup }) {
         </p>
       )}
 
-      {data.events.map((event) => (
+      <MostUsed
+        mons={mostUsed}
+        teamCount={data.events.reduce((n, e) => n + e.placements.length, 0)}
+        usage={usage}
+        lookup={lookup}
+        filter={filter}
+        onFilter={setFilter}
+      />
+
+      {events.map((event) => (
         <Panel
           key={event.id}
           title={event.name}
@@ -182,6 +213,89 @@ export function TournamentTeams({ lookup }: { lookup: DexLookup }) {
         ) : null
       }
     />
+  );
+}
+
+/** What tournament teams run, most common first; tapping a mon filters the teams below. */
+function MostUsed({
+  mons,
+  teamCount,
+  usage,
+  lookup,
+  filter,
+  onFilter,
+}: {
+  mons: TournamentMonUsage[];
+  teamCount: number;
+  usage: UsageLookup;
+  lookup: DexLookup;
+  filter: string | null;
+  onFilter: (name: string | null) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const top = mons.slice(0, TOP_MONS);
+  const picked = mons.find((m) => m.name === filter);
+  const shown = all ? mons : picked && !top.includes(picked) ? [...top, picked] : top;
+  return (
+    <Panel
+      title={`Most used in ${lookup.regulation.id.toUpperCase()}`}
+      aside={<span className="label-caps">{teamCount} teams</span>}
+    >
+      <ul className="grid grid-cols-2 gap-x-2">
+        {shown.map((m) => {
+          const species = lookup.getSpecies(m.name);
+          const active = m.name === filter;
+          return (
+            <li key={m.name} className="min-w-0">
+              <button
+                onClick={() => onFilter(active ? null : m.name)}
+                aria-pressed={active}
+                title={`On ${m.teams} of ${teamCount} teams`}
+                className={`flex w-full items-center gap-1.5 py-1 pr-1 text-left ${
+                  active ? 'bg-gold-950' : 'hover:bg-ink-850'
+                }`}
+              >
+                {species && <Sprite spriteId={species.spriteId} size={32} />}
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block truncate font-display text-sm font-semibold tracking-wide uppercase ${
+                      active ? 'text-gold-300' : ''
+                    }`}
+                  >
+                    {m.name}
+                  </span>
+                  {missingFromLadder(m.name, usage, lookup) && (
+                    <span className="block text-xs text-gold-400">
+                      not in {usage.staleRegulation!.toUpperCase()} ladder
+                    </span>
+                  )}
+                </span>
+                <span className="stat-num text-xs text-ink-300">{pct(m.share, 0)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-xs text-ink-500">
+          {picked
+            ? `Showing the ${picked.teams} ${picked.teams === 1 ? 'team' : 'teams'} with ${picked.name}`
+            : 'Tap a mon to see only its teams'}
+        </span>
+        <span className="flex shrink-0 gap-3">
+          {picked && (
+            <button onClick={() => onFilter(null)} className="label-caps text-gold-400">
+              Clear
+            </button>
+          )}
+          {mons.length > TOP_MONS && (
+            <button onClick={() => setAll((v) => !v)} className="label-caps text-gold-400">
+              {all ? 'Show less' : `Show all ${mons.length}`}
+            </button>
+          )}
+        </span>
+      </div>
+    </Panel>
   );
 }
 

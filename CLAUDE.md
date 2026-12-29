@@ -150,6 +150,10 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   `usageMonToSet` in `src/features/meta/threatSet.ts`; team-wide "worst
   matchups" ranking is `src/features/analysis/worstThreats.ts` (shared by
   the Threats tab and the Team Completer).
+- While the ladder bundle is stale, `withTournamentMons` (`meta/tournamentUsage.ts`)
+  adds mons only seen on tournament teams to the Speed and Threats pool, marked
+  `UsageMon.tournament`: their `usage` is a share of those teams and their SP
+  spread is a GUESS, so label both. The Usage tab and Completer use the plain ladder.
 - Team Completer (`src/features/analysis/completer.ts`, tested): fit score
   (co-occurrence from either mon's teammate list, meta-weighted coverage,
   role gaps, archetype, clause frictions) × a usage prior that is FLAT at
@@ -167,7 +171,7 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   doubles-only.
 - Navigation is hash-based via the zustand store in `src/app/store.ts`
   (`#teams/<id>/<slot>`, `#calc[/sweep]`, `#dex/<speciesId>[/<forme>]`,
-  `#meta/<segment>/<mon>`, `#meta/threats/browse`) — no router library;
+  `#meta/<segment>/<mon>`, `#meta/threats/browse`, `#meta/speed/ladder`) — no router library;
   extend the store, don't add one. The Meta tab's team selection
   (`metaTeamId`) also lives there so Speed and Threats agree. Forward navigation PUSHES
   history (browser/phone back pops one nested level; popstate re-parses) —

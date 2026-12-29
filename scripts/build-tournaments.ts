@@ -52,6 +52,9 @@ const SPECIES_ALIASES: Record<string, string> = {
 };
 // Placeholder strings organizers type into the item field for "nothing held".
 const NO_ITEM = new Set(['noitem', 'none', 'nothing']);
+const ABILITY_ALIASES: Record<string, string> = {
+  lightingrod: 'Lightning Rod',
+};
 // Decklists are sometimes hand-entered by organizers — catch common typos.
 const MOVE_ALIASES: Record<string, string> = {
   mysticfire: 'Mystical Fire',
@@ -140,7 +143,7 @@ function normItem(raw: string): string {
 }
 
 function normAbility(raw: string): string {
-  const ability = Dex.abilities.get(raw);
+  const ability = Dex.abilities.get(ABILITY_ALIASES[toID(raw)] ?? raw);
   if (ability.exists) return ability.name;
   warnOnce(`Unknown ability "${raw}" — keeping source spelling`);
   return raw;

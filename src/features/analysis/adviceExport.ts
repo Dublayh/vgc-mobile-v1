@@ -39,6 +39,8 @@ export function threatAdvicePrompt(
   audits: (MatchupAudit | null)[],
   usage: UsageLookup,
   ctx: AdviceContext,
+  /** tournament-sourced threat: its SP spread is a guess */
+  estimatedSpread = false,
 ): string {
   const auditLines = team.sets
     .map((set, i) => {
@@ -58,7 +60,7 @@ export function threatAdvicePrompt(
 My team (SP spreads):
 ${serializeTeam(team.sets)}
 
-Threat: ${threatName}'s most common set — ${threatSet.item ?? 'no item'}, ${threatSet.alignment}, moves: ${threatSet.moves.filter(Boolean).join(' / ')}.
+Threat: ${threatName}'s typical set (top item, spread and moves counted separately${estimatedSpread ? '; SP spread is a guess' : ''}) — ${threatSet.item ?? 'no item'}, ${threatSet.alignment}, moves: ${threatSet.moves.filter(Boolean).join(' / ')}.
 
 My calc-audited matchups vs. it (max rolls, ${ctx.gameMode.toLowerCase()}):
 ${auditLines}

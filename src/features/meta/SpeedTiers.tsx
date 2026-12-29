@@ -1,332 +1,81 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
-import { useUI } from '../../app/store';
+import { useUI, type SpeedView } from '../../app/store';
 import { Chip, Segmented } from '../../app/ui/Chip';
-import { Panel } from '../../app/ui/Panel';
-import { SearchSelect } from '../../app/ui/SearchSelect';
+import { pct } from '../../app/ui/format';
 import { Sprite } from '../../app/ui/Sprite';
-import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup, DexSpecies } from '../../data/dex';
 import type { UsageLookup } from '../../data/usage';
-import { computeStat, computeStats } from '../../engine/stats';
+import type { FieldState } from '../../engine/autoField';
 import { effectiveSpeed } from '../../engine/speed';
-import { EMPTY_SP, type AlignmentName, type Team } from '../../engine/types';
+import type { ChampionsSet } from '../../engine/types';
 import { db } from '../../storage/db';
+import { SpeedCompare } from './SpeedCompare';
+import {
+  extremeSpeed,
+  foeSpeeds,
+  mySpeed,
+  speedMatchups,
+  teamSpeedStates,
+  type FoeMatchup,
+  type FoeSpeed,
+  type SpeedField,
+} from './speedMatchups';
 
-type TailwindMode = 'none' | 'mine' | 'theirs';
-type Scope = 'all' | 'meta';
-type Variant = 'max' | 'min';
-
-interface Tier {
-  key: string;
-  label: string;
-  sub: string;
-  spriteId?: string;
-  speed: number;
-  mine: boolean;
-}
-
-const MAX_SP_SPE = { ...EMPTY_SP, spe: 32 };
-
-interface SpeedProfile {
-  min: number;
-  common?: { speed: number; label: string };
-  max: number;
-}
-
-function profileOf(sp: DexSpecies, usage: UsageLookup): SpeedProfile {
-  const mon = usage.get(sp.name);
-  const spread = mon?.spreads[0];
-  return {
-    min: computeStats(sp.baseStats, { ...EMPTY_SP }, 'Brave').spe,
-    ...(spread
-      ? {
-          common: {
-            speed: computeStats(sp.baseStats, spread.sp, spread.alignment as AlignmentName).spe,
-            label: `${spread.sp.spe} SP ${spread.alignment}`,
-          },
-        }
-      : {}),
-    max: computeStats(sp.baseStats, MAX_SP_SPE, 'Timid').spe,
-  };
-}
-
-/** Min Spe SP for `sp` to EXCEED target speed, for neutral and +Spe alignments. */
-function spToOutspeed(sp: DexSpecies, target: number) {
-  const solve = (alignment: AlignmentName) => {
-    for (let n = 0; n <= 32; n++) {
-      if (computeStat(sp.baseStats.spe, n, alignment, 'spe') > target) return n;
-    }
-    return null;
-  };
-  return { plus: solve('Timid'), neutral: solve('Serious') };
-}
-
-/** Side-by-side speed comparison with outspeed crossover numbers. */
-function SpeedCompare({ lookup, usage }: { lookup: DexLookup; usage: UsageLookup }) {
-  const [a, setA] = useState<DexSpecies | undefined>();
-  const [b, setB] = useState<DexSpecies | undefined>();
-
-  const options = useMemo(
-    () =>
-      [...lookup.species].sort((x, y) => {
-        const rx = usage.get(x.name)?.rank ?? Infinity;
-        const ry = usage.get(y.name)?.rank ?? Infinity;
-        return rx - ry || x.name.localeCompare(y.name);
-      }),
-    [lookup, usage],
-  );
-
-  const picker = (value: DexSpecies | undefined, onPick: (s: DexSpecies) => void, ph: string) => (
-    <SearchSelect<DexSpecies>
-      value={value}
-      placeholder={ph}
-      options={options}
-      keyOf={(s) => s.id}
-      filter={(s, q) => s.name.toLowerCase().includes(q)}
-      renderValue={(s) => (
-        <span className="flex items-center gap-2">
-          <Sprite spriteId={s.spriteId} size={24} />
-          <span className="font-display font-semibold uppercase">{s.name}</span>
-        </span>
-      )}
-      renderOption={(s) => (
-        <span className="flex items-center gap-2">
-          <Sprite spriteId={s.spriteId} size={24} />
-          <span className="flex-1">{s.name}</span>
-          <span className="stat-num text-xs text-ink-500">base {s.baseStats.spe}</span>
-        </span>
-      )}
-      onSelect={onPick}
-    />
-  );
-
-  const pa = a ? profileOf(a, usage) : null;
-  const pb = b ? profileOf(b, usage) : null;
-
-  const cell = (v: number | undefined, other: number | undefined) => (
-    <span
-      className={`stat-num text-sm ${
-        v === undefined
-          ? 'text-ink-600'
-          : other !== undefined && v > other
-            ? 'text-legal'
-            : other !== undefined && v < other
-              ? 'text-illegal'
-              : 'text-ink-200'
-      }`}
-    >
-      {v ?? '—'}
-    </span>
-  );
-
-  const crossover = (from: DexSpecies, to: DexSpecies, toProfile: SpeedProfile) => {
-    const lines: string[] = [];
-    for (const [what, target] of [
-      ['common', toProfile.common?.speed],
-      ['max', toProfile.max],
-    ] as const) {
-      if (target === undefined) continue;
-      const { plus, neutral } = spToOutspeed(from, target);
-      lines.push(
-        `beats ${to.name}'s ${what} (${target}): ${
-          plus === null ? 'impossible' : `${plus} SP +Spe`
-        }${neutral !== null ? ` · ${neutral} SP neutral` : plus !== null ? ' · not neutral' : ''}`,
-      );
-    }
-    return lines;
-  };
-
-  return (
-    <div className="chamfer flex flex-col gap-2.5 border border-ink-800 bg-ink-900 p-3">
-      <div className="grid grid-cols-2 gap-2">
-        {picker(a, setA, 'First mon…')}
-        {picker(b, setB, 'Second mon…')}
-      </div>
-
-      {pa && pb && a && b && (
-        <>
-          <div className="grid grid-cols-[4rem_1fr_1fr] gap-x-2 gap-y-1 text-sm">
-            <span />
-            <span className="label-caps truncate">{a.name}</span>
-            <span className="label-caps truncate">{b.name}</span>
-            <span className="label-caps">Max</span>
-            {cell(pa.max, pb.max)}
-            {cell(pb.max, pa.max)}
-            <span className="label-caps">Common</span>
-            {cell(pa.common?.speed, pb.common?.speed)}
-            {cell(pb.common?.speed, pa.common?.speed)}
-            <span className="label-caps">Min</span>
-            {cell(pa.min, pb.min)}
-            {cell(pb.min, pa.min)}
-          </div>
-          {(pa.common || pb.common) && (
-            <p className="text-xs text-ink-500">
-              common = top ladder spread ({pa.common?.label ?? '—'} · {pb.common?.label ?? '—'})
-            </p>
-          )}
-
-          <div className="flex flex-col gap-0.5 text-xs text-ink-300">
-            <p className="label-caps mt-1">{a.name}</p>
-            {crossover(a, b, pb).map((l) => (
-              <p key={l}>{l}</p>
-            ))}
-            <p className="label-caps mt-1">{b.name}</p>
-            {crossover(b, a, pa).map((l) => (
-              <p key={l}>{l}</p>
-            ))}
-          </div>
-          <p className="text-xs text-ink-500">
-            Raw speeds — Tailwind/Trick Room reasoning lives in the ladder above and Threats.
-          </p>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** The team's raw and Tailwind speeds, fastest first (desktop sidebar). */
-function TeamSpeeds({ team, lookup }: { team: Team; lookup: DexLookup }) {
-  const rows = team.sets
-    .filter((set) => !!set)
-    .flatMap((set) => {
-      const species = lookup.getSpecies(set.megaStone ?? set.species);
-      if (!species) return [];
-      return [{ species, speed: computeStats(species.baseStats, set.sp, set.alignment).spe }];
-    })
-    .sort((a, b) => b.speed - a.speed);
-  return (
-    <Panel title={team.name}>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="label-caps">
-            <th className="pb-1.5 text-left font-semibold">Pokémon</th>
-            <th className="pb-1.5 text-right font-semibold">Speed</th>
-            <th className="pb-1.5 text-right font-semibold">Tailwind</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ species, speed }, i) => (
-            <tr key={i} className="border-t border-ink-800">
-              <th className="py-1.5 text-left font-display font-semibold tracking-wide uppercase">
-                {species.name}
-              </th>
-              <td className="stat-num text-right">{speed}</td>
-              <td className="stat-num text-right text-gold-300">
-                {effectiveSpeed(speed, { tailwind: true })}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Panel>
-  );
+interface TeamMon {
+  set: ChampionsSet;
+  species: DexSpecies;
 }
 
 /**
- * One L50 speed ladder: my team's actual speeds vs. the regulation — EVERY
- * forme's max (or min, for Trick Room planning) speed, plus the meta's common
- * spreads where ladder data exists.
+ * Meta › Speed. Opens on "what does my team move before?" against the top
+ * ladder mons; the full speed ladder is the second view.
  */
 export function SpeedTiers({ usage, lookup }: { usage: UsageLookup; lookup: DexLookup }) {
   const teams = useLiveQuery(() => db.teams.toArray(), []);
-  const { metaTeamId: teamId, setMetaTeamId: setTeamId } = useUI();
-  const [tailwind, setTailwind] = useState<TailwindMode>('none');
-  const [scope, setScope] = useState<Scope>('all');
-  const [variant, setVariant] = useState<Variant>('max');
-  const [query, setQuery] = useState('');
-  const [comparing, setComparing] = useState(false);
-  const desktop = useDesktop();
+  const { metaTeamId, setMetaTeamId, speedView, setSpeedView } = useUI();
+  const [trickRoom, setTrickRoom] = useState(false);
+  const [myTailwind, setMyTailwind] = useState(false);
+  const [theirTailwind, setTheirTailwind] = useState(false);
+  const [state, setState] = useState<FieldState | undefined>();
 
-  const team = teams?.find((t) => t.id === teamId) ?? teams?.[0];
+  const team = teams?.find((t) => t.id === metaTeamId) ?? teams?.[0];
+  const mine = useMemo<TeamMon[]>(
+    () =>
+      (team?.sets ?? []).flatMap((set) => {
+        const species = lookup.getSpecies(set.megaStone ?? set.species);
+        return species ? [{ set, species }] : [];
+      }),
+    [team, lookup],
+  );
+  const states = useMemo(() => teamSpeedStates(mine.map((m) => m.set)), [mine]);
+  // A state picked for one team must not linger on another that can't set it.
+  const activeState = state && states.includes(state) ? state : undefined;
+  const field = useMemo<SpeedField>(
+    () => ({ trickRoom, myTailwind, theirTailwind, state: activeState }),
+    [trickRoom, myTailwind, theirTailwind, activeState],
+  );
 
-  const tiers: Tier[] = useMemo(() => {
-    const rows: Tier[] = [];
-
-    for (const [i, set] of (team?.sets ?? []).entries()) {
-      const species = lookup.getSpecies(set.megaStone ?? set.species);
-      if (!species) continue;
-      const spe = computeStats(species.baseStats, set.sp, set.alignment).spe;
-      rows.push({
-        key: `mine-${i}`,
-        label: species.name,
-        sub: `${set.sp.spe} SP · ${set.alignment}`,
-        spriteId: species.spriteId,
-        speed: effectiveSpeed(spe, { tailwind: tailwind === 'mine' }),
-        mine: true,
-      });
-    }
-
-    // Scope: the whole regulation (every forme), or just the meta top 25.
-    const pool =
-      scope === 'all'
-        ? lookup.species
-        : usage
-            .top(25)
-            .map((m) => lookup.getSpecies(m.name))
-            .filter((s): s is NonNullable<typeof s> => !!s);
-
-    for (const species of pool) {
-      const mon = usage.get(species.name);
-      const spread = mon?.spreads[0];
-      const common = spread
-        ? computeStats(species.baseStats, spread.sp, spread.alignment as AlignmentName).spe
-        : undefined;
-      const invested =
-        variant === 'max'
-          ? computeStats(species.baseStats, MAX_SP_SPE, 'Timid').spe
-          : computeStats(species.baseStats, { ...EMPTY_SP }, 'Brave').spe;
-
-      const variantLabel = variant === 'max' ? 'max speed' : 'min speed (0 SP, −Spe)';
-      if (common !== undefined && common === invested) {
-        // The common spread already IS the max (or min) — one merged row,
-        // labeled so it's clear nothing was dropped.
-        rows.push({
-          key: `meta-common-${species.name}`,
-          label: species.name,
-          sub: `common · ${spread!.sp.spe} SP ${spread!.alignment} (= ${variant})`,
-          spriteId: species.spriteId,
-          speed: effectiveSpeed(common, { tailwind: tailwind === 'theirs' }),
-          mine: false,
-        });
-      } else {
-        if (common !== undefined) {
-          rows.push({
-            key: `meta-common-${species.name}`,
-            label: species.name,
-            sub: `common · ${spread!.sp.spe} SP ${spread!.alignment}`,
-            spriteId: species.spriteId,
-            speed: effectiveSpeed(common, { tailwind: tailwind === 'theirs' }),
-            mine: false,
-          });
-        }
-        rows.push({
-          key: `meta-${variant}-${species.name}`,
-          label: species.name,
-          sub: variantLabel,
-          spriteId: species.spriteId,
-          speed: effectiveSpeed(invested, { tailwind: tailwind === 'theirs' }),
-          mine: false,
-        });
-      }
-    }
-
-    return rows.sort((a, b) => b.speed - a.speed);
-  }, [team, usage, lookup, tailwind, scope, variant]);
-
-  const q = query.trim().toLowerCase();
-  const shown = q ? tiers.filter((t) => t.mine || t.label.toLowerCase().includes(q)) : tiers;
-  const maxSpeed = shown[0]?.speed ?? 1;
+  if (!teams) return null;
 
   return (
     <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          {teams && teams.length > 1 && (
+          <Segmented<SpeedView>
+            value={speedView}
+            options={[
+              { value: 'team', label: 'My team' },
+              { value: 'ladder', label: 'Full ladder' },
+            ]}
+            onChange={setSpeedView}
+          />
+          {teams.length > 1 && (
             <select
               value={team?.id ?? ''}
-              onChange={(e) => setTeamId(e.target.value)}
-              className="border border-ink-700 bg-ink-850 px-2 py-1 text-sm"
+              onChange={(e) => setMetaTeamId(e.target.value)}
+              aria-label="Team"
+              className="ml-auto max-w-44 border border-ink-700 bg-ink-850 px-2 py-1 text-sm"
             >
               {teams.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -335,97 +84,326 @@ export function SpeedTiers({ usage, lookup }: { usage: UsageLookup; lookup: DexL
               ))}
             </select>
           )}
-          <Chip active={scope === 'all'} onClick={() => setScope('all')}>
-            All {lookup.species.length}
-          </Chip>
-          <Chip active={scope === 'meta'} onClick={() => setScope('meta')}>
-            Meta 25
-          </Chip>
-          <Segmented<Variant>
-            value={variant}
-            options={[
-              { value: 'max', label: 'Max' },
-              { value: 'min', label: 'Min' },
-            ]}
-            onChange={setVariant}
-          />
-          <span className="label-caps ml-auto">TW:</span>
-          <Segmented<TailwindMode>
-            value={tailwind}
-            options={(['none', 'mine', 'theirs'] as TailwindMode[]).map((m) => ({
-              value: m,
-              label: m,
-            }))}
-            onChange={setTailwind}
-          />
         </div>
 
-        <p className="text-xs text-ink-500">
-          Every forme appears once at its {variant === 'max' ? 'MAX' : 'MIN'} Speed investment; mons
-          with ladder data also show their common spread (merged into one row when they're the same
-          speed — that's why row counts differ between Max and Min).
-        </p>
-
-        <button
-          onClick={() => setComparing((v) => !v)}
-          className={`label-caps self-start lg:hidden ${comparing ? 'text-gold-300' : 'text-gold-400'}`}
-        >
-          {comparing ? '▾ Compare two mons' : '▸ Compare two mons'}
-        </button>
-        {!desktop && comparing && <SpeedCompare lookup={lookup} usage={usage} />}
-
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={`Filter ${shown.length} speed tiers… (your team always shows)`}
-          className="min-h-10 border border-ink-700 bg-ink-850 px-3 text-sm outline-none placeholder:text-ink-500 focus:border-gold-600"
-        />
-
-        {!team && (
-          <p className="text-sm text-ink-500">No team selected — showing the ladder only.</p>
-        )}
-
-        <ul className="chamfer border border-ink-800 bg-ink-900">
-          {shown.map((t) => (
-            <li
-              key={t.key}
-              className={`flex items-center gap-2.5 border-b border-ink-800/60 px-3 py-1 ${
-                t.mine ? 'bg-gold-950/60' : ''
-              }`}
-              style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 44px' }}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Chip active={myTailwind} onClick={() => setMyTailwind((v) => !v)}>
+            My Tailwind
+          </Chip>
+          <Chip active={theirTailwind} onClick={() => setTheirTailwind((v) => !v)}>
+            Their Tailwind
+          </Chip>
+          <Chip active={trickRoom} onClick={() => setTrickRoom((v) => !v)}>
+            Trick Room
+          </Chip>
+          {states.map((s) => (
+            <Chip
+              key={s}
+              active={activeState === s}
+              onClick={() => setState(activeState === s ? undefined : s)}
             >
-              {t.spriteId && <Sprite spriteId={t.spriteId} size={28} />}
-              <span className="flex-1">
-                <span
-                  className={`font-display text-sm font-semibold tracking-wide uppercase ${
-                    t.mine ? 'text-gold-300' : ''
-                  }`}
-                >
-                  {t.label}
-                </span>
-                <span className="ml-2 text-xs text-ink-500">{t.sub}</span>
-              </span>
-              <span className="h-1 w-16 bg-ink-800 lg:h-1.5 lg:w-40 xl:w-72">
-                <span
-                  className={`block h-full ${t.mine ? 'bg-gold-500' : 'bg-ink-300'}`}
-                  style={{ width: `${(t.speed / maxSpeed) * 100}%` }}
-                />
-              </span>
-              <span className="stat-num w-9 text-right text-sm">{t.speed}</span>
-            </li>
+              {s}
+            </Chip>
           ))}
-        </ul>
+        </div>
+
+        {speedView === 'team' ? (
+          <TeamMatchups mine={mine} usage={usage} lookup={lookup} field={field} />
+        ) : (
+          <Ladder mine={mine} usage={usage} lookup={lookup} field={field} />
+        )}
       </div>
 
-      {desktop && (
-        <aside className="sticky top-[4.5rem] flex flex-col gap-4">
-          {team && team.sets.length > 0 && <TeamSpeeds team={team} lookup={lookup} />}
-          <div>
-            <p className="label-caps mb-2">Compare two mons</p>
-            <SpeedCompare lookup={lookup} usage={usage} />
-          </div>
-        </aside>
-      )}
+      {/* On phones it would sit below the whole ladder, so only My team shows it. */}
+      <aside className={`lg:sticky lg:top-[4.5rem] lg:block ${speedView === 'ladder' ? 'hidden' : ''}`}>
+        <p className="label-caps mb-2">Compare two mons</p>
+        <SpeedCompare lookup={lookup} usage={usage} />
+      </aside>
     </div>
+  );
+}
+
+type Scope = 25 | 50;
+
+function TeamMatchups({
+  mine,
+  usage,
+  lookup,
+  field,
+}: {
+  mine: TeamMon[];
+  usage: UsageLookup;
+  lookup: DexLookup;
+  field: SpeedField;
+}) {
+  const [scope, setScope] = useState<Scope>(25);
+  const [open, setOpen] = useState<number | null>(null);
+  const foes = useMemo(() => foeSpeeds(usage.top(scope), lookup, field), [usage, scope, lookup, field]);
+  const cards = useMemo(
+    () =>
+      mine
+        .map((m, slot) => ({ ...m, slot, result: speedMatchups(m.set, foes, field) }))
+        .sort((a, b) => (field.trickRoom ? 1 : -1) * (a.result.speed - b.result.speed)),
+    [mine, foes, field],
+  );
+
+  if (mine.length === 0) {
+    return (
+      <p className="py-4 text-sm text-ink-500">
+        Add Pokémon to a team to see what they outspeed. The full ladder works without one.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <span className="label-caps">Against the most used</span>
+        <Segmented<Scope>
+          value={scope}
+          options={[
+            { value: 25, label: 'Top 25' },
+            { value: 50, label: 'Top 50' },
+          ]}
+          onChange={setScope}
+        />
+      </div>
+
+      {cards.map(({ slot, set, species, result }) => {
+        const expanded = open === slot;
+        return (
+          <section key={slot} className="chamfer border border-ink-800 bg-ink-900">
+            <button
+              onClick={() => setOpen(expanded ? null : slot)}
+              aria-expanded={expanded}
+              className="flex w-full flex-col gap-2 p-3 text-left hover:bg-ink-850"
+            >
+              <span className="flex w-full items-center gap-2.5">
+                <Sprite spriteId={species.spriteId} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display font-semibold tracking-wide text-gold-300 uppercase">
+                    {species.name}
+                  </span>
+                  <span className="block text-xs text-ink-500">
+                    {set.sp.spe} SP {set.alignment}
+                    {set.item === 'Choice Scarf' && ' · Choice Scarf'}
+                  </span>
+                </span>
+                <span className="stat-num text-xl text-ink-100">{result.speed}</span>
+                <span className="w-3 text-center text-gold-400" aria-hidden>
+                  {expanded ? '▾' : '▸'}
+                </span>
+              </span>
+              {!expanded && (
+                <>
+                  <SpriteRow label="Moves before" tone="text-legal" foes={result.before} />
+                  <SpriteRow label="Ties" tone="text-warn" foes={result.ties} />
+                  <SpriteRow label="Moves after" tone="text-illegal" foes={result.after} />
+                </>
+              )}
+            </button>
+            {expanded && (
+              <div className="flex flex-col gap-3 border-t border-ink-800 p-3">
+                <FoeList
+                  label="Moves after"
+                  tone="text-illegal"
+                  foes={result.after}
+                  note={(f) => spNote(f, field)}
+                />
+                <FoeList label="Ties" tone="text-warn" foes={result.ties} note={(f) => spNote(f, field)} />
+                <FoeList
+                  label="Moves before"
+                  tone="text-legal"
+                  foes={result.before}
+                  note={(f) =>
+                    !field.trickRoom && f.maxSpeed >= result.speed ? `can reach ${f.maxSpeed}` : null
+                  }
+                />
+              </div>
+            )}
+          </section>
+        );
+      })}
+
+      <p className="text-xs text-ink-500">
+        Each mon's most common ladder spread. Choice Scarf sets (underlined in blue) count
+        separately when at least 10% hold one. Tap a card for speeds and the SP needed to pass each one.
+      </p>
+    </>
+  );
+}
+
+const spNote = (f: FoeMatchup, field: SpeedField): string | null =>
+  field.trickRoom ? null : f.spNeeded === null ? 'out of reach' : `+${f.spNeeded} SP passes`;
+
+function ScarfTag({ share }: { share: number }) {
+  return (
+    <span className="chamfer-sm bg-info/15 px-1 font-display text-[0.7rem] font-semibold text-info uppercase">
+      Scarf {pct(share, 0)}
+    </span>
+  );
+}
+
+function SpriteRow({ label, tone, foes }: { label: string; tone: string; foes: FoeSpeed[] }) {
+  if (foes.length === 0) return null;
+  return (
+    <span className="flex w-full items-start gap-2">
+      <span className={`label-caps flex w-28 shrink-0 justify-between pt-1.5 whitespace-nowrap ${tone}`}>
+        {label} <span className="stat-num">{foes.length}</span>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-wrap">
+        {foes.map((f) => (
+          <span
+            key={f.key}
+            title={`${f.name}${f.scarf ? ' (Choice Scarf)' : ''} · ${f.speed}`}
+            className={f.scarf ? 'border-b-2 border-info' : 'border-b-2 border-transparent'}
+          >
+            <Sprite spriteId={f.spriteId} size={28} />
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function FoeList<F extends FoeSpeed>({
+  label,
+  tone,
+  foes,
+  note,
+}: {
+  label: string;
+  tone: string;
+  foes: F[];
+  note: (f: F) => string | null;
+}) {
+  if (foes.length === 0) return null;
+  return (
+    <div>
+      <p className={`label-caps mb-1 ${tone}`}>
+        {label} <span className="stat-num">{foes.length}</span>
+      </p>
+      <ul>
+        {foes.map((f) => (
+          <li key={f.key} className="flex items-center gap-2 border-b border-ink-800/60 py-1 last:border-0">
+            <Sprite spriteId={f.spriteId} size={28} />
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-1.5">
+                <span className="font-display text-sm font-semibold tracking-wide uppercase">{f.name}</span>
+                {f.scarf !== undefined && <ScarfTag share={f.scarf} />}
+              </span>
+              <span className="block text-xs text-ink-500">{f.spread}</span>
+            </span>
+            <span className="text-right text-xs text-ink-400">{note(f)}</span>
+            <span className="stat-num w-9 text-right text-sm">{f.speed}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type LadderMode = 'typical' | 'max' | 'min';
+
+interface Row {
+  key: string;
+  name: string;
+  sub: string;
+  spriteId: string;
+  speed: number;
+  mine?: boolean;
+  scarf?: number;
+}
+
+/** Every forme on one speed ladder, my team slotted in. One row per forme (plus scarfed sets). */
+function Ladder({
+  mine,
+  usage,
+  lookup,
+  field,
+}: {
+  mine: TeamMon[];
+  usage: UsageLookup;
+  lookup: DexLookup;
+  field: SpeedField;
+}) {
+  const [mode, setMode] = useState<LadderMode>('typical');
+  const [query, setQuery] = useState('');
+
+  const rows = useMemo<Row[]>(() => {
+    const team = mine.map(({ set, species }, i) => ({
+      key: `mine-${i}`,
+      name: species.name,
+      sub: `${set.sp.spe} SP ${set.alignment}`,
+      spriteId: species.spriteId,
+      speed: mySpeed(set, field),
+      mine: true,
+    }));
+    const others: Row[] =
+      mode === 'typical'
+        ? foeSpeeds(usage.mons, lookup, field).map((f) => ({ ...f, sub: f.spread }))
+        : lookup.species.map((s) => ({
+            key: s.id,
+            name: s.name,
+            sub: '',
+            spriteId: s.spriteId,
+            speed: effectiveSpeed(extremeSpeed(s.baseStats, mode), { tailwind: field.theirTailwind }),
+          }));
+    return [...team, ...others].sort((a, b) => (field.trickRoom ? 1 : -1) * (a.speed - b.speed));
+  }, [mine, usage, lookup, field, mode]);
+
+  const q = query.trim().toLowerCase();
+  const shown = q ? rows.filter((r) => r.mine || r.name.toLowerCase().includes(q)) : rows;
+
+  return (
+    <>
+      <Segmented<LadderMode>
+        value={mode}
+        options={[
+          { value: 'typical', label: 'Typical' },
+          { value: 'max', label: 'Max' },
+          { value: 'min', label: 'Min' },
+        ]}
+        onChange={setMode}
+      />
+      <p className="text-xs text-ink-500">
+        {mode === 'typical'
+          ? 'Most common ladder spread of every ranked mon.'
+          : mode === 'max'
+            ? 'Every forme at 32 SP with a +Spe alignment, before items and abilities.'
+            : 'Every forme at 0 SP with a −Spe alignment, before items and abilities.'}
+      </p>
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Filter by name… (your team always shows)"
+        className="min-h-10 border border-ink-700 bg-ink-850 px-3 text-sm outline-none placeholder:text-ink-500 focus:border-gold-600"
+      />
+      <ul className="chamfer border border-ink-800 bg-ink-900">
+        {shown.map((r) => (
+          <li
+            key={r.key}
+            className={`flex items-center gap-2.5 border-b border-ink-800/60 px-3 py-1 ${
+              r.mine ? 'bg-gold-950' : ''
+            }`}
+            style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 37px' }}
+          >
+            <Sprite spriteId={r.spriteId} size={28} />
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+              <span
+                className={`font-display text-sm font-semibold tracking-wide uppercase ${
+                  r.mine ? 'text-gold-300' : ''
+                }`}
+              >
+                {r.name}
+              </span>
+              {r.scarf !== undefined && <ScarfTag share={r.scarf} />}
+              <span className="text-xs text-ink-500">{r.sub}</span>
+            </span>
+            <span className="stat-num w-9 text-right text-sm">{r.speed}</span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

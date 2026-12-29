@@ -19,13 +19,24 @@ import { AdviceButton } from '../analysis/AdviceButton';
 import { threatAdvicePrompt } from '../analysis/adviceExport';
 import { detectArchetypes } from '../analysis/completer';
 import { VERDICT_STYLE } from '../analysis/verdictStyle';
+import type { Verdict } from '../analysis/completer';
 import { rankWorstThreats, type WorstRow } from '../analysis/worstThreats';
 import { useCalc } from '../calc/calcStore';
 import { useJumpToCalc } from '../calc/jumpToCalc';
 import { SpeciesSearch } from '../dex/SpeciesSearch';
 import { usageMonToSet } from './threatSet';
 
-export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: DexLookup }) {
+export function ThreatAudit({
+  usage,
+  ladder,
+  lookup,
+}: {
+  /** ladder mons plus tournament-only ones */
+  usage: UsageLookup;
+  /** the published ladder alone (for the advice prompt's meta summary) */
+  ladder: UsageLookup;
+  lookup: DexLookup;
+}) {
   const teams = useLiveQuery(() => db.teams.toArray(), []);
   // Team selection, sub-view and the chosen threat all live in the nav store
   // (shared with Speed; back button pops browse → worst).
@@ -160,29 +171,28 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
                     >
                       <span className="stat-num w-5 text-right text-xs text-ink-500">{i + 1}</span>
                       {sp && <Sprite spriteId={sp.spriteId} size={32} />}
-                      <span className="flex-1">
-                        <span className="font-display text-sm font-semibold tracking-wide uppercase">
-                          {r.name}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline gap-2">
+                          <span className="font-display text-sm font-semibold tracking-wide uppercase">
+                            {r.name}
+                          </span>
+                          <span className="stat-num ml-auto text-xs whitespace-nowrap text-ink-500">
+                            {r.tournament
+                              ? `${r.tournament.teams}/${r.tournament.of} teams`
+                              : pct(r.usage)}
+                          </span>
                         </span>
-                        <span className="stat-num ml-2 text-xs text-ink-500 lg:ml-0 lg:block">
-                          {pct(r.usage)}
+                        <span className="mt-0.5 flex flex-wrap gap-1.5">
+                          {(['loses', 'shaky', 'safe'] as const).map((v) => (
+                            <VerdictGroup
+                              key={v}
+                              verdict={v}
+                              sets={team.sets.filter((_, slot) => r.verdicts[slot] === v)}
+                              lookup={lookup}
+                            />
+                          ))}
                         </span>
                       </span>
-                      {r.loses > 0 && (
-                        <span className="chamfer-sm bg-illegal/15 px-1.5 py-0.5 font-display text-xs font-semibold text-illegal">
-                          {r.loses} lose
-                        </span>
-                      )}
-                      {r.shaky > 0 && (
-                        <span className="chamfer-sm bg-warn/15 px-1.5 py-0.5 font-display text-xs font-semibold text-warn">
-                          {r.shaky} shaky
-                        </span>
-                      )}
-                      {r.safe > 0 && (
-                        <span className="chamfer-sm bg-legal/15 px-1.5 py-0.5 font-display text-xs font-semibold text-legal">
-                          {r.safe} safe
-                        </span>
-                      )}
                     </button>
                   </li>
                 );
@@ -194,8 +204,8 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
               )}
             </ul>
             <p className="mt-1.5 text-xs text-ink-500">
-              Top 100 meta sets vs. every slot, ranked by losses (weighted by usage). Recomputes
-              when you edit the team or flip field toggles. Tap a row for the full audit + counters.
+              How each slot of {team.name} does 1v1 against the top 100, ranked by losses and by how
+              common the threat is. Tap a row for the numbers and the best answers.
             </p>
           </>
         )}
@@ -227,7 +237,7 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
             {threat.name}
           </p>
           <p className="text-xs text-ink-400">
-            Most common set: {threatSet?.item ?? 'no item'} · {threatSet?.alignment} ·{' '}
+            Typical set: {threatSet?.item ?? 'no item'} · {threatSet?.alignment} ·{' '}
             {threatSet?.moves.filter(Boolean).join(' / ')}
           </p>
         </div>
@@ -296,11 +306,10 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
 
           {threatSet && (
             <p className="text-xs text-ink-500">
-              Numbers are max rolls of the threat's most common set (
-              {(threat.spreads[0]?.pct ?? 0) * 100 > 0
-                ? `${((threat.spreads[0]?.pct ?? 0) * 100).toFixed(0)}% spread`
-                : 'top spread'}
-              , {gameMode.toLowerCase()}). Reproduce any line in Calc.
+              Max rolls, {gameMode.toLowerCase()}.{' '}
+              {threat.tournament
+                ? `Set built from ${threat.tournament.teams} of ${threat.tournament.of} tournament teams. They don't publish SP, so the spread is a guess: treat close numbers with care.`
+                : `The typical set combines the top item, spread (${pct(threat.spreads[0]?.pct ?? 0, 0)} of sets) and four moves, each counted separately, so real opponents will vary.`}
             </p>
           )}
         </div>
@@ -319,10 +328,10 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
       {threatSet && (
         <AdviceButton
           onCopy={() =>
-            threatAdvicePrompt(team, threat.name, threatSet, audits, usage, {
+            threatAdvicePrompt(team, threat.name, threatSet, audits, ladder, {
               regulationLabel: lookup.regulation.label,
               gameMode,
-            })
+            }, !!threat.tournament)
           }
         />
       )}
@@ -362,6 +371,34 @@ export function ThreatAudit({ usage, lookup }: { usage: UsageLookup; lookup: Dex
 
       <SplitPane list={list} detail={detail} />
     </div>
+  );
+}
+
+const VERDICT_LABEL: Record<Verdict, string> = { loses: 'Lose', shaky: 'Shaky', safe: 'Safe' };
+
+/** The team slots sharing a verdict, so a row says WHO loses, not just how many. */
+function VerdictGroup({
+  verdict,
+  sets,
+  lookup,
+}: {
+  verdict: Verdict;
+  sets: ChampionsSet[];
+  lookup: DexLookup;
+}) {
+  const mons = sets.flatMap((s) => lookup.getSpecies(s.megaStone ?? s.species) ?? []);
+  if (mons.length === 0) return null;
+  return (
+    <span
+      title={mons.map((m) => m.name).join(', ')}
+      className={`chamfer-sm flex items-center pl-1.5 font-display text-xs font-semibold ${VERDICT_STYLE[verdict]}`}
+    >
+      {VERDICT_LABEL[verdict]}
+      <span className="sr-only">: {mons.map((m) => m.name).join(', ')}</span>
+      {mons.map((m, i) => (
+        <Sprite key={i} spriteId={m.spriteId} size={24} />
+      ))}
+    </span>
   );
 }
 

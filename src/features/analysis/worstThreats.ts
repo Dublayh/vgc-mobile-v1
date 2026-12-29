@@ -8,6 +8,7 @@ import type { DexLookup } from '../../data/dex';
 import type { UsageLookup, UsageMon } from '../../data/usage';
 import { auditMatchup, type AuditContext } from '../../engine/threat';
 import type { ChampionsSet } from '../../engine/types';
+import type { Verdict } from './completer';
 import { usageMonToSet } from '../meta/threatSet';
 
 export interface WorstRow {
@@ -17,6 +18,10 @@ export interface WorstRow {
   loses: number;
   shaky: number;
   safe: number;
+  /** per team slot, in slot order (null = couldn't be calculated) */
+  verdicts: (Verdict | null)[];
+  /** set when the threat comes from tournament teams instead of the ladder */
+  tournament?: UsageMon['tournament'];
   /** badness first, prevalence as a multiplier */
   score: number;
 }
@@ -32,18 +37,32 @@ export function auditThreatRow(
   let loses = 0;
   let shaky = 0;
   let safe = 0;
+  const verdicts: WorstRow['verdicts'] = [];
   for (const mine of sets) {
     try {
       const a = auditMatchup(mine, set, ctx);
+      verdicts.push(a.verdict);
       if (a.verdict === 'loses') loses++;
       else if (a.verdict === 'shaky') shaky++;
       else safe++;
     } catch {
-      /* skip uncalcable slots */
+      verdicts.push(null); // uncalcable slot
     }
   }
-  // A 2% mon that 4-0s you matters less than Kingambit doing it.
-  return { name: threat.name, usage: threat.usage, set, loses, shaky, safe, score: (loses * 3 + shaky) * (0.3 + threat.usage) };
+  return {
+    name: threat.name,
+    usage: threat.usage,
+    set,
+    loses,
+    shaky,
+    safe,
+    verdicts,
+    ...(threat.tournament ? { tournament: threat.tournament } : {}),
+    // How badly it goes × how often you meet it. The square root keeps a
+    // mid-usage mon that beats most of the team above a staple that beats one
+    // slot, while a 0.5% pick can't outrank mons seen every other game.
+    score: (loses * 3 + shaky) * Math.sqrt(threat.usage),
+  };
 }
 
 export interface RankOptions {

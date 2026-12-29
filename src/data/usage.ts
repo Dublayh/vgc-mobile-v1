@@ -20,6 +20,9 @@ export interface UsageMon {
   spreads: UsageSpread[];
   /** FRACTION OF THIS MON'S TEAMS that also carry the partner (0..1 each) */
   teammates: [string, number][];
+  /** set when the entry comes from tournament teams, not the ladder: `usage` is
+   *  then its share of those teams and the SP spread is an estimate */
+  tournament?: { teams: number; of: number };
 }
 
 export interface UsageData {
