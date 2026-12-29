@@ -193,7 +193,13 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   plus the mon's own matchups, and only as a clear win (`worthIt`: nothing lost on
   any target). Loosening that rule made teams worse; as is it is about break-even on
   `planPreview` (27 better / 20 worse / 57 same vs. teams with the targets), so
-  treat it as polish for named benchmarks. Doubles only. Judge
+  treat it as polish for named benchmarks. EVERY legal mon can be a target, a
+  pick or a suggestion: `resolveSet` (`suggestedSet.ts`) uses the ladder set or
+  works one out from stats and learnset (`generated`, always label it), and
+  `legalFormes` feeds the pickers; never list only `usage.mons` there. Unproven
+  mons still carry the usage prior, except formes the ladder is too old to know
+  (`useNewFormes`). Tests that run a whole build need a long timeout: CI is
+  several times slower and a timeout there blocks the deploy. Doubles only. Judge
   scoring changes with `planPreview` against real tournament teams that carry
   the targets (2026-12: better than a random tournament team ~90% of the time),
   AND read the teams: that number missed Final Gambit counting as a free KO.

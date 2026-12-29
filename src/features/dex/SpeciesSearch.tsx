@@ -20,6 +20,7 @@ export function SpeciesSearch({
   autoFocus,
   showRank,
   showTypes = true,
+  ownUsage,
   listClass = 'max-h-64 overflow-y-auto',
   spriteSize = 32,
 }: {
@@ -32,6 +33,8 @@ export function SpeciesSearch({
   autoFocus?: boolean;
   showRank?: boolean;
   showTypes?: boolean;
+  /** formes are listed separately: don't lend a base its mega's usage */
+  ownUsage?: boolean;
   listClass?: string;
   spriteSize?: number;
 }) {
@@ -41,7 +44,7 @@ export function SpeciesSearch({
     const map = new Map<string, { rank: number; usage: number }>();
     if (!usage) return map;
     for (const s of species) {
-      const entries = [s.name, ...lookup.megaFormesOf(s.name).map((m) => m.name)]
+      const entries = [s.name, ...(ownUsage ? [] : lookup.megaFormesOf(s.name).map((m) => m.name))]
         .map((n) => usage.get(n))
         .filter((m): m is NonNullable<typeof m> => !!m);
       if (entries.length) {
@@ -50,7 +53,7 @@ export function SpeciesSearch({
       }
     }
     return map;
-  }, [species, usage, lookup]);
+  }, [species, usage, lookup, ownUsage]);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();

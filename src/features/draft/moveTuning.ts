@@ -131,7 +131,7 @@ const SOUND = new Set([
   'hypervoice', 'boomburst', 'bugbuzz', 'overdrive', 'clangingscales', 'disarmingvoice', 'psychicnoise',
   'uproar', 'round', 'echoedvoice', 'snarl', 'alluringvoice', 'chatter', 'relicsong', 'sparklingaria', 'torchsong',
 ]);
-const typeOf = (m: DexMove, ability: string): string => {
+export const typeOf = (m: DexMove, ability: string): string => {
   if (ability === 'Liquid Voice' && SOUND.has(m.id)) return 'Water';
   return m.type === 'Normal' ? (TYPE_ABILITY[ability] ?? m.type) : m.type;
 };

@@ -3,9 +3,11 @@
  * list of targets. The targets are separate threats met on the ladder, not
  * one opposing team.
  *
- *  1. Shortlist — every ladder mon at its most common set (plus a variant
- *     when a support move sits just outside its top four), by how it does
- *     against the targets and what support it brings.
+ *  1. Shortlist — every legal mon: its most common ladder set (plus a variant
+ *     when a support move sits just outside its top four), or a generated one
+ *     without ladder data (suggestedSet.ts). Ranked by how it does against the
+ *     targets, the support it brings and how proven it is, with places kept
+ *     for unproven mons that do well.
  *  2. Pair table — pairPlay for every two shortlisted mons vs. every target,
  *     in the weather/terrain one of the two sets.
  *  3. Search — beam search over WHOLE teams, then swaps while they help. A
@@ -45,6 +47,7 @@ import {
   type SupportKind,
 } from '../draft/support';
 import { usageMonToSet } from '../meta/threatSet';
+import { legalFormes, metaFoes, resolveSet, type ResolvedSet, type TypedFoe } from './suggestedSet';
 import { pairPlay, toFighter, toFoe, type Fighter, type Foe, type PairPlay } from './pairPlay';
 
 export const MAX_TARGETS = 6;
@@ -59,7 +62,12 @@ const BEAM = 24;
 const SHOWN = 3;
 /** members two shown teams must differ by */
 const MIN_DIFFERENT = 2;
-const MIN_USAGE = 0.005;
+/** under this ladder share a mon is unproven */
+const PROVEN = 0.005;
+/** unproven mons shortlisted on matchups alone */
+const WILDCARDS = 12;
+/** usage a mon too new for the ladder is assumed to have: no evidence either way */
+const NEW_USAGE = 0.02;
 /** ladder share at which a support move outside the top four earns a variant */
 const VARIANT_SHARE = 0.25;
 
@@ -125,6 +133,8 @@ export interface Denial {
 
 export interface TargetPlan {
   name: string;
+  /** its set is a guess: no ladder data */
+  generated: boolean;
   /** indices into the team's sets */
   pair: [number, number];
   play: PairPlay;
@@ -143,6 +153,8 @@ export interface BuiltTeam {
   tuned: ({ from: Pick<ChampionsSet, 'alignment' | 'sp'>; reasons: SetReason[] } | null)[];
   names: string[];
   locked: boolean[];
+  /** per mon: the set was worked out here, not taken from the ladder */
+  generated: boolean[];
   style: Style;
   score: number;
   roles: Role[];
@@ -157,6 +169,8 @@ export interface BuildInput {
   locked: ChampionsSet[];
   /** usage names never to suggest (see isAvoided) */
   avoid?: string[];
+  /** formes too new to have ladder data (see useNewFormes) */
+  fresh?: ReadonlySet<string>;
   usage: UsageLookup;
   lookup: DexLookup;
   onProgress?: (percent: number) => void;
@@ -167,6 +181,9 @@ interface Cand {
   name: string;
   set: ChampionsSet;
   usage: number;
+  /** how proven it is, 0..1.6 (usagePrior) */
+  prior: number;
+  generated: boolean;
   actor: Actor;
   roles: Role[];
   types: string[];
@@ -187,7 +204,13 @@ const safeAudit = (a: ChampionsSet, b: ChampionsSet, state?: FieldState): Matchu
 
 const isWeather = (s: FieldState | undefined): s is Weather => !!s && !isTerrain(s);
 
-function toCand(set: ChampionsSet, lookup: DexLookup, usage: UsageLookup, locked: boolean): Cand {
+interface Origin {
+  locked: boolean;
+  generated: boolean;
+  prior: number;
+}
+
+function toCand(set: ChampionsSet, lookup: DexLookup, usage: UsageLookup, { locked, generated, prior }: Origin): Cand {
   const name = setName(set, lookup);
   const actor = toActor(name, set, lookup, usage);
   const species = lookup.getSpecies(name);
@@ -196,6 +219,8 @@ function toCand(set: ChampionsSet, lookup: DexLookup, usage: UsageLookup, locked
     name,
     set,
     usage: usage.get(name)?.usage ?? 0,
+    prior,
+    generated,
     actor,
     roles: rolesOf(set),
     types: actor.types,
@@ -209,10 +234,11 @@ function toCand(set: ChampionsSet, lookup: DexLookup, usage: UsageLookup, locked
 }
 
 /** The most common set, plus one with a support move the top four just misses. */
-function candidateSets(name: string, usage: UsageLookup, lookup: DexLookup): ChampionsSet[] {
+function candidateSets(name: string, usage: UsageLookup, lookup: DexLookup, foes: TypedFoe[]): ResolvedSet[] {
   const mon = usage.get(name);
-  const set = mon && usageMonToSet(mon, lookup);
-  if (!mon || !set || set.moves.filter(Boolean).length < 2) return [];
+  const found = resolveSet(name, lookup, usage, foes);
+  if (!found || found.generated || !mon) return found ? [found] : [];
+  const { set } = found;
   const out = [set];
   const extra = mon.moves
     .slice(4)
@@ -225,12 +251,13 @@ function candidateSets(name: string, usage: UsageLookup, lookup: DexLookup): Cha
       out.push({ ...set, moves: set.moves.map((m) => (m === drop ? extra[0] : m)) as ChampionsSet['moves'] });
     }
   }
-  return out;
+  return out.map((s) => ({ set: s, generated: false }));
 }
 
 interface TargetInfo {
   name: string;
   set: ChampionsSet;
+  generated: boolean;
   foe: Foe;
   /** support worth stopping, with how much it matters (0..1) */
   support: { kind: SupportKind; src: Source; weight: number }[];
@@ -400,7 +427,7 @@ function teamScore(team: number[], x: Tables): number {
     }
   if (pairs) score += (W.synergy * syn) / pairs;
   // Same prior as the completer: keeps fringe picks out, flat among proven ones.
-  score += W.strength * mons.reduce((s, m) => s + (m.locked ? 1.6 : usagePrior(m.usage)), 0) / mons.length;
+  score += W.strength * mons.reduce((s, m) => s + m.prior, 0) / mons.length;
   score += W.role * new Set(mons.flatMap((m) => m.roles)).size;
   if (!mons.some((m) => m.set.megaStone)) score += W.noMega;
 
@@ -483,27 +510,42 @@ export async function buildToBeat(input: BuildInput): Promise<BuiltTeam[] | null
   const progress = (p: number) => input.onProgress?.(Math.round(p));
   const ctx = lookup.legalityContext();
 
+  const metaTypes = metaFoes(usage, lookup);
   const targets = input.targets.slice(0, MAX_TARGETS).flatMap((name): TargetInfo[] => {
-    const mon = usage.get(name);
-    const set = mon && usageMonToSet(mon, lookup);
-    if (!mon || !set) return [];
-    const actor = toActor(mon.name, set, lookup, usage);
+    const found = resolveSet(name, lookup, usage, metaTypes);
+    if (!found) return [];
+    const { set, generated } = found;
+    const actor = toActor(name, set, lookup, usage);
     const support = DENY_KINDS.flatMap((kind) => {
       const src = sourcesOf(actor, kind, lookup, true)[0];
       return src ? [{ kind, src, weight: SEVERITY[kind] * src.carry }] : [];
     });
-    return [{ name: mon.name, set, foe: toFoe(actor), support }];
+    return [{ name, set, generated, foe: toFoe(actor), support }];
   });
   if (!targets.length) return [];
 
   // 1. Everyone legal, at real sets, against the targets.
-  const locked = input.locked.slice(0, MAX_LOCKED).map((s) => toCand(s, lookup, usage, true));
+  const locked = input.locked.slice(0, MAX_LOCKED).map((s) =>
+    toCand(s, lookup, usage, {
+      locked: true,
+      generated: !!resolveSet(setName(s, lookup), lookup, usage, metaTypes)?.generated,
+      prior: usagePrior(1),
+    }),
+  );
   const lockedSpecies = new Set(locked.map((c) => c.set.species));
-  const pool = usage.mons
-    .filter((m) => m.usage >= MIN_USAGE && !isAvoided(m.name, input.avoid ?? [], lookup))
-    .flatMap((m) => candidateSets(m.name, usage, lookup))
-    .filter((s) => !lockedSpecies.has(s.species) && setViolations(s, ctx).length === 0)
-    .map((s) => toCand(s, lookup, usage, false));
+  const metaWeight = metaTypes.reduce((n, f) => n + f.weight, 0);
+  // Generated attacks are picked for the meta, leaning towards the targets.
+  const hitTypes = [
+    ...metaTypes,
+    ...targets.map((t) => ({ types: t.foe.actor.types, weight: (0.5 * metaWeight) / targets.length })),
+  ];
+  const priorOf = (name: string) =>
+    usagePrior(usage.get(name)?.usage ?? (input.fresh?.has(name) ? NEW_USAGE : 0));
+  const pool = legalFormes(lookup)
+    .filter((s) => !isAvoided(s.name, input.avoid ?? [], lookup))
+    .flatMap((s) => candidateSets(s.name, usage, lookup, hitTypes).map((x) => ({ ...x, prior: priorOf(s.name) })))
+    .filter(({ set }) => !lockedSpecies.has(set.species) && setViolations(set, ctx).length === 0)
+    .map(({ set, generated, prior }) => toCand(set, lookup, usage, { locked: false, generated, prior }));
   const everyone = [...locked, ...pool];
   const audits: (MatchupAudit | null)[][] = [];
   for (const [i, c] of everyone.entries()) {
@@ -523,10 +565,13 @@ export async function buildToBeat(input: BuildInput): Promise<BuiltTeam[] | null
       s += v('neutral') + 0.25 * (Math.max(v('neutral'), v('myTailwind'), v('trickRoom')) - v('neutral'));
       s += 0.3 * Math.min(1, (a.outgoing?.maxPercent ?? 0) / 100);
     }
-    return s / targets.length + 0.15 * c.roles.length + 0.5 * usagePrior(c.usage);
+    return s / targets.length + 0.15 * c.roles.length;
   });
-  const ranked = everyone.map((_, i) => i).filter((i) => !everyone[i].locked).sort((a, b) => solo[b] - solo[a]);
-  const keep = new Set([...locked.keys(), ...ranked.slice(0, SHORTLIST)]);
+  const free = everyone.map((_, i) => i).filter((i) => !everyone[i].locked);
+  const proven = (i: number) => solo[i] + 0.5 * everyone[i].prior;
+  const ranked = [...free].sort((a, b) => proven(b) - proven(a));
+  const wild = free.filter((i) => everyone[i].usage < PROVEN).sort((a, b) => solo[b] - solo[a]);
+  const keep = new Set([...locked.keys(), ...ranked.slice(0, SHORTLIST), ...wild.slice(0, WILDCARDS)]);
   const support: ((c: Cand) => boolean)[] = [
     (c) => has(c, 'fakeout'),
     (c) => has(c, 'tailwind'),
@@ -660,7 +705,7 @@ export async function buildToBeat(input: BuildInput): Promise<BuiltTeam[] | null
   for (const [k, f] of picked.entries()) {
     const before = f.team.map((i) => cands[i]);
     const usual = settleItems(before.map((c) => c.set), before.map((c) => c.locked), usage, lookup, ctx);
-    let mons = usual.map((s, i) => toCand(s, lookup, usage, before[i].locked));
+    let mons = usual.map((s, i) => toCand(s, lookup, usage, before[i]));
     const same = usual.map((s, i) => s.item === before[i].set.item);
     let own = mons.map((c, i) => (same[i] ? x.audits[f.team[i]] : targets.map((t) => safeAudit(c.set, t.set))));
     let ownMeta = mons.map((c, i) => (same[i] ? metaAudits[f.team[i]] : metaSets.map((m) => safeAudit(c.set, m.set))));
@@ -706,7 +751,7 @@ export async function buildToBeat(input: BuildInput): Promise<BuiltTeam[] | null
         for (const cand of spreadCandidates(set, species, targetFoes, lookup, usage, 'Doubles', weatherFor(mons[i]))) {
           const trial: ChampionsSet = { ...set, alignment: cand.alignment, sp: cand.sp };
           if (!worthIt(reasonsFor(i, trial), targetNames)) continue;
-          const m = swap(mons, i, toCand(trial, lookup, usage, mons[i].locked));
+          const m = swap(mons, i, toCand(trial, lookup, usage, mons[i]));
           const o = swap(own, i, targets.map((t) => safeAudit(trial, t.set)));
           const om = swap(ownMeta, i, metaSets.map((t) => safeAudit(trial, t.set)));
           const z = makeTables(m, targets, metaSets, o, om, typeWeights, usage, lookup, { x: y, changed: i });
@@ -735,6 +780,7 @@ export async function buildToBeat(input: BuildInput): Promise<BuiltTeam[] | null
       }),
       names: mons.map((c) => c.name),
       locked: mons.map((c) => c.locked),
+      generated: mons.map((c) => c.generated),
       style: styleOf(before),
       score,
       roles: [...new Set(mons.flatMap((c) => c.roles))],
@@ -769,6 +815,7 @@ function explain(team: number[], t: number, x: Tables, lookup: DexLookup): Targe
   const value = best.play.value;
   return {
     name: target.name,
+    generated: target.generated,
     pair: best.pair,
     play: best.play,
     backup,

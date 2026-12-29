@@ -93,7 +93,7 @@ const ROLE_MOVES = ['Fake Out', 'Tailwind', 'Follow Me', 'Rage Powder', 'Trick R
 const DISRUPTION = ['Parting Shot', 'Taunt', 'Encore', 'Will-O-Wisp', 'Thunder Wave', 'Icy Wind', 'Wide Guard', 'Helping Hand'];
 
 /** One role move below 115 offense, one disruption move below 95. */
-function supportFor(sp: DexSpecies, learns: (id: string) => boolean, gameType: 'Doubles' | 'Singles'): string[] {
+export function supportFor(sp: DexSpecies, learns: (id: string) => boolean, gameType: 'Doubles' | 'Singles'): string[] {
   const offense = Math.max(sp.baseStats.atk, sp.baseStats.spa);
   if (gameType === 'Singles' || offense >= 115) return [];
   const id = (m: string) => m.toLowerCase().replace(/[^a-z]/g, '');

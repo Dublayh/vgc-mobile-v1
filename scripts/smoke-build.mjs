@@ -15,8 +15,9 @@ for (const name of ['Incineroar', 'Whimsicott', 'Kingambit']) {
   await page.getByPlaceholder(/to beat/i).fill(name);
   await page.getByPlaceholder(/to beat/i).press('Enter');
 }
+// Kecleon has no ladder data: every legal mon must be pickable.
 await page.getByRole('button', { name: /choose pok/i }).first().click();
-await page.getByPlaceholder(/want on the team/i).fill('Pelipper');
+await page.getByPlaceholder(/want on the team/i).fill('Kecleon');
 await page.getByPlaceholder(/want on the team/i).press('Enter');
 await page.getByRole('button', { name: /choose pok/i }).click();
 await page.getByPlaceholder(/leave out/i).fill('Sneasler');

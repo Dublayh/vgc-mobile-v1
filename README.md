@@ -179,7 +179,8 @@ Full project plan: `champions-teambuilder-plan.md` (domain model, data pipeline,
   backup pair, who moves first, Fake Out, redirection, Tailwind / Trick Room,
   Intimidate, stopping the target's own support, shared weaknesses, the wider meta
   and how often the mons are really used together. Each target gets a plan in words;
-  one tap saves the team. Spreads are tuned to the targets when it is a clear win
+  one tap saves the team. Any legal Pokémon works,
+  even with no ladder data (it gets a suggested set, labelled as one). Spreads are tuned to the targets when it is a clear win
   (outspeed, survive a hit, reach a KO), with the gain, the cost and the usual spread
   shown. Estimates, not win rates: Protect, switching and the
   target's real partner aren't modeled.
