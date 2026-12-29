@@ -7,17 +7,15 @@
  *   GET https://play.limitlesstcg.com/api/tournaments?game=VGC&format=<REG>&limit=50&page=N
  *   GET https://play.limitlesstcg.com/api/tournaments/<id>/standings
  *
- * - Regulation comes from public/data/meta.json → currentRegulation ("m-b" →
- *   Limitless format id "M-B"), so the format filter IS the regulation window.
- * - Rollover fallback: right after a regulation change Limitless may not have
- *   the new format id yet — organizers run events under the old id or CUSTOM
- *   with the reg only in the event NAME. If the format query finds nothing,
- *   we scan recent events (same JSON API, no format filter) and keep ones
- *   dated on/after the regulation start whose name mentions the reg
- *   (e.g. "Reg M-C", "REG MC"). The format-id path wins again automatically
- *   once Limitless adds the id.
- * - Keeps the most recent MAX_EVENTS completed events that published open
- *   teamlists, top TOP_CUT placings each (fewer if the event has fewer).
+ * - Regulation comes from public/data/meta.json → currentRegulation. We list
+ *   every VGC event since it started and keep those tagged with its Limitless
+ *   format id ("M-D") OR naming it in the title: organizers keep the old tag
+ *   (or CUSTOM) for weeks after a rollover, big events included.
+ * - Keeps MAX_EVENTS completed events with open teamlists: first the
+ *   MAX_MAJORS biggest of the WHOLE regulation with ≥ MAJOR_PLAYERS players
+ *   (the single biggest if none is that large), then the most recent ones with
+ *   ≥ MIN_PLAYERS. Top TOP_CUT placings each.
+ * - Official events (Regionals, Internationals) are not on this platform.
  * - Species/items/abilities/moves are normalized through @pkmn/dex. Teams with
  *   an unresolvable species are dropped (logged). Items/abilities/moves that
  *   the dex doesn't know keep the source's name (logged) — Champions has a few
@@ -28,12 +26,20 @@
 import { Dex, toID } from '@pkmn/dex';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { MAJOR_PLAYERS } from '../src/data/tournaments';
 
 const DATA_DIR = join(import.meta.dirname, '..', 'public', 'data');
 const API_BASE = 'https://play.limitlesstcg.com/api';
-const MAX_EVENTS = 8;
+const MAX_EVENTS = 16;
+/** slots reserved for the regulation's biggest events, however old */
+const MAX_MAJORS = 4;
+/** smaller recent events are noise (used only when nothing else exists) */
+const MIN_PLAYERS = 16;
 const TOP_CUT = 8;
-const MAX_PAGES = 4;
+/** 50 events each; a safety stop, paging normally ends at the regulation start */
+const MAX_PAGES = 60;
+/** Themed brackets that carry a regulation's name but not its metagame. */
+const SIDE_FORMAT = /\bUU\b|\bsingle type\b|\bmonotype\b|\bmega evolutions only\b|\bdraft\b/i;
 const FETCH_DELAY_MS = 300;
 
 // Limitless spellings → @pkmn/dex names (keyed by toID of the source name).
@@ -43,6 +49,10 @@ const ITEM_ALIASES: Record<string, string> = {
 };
 const SPECIES_ALIASES: Record<string, string> = {
   eternalflowerfloette: 'Floette-Eternal',
+  floette: 'Floette-Eternal', // the only Floette in Champions
+  tatsugiricurlyform: 'Tatsugiri',
+  tatsugiridroopyform: 'Tatsugiri-Droopy',
+  tatsugiristretchyform: 'Tatsugiri-Stretchy',
   // Limitless sometimes spells appliance Rotoms game-style ("Wash Rotom").
   heatrotom: 'Rotom-Heat',
   washrotom: 'Rotom-Wash',
@@ -204,13 +214,15 @@ async function main(): Promise<void> {
   // first M-D events were tagged M-C), so the tag alone can't be trusted:
   // drop events whose name names a DIFFERENT regulation ("(Reg M-D)",
   // "REG MD", "- M-D") or that start after this regulation ended.
+  // "𝗠-𝐃 𝗧𝗼𝘂𝗿" → "M-D Tour": organizers love styled Unicode letters.
+  const plain = (name: string) => name.normalize('NFKC');
   const namedRegs = (name: string): string[] =>
-    [...name.matchAll(/(?:\breg\.?\s*m[\s.-]?|(?:^|[^a-z0-9])m-)([a-z])(?![a-z0-9])/gi)].map(
+    [...name.matchAll(/(?:\breg\.?\s*m[\s./-]?|(?:^|[^a-z0-9])m[-/])([a-z])(?![a-z0-9])/gi)].map(
       (m) => m[1].toLowerCase(),
     );
   const belongsElsewhere = (t: ApiTournament): string | null => {
     if (t.date.slice(0, 10) > regEnd) return `dated after ${formatId} ended (${regEnd})`;
-    const regs = namedRegs(t.name);
+    const regs = namedRegs(plain(t.name));
     if (regs.length > 0 && !regs.includes(regLetter)) {
       return `name says Reg M-${regs[0].toUpperCase()}`;
     }
@@ -221,14 +233,8 @@ async function main(): Promise<void> {
   let teamsDropped = 0;
 
   // Fetch one event's standings and push it if it's finished with published
-  // teamlists. formatLabel overrides the API's format tag for name-matched
-  // fallback events (tagged with the OLD reg id or CUSTOM on Limitless).
-  const processEvent = async (t: ApiTournament, formatLabel?: string): Promise<void> => {
-    const elsewhere = belongsElsewhere(t);
-    if (elsewhere) {
-      console.log(`  Skipping "${t.name}" (${t.date.slice(0, 10)}): ${elsewhere}`);
-      return;
-    }
+  // teamlists.
+  const processEvent = async (t: ApiTournament): Promise<void> => {
     await sleep(FETCH_DELAY_MS);
 
     let standings: ApiStanding[];
@@ -265,7 +271,7 @@ async function main(): Promise<void> {
       id: t.id,
       name: t.name,
       date: t.date,
-      format: formatLabel ?? `Reg ${t.format}`,
+      format: `Reg ${formatId}`,
       playerCount: t.players,
       url: `https://play.limitlesstcg.com/tournament/${t.id}`,
       placements,
@@ -275,47 +281,42 @@ async function main(): Promise<void> {
     );
   };
 
-  // Primary pass: trust the Limitless format tag.
-  for (let page = 1; page <= MAX_PAGES && events.length < MAX_EVENTS; page++) {
-    const listUrl = `${API_BASE}/tournaments?game=VGC&format=${encodeURIComponent(formatId)}&limit=50&page=${page}`;
-    const list = await fetchJson<ApiTournament[]>(listUrl);
-    if (list.length === 0) break;
-
-    // The API returns newest-first; keep it that way but don't rely on it.
-    list.sort((a, b) => b.date.localeCompare(a.date));
-
+  // List everything since the regulation started, newest first.
+  const candidates: ApiTournament[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const list = await fetchJson<ApiTournament[]>(
+      `${API_BASE}/tournaments?game=VGC&limit=50&page=${page}`,
+    );
     for (const t of list) {
-      if (events.length >= MAX_EVENTS) break;
-      await processEvent(t);
+      if (t.date.slice(0, 10) < regStart || SIDE_FORMAT.test(plain(t.name))) continue;
+      if (t.format !== formatId && !namedRegs(plain(t.name)).includes(regLetter)) continue;
+      const elsewhere = belongsElsewhere(t);
+      if (elsewhere) console.log(`  Skipping "${t.name}" (${t.date.slice(0, 10)}): ${elsewhere}`);
+      else if (!candidates.some((c) => c.id === t.id)) candidates.push(t); // pages can shift
     }
+    if (list.length < 50 || list.every((t) => t.date.slice(0, 10) < regStart)) break;
+    await sleep(FETCH_DELAY_MS);
   }
+  console.log(`${candidates.length} ${formatId} events since ${regStart}`);
 
-  // Rollover fallback: no events carry the new format id yet — match recent
-  // events by date + name instead (see header comment).
-  if (events.length === 0) {
-    // "m-c" → /(^|[^a-z0-9])m[\s.-]?c([^a-z0-9]|$)/i — hits "Reg M-C", "REG MC",
-    // "(M-C)"; the boundaries keep letter runs like "McDonald" out.
-    const nameRe = new RegExp(
-      `(^|[^a-z0-9])${regulation.split('-').join('[\\s.-]?')}([^a-z0-9]|$)`,
-      'i',
-    );
-    console.log(
-      `No ${formatId}-tagged events on Limitless yet — scanning recent events for ` +
-        `"${formatId}" in the name, dated on/after ${regStart}.`,
-    );
-    for (let page = 1; page <= MAX_PAGES && events.length < MAX_EVENTS; page++) {
-      const list = await fetchJson<ApiTournament[]>(
-        `${API_BASE}/tournaments?game=VGC&limit=50&page=${page}`,
-      );
-      if (list.length === 0) break;
-      list.sort((a, b) => b.date.localeCompare(a.date));
-      for (const t of list) {
-        if (events.length >= MAX_EVENTS) break;
-        if (t.date.slice(0, 10) < regStart || !nameRe.test(t.name)) continue;
-        await processEvent(t, `Reg ${formatId}`);
-      }
-      // Newest-first pages: once a whole page predates the reg, stop paging.
-      if (list[list.length - 1].date.slice(0, 10) < regStart) break;
+  // Biggest first until the major slots are full. An event can still drop out
+  // (unfinished, no teamlists), so keep going down the list.
+  const bySize = [...candidates].sort((a, b) => b.players - a.players);
+  const tried = new Set<string>();
+  for (const t of bySize) {
+    if (events.length >= MAX_MAJORS) break;
+    if (t.players < MAJOR_PLAYERS && events.length > 0) break;
+    tried.add(t.id);
+    await processEvent(t);
+  }
+  const recent = [...candidates].sort((a, b) => b.date.localeCompare(a.date));
+  for (const minPlayers of [MIN_PLAYERS, 0]) {
+    if (minPlayers === 0 && events.length > 0) break;
+    for (const t of recent) {
+      if (events.length >= MAX_EVENTS) break;
+      if (tried.has(t.id) || t.players < minPlayers) continue;
+      tried.add(t.id);
+      await processEvent(t);
     }
   }
 

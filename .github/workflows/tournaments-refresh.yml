@@ -1,0 +1,48 @@
+# Weekly tournament refresh: recent Limitless teams plus the regulation's
+# biggest events. Separate from data-refresh, which is monthly and fails when
+# Smogon hasn't published yet.
+name: tournaments-refresh
+on:
+  schedule:
+    - cron: '0 8 * * 1' # Mondays 08:00 UTC, after the weekend's events
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # start the deploy workflow
+
+concurrency:
+  group: data-refresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # may have queued behind data-refresh's push
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Refresh tournament teams
+        run: npm run data:tournaments
+      - run: npx vitest run
+      - name: Commit updated data
+        id: commit
+        run: |
+          git config user.name "data-refresh[bot]"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/data/tournaments
+          git diff --cached --quiet && echo "no data changes" && exit 0
+          git commit -m "data: weekly tournament refresh"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      # Pushes made with the workflow token don't trigger other workflows, so
+      # the deploy has to be started explicitly or the site keeps the old data.
+      - name: Deploy
+        if: steps.commit.outputs.changed == 'true'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

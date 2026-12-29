@@ -134,9 +134,11 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   keyless — never scrape HTML sources; name-alias maps at the top of the
   script handle Limitless↔dex naming quirks and organizer typos). Megas arrive
   as base species + stone item; the importer infers the forme from the stone.
-  Rollover fallback: when Limitless lacks the new reg's format id (organizers
-  tag events with the old id or CUSTOM), the script falls back to matching
-  event names + dates against the regulation start — same JSON API.
+  Events count if tagged with the reg's format id OR naming it (organizers keep
+  the old tag for weeks). 4 of the 16 slots go to the reg's biggest events with
+  ≥ `MAJOR_PLAYERS` players, the rest to the newest. Official Regionals and
+  Internationals aren't on this API. Refreshed weekly by `tournaments-refresh.yml`;
+  bot pushes don't trigger workflows, so refresh jobs start the deploy themselves.
 - Usage stats: schema pinned in `src/data/usage.ts`; produced by
   `scripts/build-usage.ts` from Smogon chaos JSON (format
   `gen9championsvgc2026regmb-<rating>`; Champions spreads are natively

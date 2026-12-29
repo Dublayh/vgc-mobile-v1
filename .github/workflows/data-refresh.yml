@@ -14,12 +14,19 @@ on:
 
 permissions:
   contents: write
+  actions: write # start the deploy workflow
+
+# Shared with tournaments-refresh so the two never push at the same time.
+concurrency:
+  group: data-refresh
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main # may have queued behind tournaments-refresh's push
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -33,6 +40,7 @@ jobs:
         run: npm run data:dex
       - run: npx vitest run
       - name: Commit updated data
+        id: commit
         run: |
           git config user.name "data-refresh[bot]"
           git config user.email "actions@users.noreply.github.com"
@@ -40,3 +48,11 @@ jobs:
           git diff --cached --quiet && echo "no data changes" && exit 0
           git commit -m "data: monthly usage refresh"
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      # Pushes made with the workflow token don't trigger other workflows, so
+      # the deploy has to be started explicitly or the site keeps the old data.
+      - name: Deploy
+        if: steps.commit.outputs.changed == 'true'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

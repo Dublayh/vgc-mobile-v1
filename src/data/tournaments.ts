@@ -1,5 +1,8 @@
 /** Tournament results schema — produced by scripts/build-tournaments.ts. */
 
+/** Events this big are "majors": the importer always keeps the largest few. */
+export const MAJOR_PLAYERS = 100;
+
 export interface TournamentMon {
   species: string; // Showdown-style name (may be a mega forme)
   item?: string;

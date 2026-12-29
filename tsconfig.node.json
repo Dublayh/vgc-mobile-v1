@@ -11,6 +11,6 @@
     "allowSyntheticDefaultImports": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "scripts"],
+  "include": ["vite.config.ts", "scripts", "src/data/tournaments.ts"],
   "exclude": ["scripts/vendor", "scripts/verify-damage.ts"]
 }

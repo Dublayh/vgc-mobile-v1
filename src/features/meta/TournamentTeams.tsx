@@ -14,7 +14,7 @@ import { SplitPane } from '../../app/ui/SplitPane';
 import { Sprite } from '../../app/ui/Sprite';
 import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
-import type { TournamentEvent, TournamentTeam } from '../../data/tournaments';
+import { MAJOR_PLAYERS, type TournamentEvent, type TournamentTeam } from '../../data/tournaments';
 import { useTournaments } from '../../data/useTournaments';
 import type { UsageLookup } from '../../data/usage';
 import type { Team } from '../../engine/types';
@@ -111,6 +111,9 @@ export function TournamentTeams({ lookup, usage }: { lookup: DexLookup; usage: U
           title={event.name}
           aside={
             <span className="label-caps">
+              {(event.playerCount ?? 0) >= MAJOR_PLAYERS && (
+                <span className="text-gold-400">Major · </span>
+              )}
               {new Date(event.date).toLocaleDateString()}
               {event.playerCount ? ` · ${event.playerCount} players` : ''}
             </span>
