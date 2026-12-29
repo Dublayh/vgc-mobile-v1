@@ -19,6 +19,7 @@ import {
   applyMimicry,
   applyMoldBreaker,
   applyParentalBondSwap,
+  attackPriority,
   dampBlocks,
   fixedDamage,
   FLING_POWER,
@@ -241,6 +242,7 @@ type MoveOverrides = Partial<{
   category: Move['category'];
   flags: Move['flags'];
   secondaries: Move['secondaries'];
+  priority: number;
 }>;
 
 /**
@@ -303,9 +305,13 @@ export function runCalc(
     isCrit: moveOptions.isCrit || alwaysCrits(attacker, registeredMove(moveName)),
   };
   let { move } = championsMove(moveName, options);
+  // Raised priority (Grassy Glide, Gale Wings) can be blocked like any other.
+  const priority = attackPriority(attacker, move, field);
+  const raised: MoveOverrides = priority > 0 && move.priority <= 0 ? { priority } : {};
   const rebuild = (extra: MoveOverrides) => {
-    move = championsMove(moveName, options, extra).move;
+    move = championsMove(moveName, options, { ...raised, ...extra }).move;
   };
+  if (raised.priority) rebuild({});
 
   // Champions buffs Toxic Boost to 2× (mainline 1.5×) base power on physical
   // moves while poisoned — Showdown data/mods/champions/abilities.ts. The

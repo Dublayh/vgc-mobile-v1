@@ -182,7 +182,11 @@ function simulate(c: DamageCase, roll: number, hits: number): { damage: number; 
   const first = A.getStat('spe') > D.getStat('spe') || ['suckerpunch', 'thunderclap'].includes(move.id);
   b.queue.clear();
   b.queue.willMove = () => (first ? { choice: 'move', move: champions.moves.get('tackle'), moveid: 'tackle', pokemon: D } : null);
-  b.actions.useMove(move.name, A, { target: D });
+  // The queue normally settles priority (Grassy Glide, Gale Wings) before a move runs; blockers read it off the move.
+  const active = champions.getActiveMove(move.name);
+  const natural = b.singleEvent('ModifyPriority', active, null, A, null, null, active.priority);
+  active.priority = b.runEvent('ModifyPriority', A, null, active, natural);
+  b.actions.useMove(active, A, { target: D });
   return { damage, maxHP: D.maxhp };
 }
 
@@ -195,6 +199,14 @@ function expected(c: DamageCase): { min: number; max: number } {
 /** Rules in championsRules.ts/calc.ts that need two or more things to line up. */
 const COMBOS: Want[] = [
   { attackerAbility: 'Mold Breaker', defenderAbility: 'Aura Guard' },
+  { move: 'grassyglide', terrain: 'Grassy' },
+  { move: 'grassyglide', terrain: 'Grassy', defenderAbility: 'Armor Tail' },
+  { move: 'grassyglide', defenderAbility: 'Armor Tail' },
+  { attackerAbility: 'Gale Wings', move: 'bravebird', terrain: 'Psychic' },
+  { attackerAbility: 'Gale Wings', move: 'bravebird', defenderAbility: 'Queenly Majesty' },
+  { move: 'expandingforce', terrain: 'Psychic', gameType: 'Doubles' },
+  { move: 'risingvoltage', terrain: 'Electric' },
+  { move: 'terrainpulse', terrain: 'Grassy' },
   { attackerAbility: 'Parental Bond', defenderAbility: 'Mummy' },
   { attackerAbility: 'Parental Bond', move: 'assurance' },
   { attackerAbility: 'Parental Bond', move: 'dynamicpunch', defenderItem: 'Chople Berry' },

@@ -4,7 +4,7 @@
  * fixture (fixtures/showdown-damage.json); keep them here, not at call sites.
  */
 import type { Field, Pokemon } from '@smogon/calc';
-import type { RegisteredMove } from './moveRegistry';
+import { registeredMove, type RegisteredMove } from './moveRegistry';
 
 /** A copy with some fields changed (clone() alone can't change types/ability). */
 export function patched(
@@ -23,6 +23,24 @@ export function patched(
     c.species = { ...c.species, types };
   }
   return c;
+}
+
+/** Touching the ground: what terrain powers up, heals or protects. */
+export const isGrounded = (p: Pokemon, field?: Field): boolean =>
+  !!field?.isGravity ||
+  p.item === 'Iron Ball' ||
+  (!p.hasType('Flying') && !p.hasAbility('Levitate', 'Eelevate') && (p.item !== 'Air Balloon' || p.hasAbility('Klutz')));
+
+/**
+ * The bracket an ATTACK really moves in. The library knows a move's own
+ * priority but not what raises it (Grassy Glide on Grassy Terrain, Gale Wings),
+ * so it let those through Armor Tail and Psychic Terrain.
+ */
+export function attackPriority(attacker: Pokemon, move: { name: string; type: string; priority: number }, field: Field): number {
+  let p = registeredMove(move.name)?.priority ?? move.priority;
+  if (move.name === 'Grassy Glide' && field.hasTerrain('Grassy') && isGrounded(attacker, field)) p += 1;
+  if (attacker.hasAbility('Gale Wings') && move.type === 'Flying' && attacker.curHP() === attacker.maxHP()) p += 1;
+  return p;
 }
 
 /** Mimicry turns its holder into the active terrain's type. */

@@ -6,15 +6,18 @@
  * are roles, not coverage. Every number is a real calc vs. their actual sets.
  *
  * Value of a move vs. one foe = KO tier (1 = OHKO, ½ = 2HKO, …) plus a small
- * damage term, × accuracy, × a doubles spread bonus (spread moves hit both
- * foes; the calc already applies the 0.75 spread penalty). The best chosen
+ * damage term, × accuracy in the weather up. In doubles a spread move also
+ * earns what it does to the SECOND foe (its average value over the likely
+ * foes; the calc already applies the 0.75 spread penalty), so a single-target
+ * move only replaces it by reaching a KO the spread move can't. The best chosen
  * move per foe counts; current moves get a tiny stickiness bonus so we only
  * suggest a swap that actually gains something.
  */
 import type { DexLookup, DexMove } from '../../data/dex';
 import { nominalPower } from '../../data/movePower';
-import { autoField } from '../../engine/autoField';
+import { autoField, autoFieldOptions, hitsBothFoes, speedOnField, type Terrain, type Weather } from '../../engine/autoField';
 import { runCalc, toCalcPokemon } from '../../engine/calc';
+import { isGrounded } from '../../engine/championsRules';
 import { effectiveness } from '../../engine/typechart';
 import type { ChampionsSet } from '../../engine/types';
 
@@ -28,13 +31,28 @@ import type { ChampionsSet } from '../../engine/types';
 const KEEP = new Set([
   'icywind', 'electroweb', 'snarl', 'uturn', 'voltswitch', 'flipturn', 'bulldoze',
   'rocktomb', 'mudshot', 'strugglebug', 'lunge', 'breakingswipe', 'spiritbreak',
-  'nuzzle', 'firstimpression', 'direclaw', 'knockoff', 'partingshot',
+  'grassyglide', 'nuzzle', 'firstimpression', 'direclaw', 'knockoff', 'partingshot',
   'lastrespects', 'ragefist', 'weatherball', 'electroshot', 'solarbeam', 'solarblade',
   'expandingforce', 'risingvoltage', 'terrainpulse', 'storedpower', 'powertrip',
   'acrobatics', 'hex', 'venoshock', 'boltbeak', 'fishiousrend', 'steelroller',
   'matchagotcha', 'drainpunch', 'gigadrain', 'hornleech', 'drainingkiss',
   'paraboliccharge', 'oblivionwing', 'bitterblade', 'leechlife', 'saltcure',
 ]);
+
+/** KEEP moves worth SUGGESTING too, once the mon's own side sets their terrain. */
+const TERRAIN_MOVE: Record<string, Terrain> = {
+  expandingforce: 'Psychic', risingvoltage: 'Electric', grassyglide: 'Grassy',
+};
+const SURGE: Record<string, Terrain> = {
+  'Electric Surge': 'Electric', 'Grassy Surge': 'Grassy', 'Psychic Surge': 'Psychic', 'Misty Surge': 'Misty',
+};
+const BOOSTED: Record<Terrain, string> = { Electric: 'Electric', Grassy: 'Grass', Psychic: 'Psychic', Misty: '' };
+
+/** Terrain a teammate sets, and the odds that teammate comes along. */
+export interface TeamTerrain {
+  terrain: Terrain;
+  odds: number;
+}
 
 /**
  * Value multipliers for NEW candidates whose damage overstates their worth:
@@ -46,20 +64,30 @@ const FACTOR: Record<string, number> = {
   steelbeam: 0.7, mindblown: 0.7, chloroblast: 0.7,
   headsmash: 0.85, lightofruin: 0.85,
 };
-const LOCK_IN = new Set(['outrage', 'petaldance', 'thrash', 'ragingfury']);
-const factorOf = (m: DexMove, gameType: 'Doubles' | 'Singles', isCurrent: boolean): number => {
+const LOCK_IN = new Set(['outrage', 'petaldance', 'thrash', 'ragingfury', 'uproar']);
+const factorOf = (m: DexMove, gameType: 'Doubles' | 'Singles', isCurrent: boolean, ability = ''): number => {
   if (isCurrent) return 1; // the player chose it — judge it on damage
   if (LOCK_IN.has(m.id)) return gameType === 'Doubles' ? 0.6 : 0.85;
+  if (Array.isArray(m.multihit) && ability !== 'Skill Link') return 0.7; // max damage assumes all 5 hits
   return FACTOR[m.id] ?? 1;
 };
 
 export const TUNE = {
   /** learnset candidates kept after the cheap BP×eff×STAB pre-rank */
   candidates: 14,
-  spreadBonus: 1.2,
+  /** share of a spread move's average value counted for the second foe */
+  collateral: 0.8,
+  /** …when it also hits the partner (Earthquake, Discharge) */
+  collateralAlly: 0.4,
   damageTerm: 0.15,
+  /** a priority hit on a foe that would otherwise move first (terrain moves) */
+  priority: 0.25,
+  /** teammates' terrain below these odds doesn't put new moves up for selection */
+  terrainOdds: 0.25,
   /** per current move kept — swaps must beat this to be suggested */
   stickiness: 0.01,
+  /** …more for a spread move the ladder already runs: × total foe weight */
+  spreadSticky: 0.03,
   /** foes below this bring odds are ignored */
   minWeight: 0.05,
 };
@@ -69,6 +97,8 @@ export interface Foe {
   set: ChampionsSet;
   types: string[];
   weight: number;
+  /** weather its own team sets for it (Swift Swim next to a Drizzle mon…) */
+  weather?: Weather;
 }
 
 export interface MoveGain {
@@ -93,7 +123,35 @@ export const koValue = (p: number) =>
 const isUtility = (m: DexMove | undefined) =>
   !m || m.category === 'Status' || m.priority !== 0 || KEEP.has(m.id) || nominalPower(m) <= 0;
 
-const isSpread = (m: DexMove) => m.target === 'allAdjacentFoes' || m.target === 'allAdjacent';
+/** Abilities that turn Normal (or sound) moves into another type, for the pre-rank. */
+const TYPE_ABILITY: Record<string, string> = {
+  Pixilate: 'Fairy', Aerilate: 'Flying', Refrigerate: 'Ice', Galvanize: 'Electric', Dragonize: 'Dragon',
+};
+const SOUND = new Set([
+  'hypervoice', 'boomburst', 'bugbuzz', 'overdrive', 'clangingscales', 'disarmingvoice', 'psychicnoise',
+  'uproar', 'round', 'echoedvoice', 'snarl', 'alluringvoice', 'chatter', 'relicsong', 'sparklingaria', 'torchsong',
+]);
+const typeOf = (m: DexMove, ability: string): string => {
+  if (ability === 'Liquid Voice' && SOUND.has(m.id)) return 'Water';
+  return m.type === 'Normal' ? (TYPE_ABILITY[ability] ?? m.type) : m.type;
+};
+
+/** Accuracy (0..1) with the weather's changes. */
+export function accuracyIn(m: DexMove, weather?: Weather): number {
+  if (m.id === 'blizzard' && (weather === 'Snow' || weather === 'Hail')) return 1;
+  if (['thunder', 'hurricane', 'bleakwindstorm', 'wildboltstorm', 'sandsearstorm'].includes(m.id)) {
+    if (weather === 'Rain') return 1;
+    if (weather === 'Sun' && (m.id === 'thunder' || m.id === 'hurricane')) return 0.5;
+  }
+  return (m.accuracy ?? 100) / 100;
+}
+
+const collateralOf = (m: DexMove, gameType: 'Doubles' | 'Singles', bothFoes = false): number => {
+  if (gameType !== 'Doubles') return 0;
+  if (bothFoes && m.target !== 'allAdjacent') return TUNE.collateral;
+  if (m.target === 'allAdjacentFoes') return TUNE.collateral;
+  return m.target === 'allAdjacent' ? TUNE.collateralAlly : 0;
+};
 
 function combos<T>(items: T[], k: number): T[][] {
   const out: T[][] = [];
@@ -115,6 +173,9 @@ export function tuneMoves(
   foes: Foe[],
   lookup: DexLookup,
   gameType: 'Doubles' | 'Singles' = 'Doubles',
+  /** weather this mon's own team sets for it */
+  weather?: Weather,
+  team?: TeamTerrain,
 ): TunedSet {
   const unchanged: TunedSet = { set, out: [], in: [], gains: [] };
   const targets = foes.filter((f) => f.weight >= TUNE.minWeight);
@@ -132,6 +193,21 @@ export function tuneMoves(
   const currentIds = new Set(current.map((m) => lookup.getMove(m)?.id));
   const keepIds = new Set(keep.map((m) => lookup.getMove(m)?.id));
 
+  let attacker: ReturnType<typeof toCalcPokemon>;
+  try {
+    attacker = toCalcPokemon(set, { formeName: set.megaStone });
+  } catch {
+    return unchanged;
+  }
+  // Terrain on our side: its own Surge, else a teammate's (only as likely as that teammate).
+  const own = SURGE[set.ability];
+  const shared = own ? undefined : team;
+  const terrain = own ?? shared?.terrain;
+  const grounded = isGrounded(attacker);
+  const canUse = (m: DexMove) =>
+    !!terrain && TERRAIN_MOVE[m.id] === terrain && (own ? 1 : shared!.odds) >= TUNE.terrainOdds &&
+    (grounded || m.id === 'risingvoltage');
+
   // Cheap pre-rank, then calc only the shortlist (+ the set's own attacks).
   const pool = learnset
     .map((id) => lookup.getMove(id))
@@ -139,17 +215,22 @@ export function tuneMoves(
       (m): m is DexMove =>
         !!m &&
         !keepIds.has(m.id) &&
-        !isUtility(m) &&
+        (!isUtility(m) || canUse(m)) &&
         (currentIds.has(m.id) || (!m.drawback && factorOf(m, gameType, false) > 0)),
     );
+  const boost = (m: DexMove) =>
+    (terrain && grounded && typeOf(m, set.ability) === BOOSTED[terrain] ? 1.3 : 1) *
+    (canUse(m) ? { expandingforce: 2, risingvoltage: 2, grassyglide: 1.4 }[m.id]! : 1);
   const pre = (m: DexMove) =>
+    boost(m) *
     targets.reduce(
       (s, f) =>
         s +
         f.weight *
           nominalPower(m) *
-          effectiveness(m.type, f.types) *
-          (species.types.includes(m.type) ? 1.5 : 1),
+          effectiveness(typeOf(m, set.ability), f.types) *
+          (species.types.includes(typeOf(m, set.ability)) ? 1.5 : 1) *
+          (1 + 0.5 * collateralOf(m, gameType)),
       0,
     );
   const shortlist = pool
@@ -162,12 +243,6 @@ export function tuneMoves(
   if (shortlist.length === 0) return unchanged;
 
   // Real calcs: candidate × foe max %.
-  let attacker: ReturnType<typeof toCalcPokemon>;
-  try {
-    attacker = toCalcPokemon(set, { formeName: set.megaStone });
-  } catch {
-    return unchanged;
-  }
   const defenders = targets.map((f) => {
     try {
       return toCalcPokemon(f.set, { formeName: f.set.megaStone });
@@ -177,22 +252,43 @@ export function tuneMoves(
   });
   const pctOf = new Map<string, number[]>(); // move name → per-target max%
   const valOf = new Map<string, number[]>();
+  const totalWeight = targets.reduce((s, f) => s + f.weight, 0);
+  // Each foe with and without the teammate's terrain, weighted by its odds.
+  const fields: [Terrain | undefined, number][] = shared
+    ? [[undefined, 1 - shared.odds], [shared.terrain, shared.odds]]
+    : [[undefined, 1]];
+  const likely = fields.reduce((a, b) => (b[1] >= a[1] ? b : a))[0];
   for (const m of shortlist) {
-    const pcts = defenders.map((d) => {
-      if (!d) return 0;
-      try {
-        return runCalc(attacker, d, m.name, autoField(attacker, d, gameType)).maxPercent;
-      } catch {
-        return 0;
-      }
-    });
-    if (pcts.every((p) => p <= 0)) continue;
-    const mult =
-      ((m.accuracy ?? 100) / 100) *
-      (gameType === 'Doubles' && isSpread(m) ? TUNE.spreadBonus : 1) *
-      factorOf(m, gameType, currentIds.has(m.id));
-    pctOf.set(m.name, pcts);
-    valOf.set(m.name, pcts.map((p) => koValue(p) * mult));
+    const factor = factorOf(m, gameType, currentIds.has(m.id), set.ability);
+    const total = targets.map(() => 0);
+    let shown: number[] = [];
+    for (const [up, odds] of fields) {
+      const pcts = targets.map(() => 0);
+      const values = targets.map((f, j) => {
+        const d = defenders[j];
+        if (!d) return 0;
+        const w = weather ?? f.weather;
+        const on = autoFieldOptions(attacker, d, w, up);
+        try {
+          pcts[j] = runCalc(attacker, d, m.name, autoField(attacker, d, gameType, w, up)).maxPercent;
+        } catch {
+          return 0;
+        }
+        const jumps =
+          m.id === 'grassyglide' && on.terrain === 'Grassy' && pcts[j] > 0 &&
+          speedOnField(attacker, on) <= speedOnField(d, on);
+        return koValue(pcts[j]) * accuracyIn(m, on.weather) + (jumps ? TUNE.priority : 0);
+      });
+      const both = hitsBothFoes(m, attacker, up ?? own);
+      const second =
+        (collateralOf(m, gameType, both) * values.reduce((s, v, j) => s + v * targets[j].weight, 0)) / totalWeight;
+      // No credit vs. a foe it can't touch: you wouldn't click it there.
+      values.forEach((v, j) => (total[j] += v > 0 ? odds * (v + second) * factor : 0));
+      if (up === likely) shown = pcts;
+    }
+    if (total.every((v) => v <= 0)) continue;
+    pctOf.set(m.name, shown);
+    valOf.set(m.name, total);
   }
   const names = [...valOf.keys()];
   if (names.length === 0) return unchanged;
@@ -204,7 +300,12 @@ export function tuneMoves(
       for (const n of pick) best = Math.max(best, valOf.get(n)![j]);
       total += f.weight * best;
     });
-    return total + TUNE.stickiness * pick.filter((n) => current.includes(n)).length;
+    for (const n of pick) {
+      if (!current.includes(n)) continue;
+      total += TUNE.stickiness;
+      if (collateralOf(lookup.getMove(n)!, gameType) > 0) total += TUNE.spreadSticky * totalWeight;
+    }
+    return total;
   };
   let best = names.slice(0, slots);
   let bestScore = -Infinity;
@@ -237,8 +338,11 @@ export function tuneMoves(
     }
   });
 
-  // A swap must change a KO tier somewhere; filling an empty slot always helps.
-  if (gains.length === 0 && attacksNow.length >= slots) return unchanged;
+  // A swap must change a KO tier somewhere, or do on terrain what the old move
+  // can't (Expanding Force hits both foes, Grassy Glide goes first); filling an
+  // empty slot always helps.
+  const onTerrain = added.some((m) => canUse(lookup.getMove(m)!));
+  if (gains.length === 0 && !onTerrain && attacksNow.length >= slots) return unchanged;
 
   return {
     set: { ...set, moves: [...keep, ...best].slice(0, 4) as ChampionsSet['moves'] },

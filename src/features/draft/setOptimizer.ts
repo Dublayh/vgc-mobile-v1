@@ -4,7 +4,8 @@
  *
  *  1. baseSet — the mon's most common ladder set (moves, item, ability,
  *     spread). Mons without ladder data get a generated set: Protect (if
- *     learnable) + the best attacks vs. the opposing roster, max offense/speed.
+ *     learnable), up to two support moves when their offenses are modest, and
+ *     the best attacks vs. the opposing roster.
  *  2. optimizeSet — against weighted foes (their bring odds):
  *       moves  — tuneMoves (attacking slots only; utility/roles kept)
  *       spread — candidates = top ladder spreads, standard archetypes, and
@@ -21,7 +22,7 @@ import type { DexLookup, DexSpecies } from '../../data/dex';
 import { formeSet } from '../../data/formes';
 import type { UsageLookup } from '../../data/usage';
 import { nominalPower } from '../../data/movePower';
-import { autoField, autoFieldOptions, speedOnField } from '../../engine/autoField';
+import { autoField, autoFieldOptions, speedOnField, isTerrain, speedStateOf, type FieldState, type Terrain, type Weather } from '../../engine/autoField';
 import { runCalc, toCalcPokemon } from '../../engine/calc';
 import { validateSP } from '../../engine/stats';
 import { auditMatchup, type MatchupAudit } from '../../engine/threat';
@@ -34,7 +35,8 @@ import {
   type SPSpread,
 } from '../../engine/types';
 import { usageMonToSet } from '../meta/threatSet';
-import { hitsToKO, koValue, tuneMoves, TUNE, type Foe } from './moveTuning';
+import { raceVerdict } from './benchPlan';
+import { hitsToKO, koValue, tuneMoves, TUNE, type Foe, type TeamTerrain } from './moveTuning';
 
 type Off = 'atk' | 'spa';
 
@@ -64,14 +66,20 @@ const VERDICT_VALUE = { safe: 1, shaky: 0, loses: -1 } as const;
 
 function auditValue(a: MatchupAudit): number {
   return (
-    VERDICT_VALUE[a.verdict] +
+    VERDICT_VALUE[raceVerdict(a)] +
     OPT.koTerm * (koValue(a.outgoing?.maxPercent ?? 0) - koValue(a.incoming?.maxPercent ?? 0))
   );
 }
 
-const safeAudit = (mine: ChampionsSet, foe: ChampionsSet, gameType: 'Doubles' | 'Singles') => {
+const safeAudit = (
+  mine: ChampionsSet,
+  foe: ChampionsSet,
+  gameType: 'Doubles' | 'Singles',
+  weather?: Weather,
+  terrain?: Terrain,
+) => {
   try {
-    return auditMatchup(mine, foe, { gameType });
+    return auditMatchup(mine, foe, { gameType, weather, terrain });
   } catch {
     return null;
   }
@@ -79,18 +87,34 @@ const safeAudit = (mine: ChampionsSet, foe: ChampionsSet, gameType: 'Doubles' | 
 
 /* --------------------------------------------------------------- base set */
 
-/** Mons the ladder has no set for: Protect + max offense/speed; attacks filled by tuning. */
-function generatedSet(sp: DexSpecies, lookup: DexLookup): ChampionsSet {
+/** Team-defining support first, then disruption; what a drafted mon is picked for. */
+const ROLE_MOVES = ['Fake Out', 'Tailwind', 'Follow Me', 'Rage Powder', 'Trick Room'];
+const DISRUPTION = ['Parting Shot', 'Taunt', 'Encore', 'Will-O-Wisp', 'Thunder Wave', 'Icy Wind', 'Wide Guard', 'Helping Hand'];
+
+/** One role move below 115 offense, one disruption move below 95. */
+function supportFor(sp: DexSpecies, learns: (id: string) => boolean, gameType: 'Doubles' | 'Singles'): string[] {
+  const offense = Math.max(sp.baseStats.atk, sp.baseStats.spa);
+  if (gameType === 'Singles' || offense >= 115) return [];
+  const id = (m: string) => m.toLowerCase().replace(/[^a-z]/g, '');
+  const role = ROLE_MOVES.find((m) => learns(id(m)) && (m !== 'Trick Room' || sp.baseStats.spe <= 65));
+  const extra = offense < 95 ? DISRUPTION.find((m) => learns(id(m))) : undefined;
+  return [role, extra].filter((m): m is string => !!m);
+}
+
+/** Mons the ladder has no set for: Protect + support; attacks filled by tuning. */
+function generatedSet(sp: DexSpecies, lookup: DexLookup, gameType: 'Doubles' | 'Singles'): ChampionsSet {
   const off: Off = sp.baseStats.atk >= sp.baseStats.spa ? 'atk' : 'spa';
   const dump: Off = off === 'atk' ? 'spa' : 'atk';
   const learns = (id: string) =>
     sp.learnset.includes(id) || !!lookup.getSpecies(sp.baseSpecies ?? sp.name)?.learnset.includes(id);
   const stone = sp.baseSpecies ? lookup.stoneFor(sp.name)?.name : undefined;
+  const support = supportFor(sp, learns, gameType);
+  const trickRoom = support.includes('Trick Room');
   return formeSet(sp, lookup, {
     ...(stone ? { item: stone } : {}),
-    alignment: align(sp.baseStats.spe >= 80 ? 'spe' : off, dump),
-    sp: { ...EMPTY_SP, [off]: 32, spe: 32, hp: 2 },
-    moves: (learns('protect') ? ['Protect'] : []) as ChampionsSet['moves'],
+    alignment: trickRoom ? align(off, 'spe') : align(sp.baseStats.spe >= 80 ? 'spe' : off, dump),
+    sp: trickRoom ? { ...EMPTY_SP, hp: 32, [off]: 32, def: 2 } : { ...EMPTY_SP, [off]: 32, spe: 32, hp: 2 },
+    moves: [...(learns('protect') ? ['Protect'] : []), ...support] as ChampionsSet['moves'],
   });
 }
 
@@ -104,13 +128,26 @@ export function baseSetFor(
   usage: UsageLookup | null | undefined,
   fill: Foe[],
   gameType: 'Doubles' | 'Singles',
+  /** weathers and terrains the roster can set: a Speed ability for one of them is preferred */
+  fields: FieldState[] = [],
 ): { set: ChampionsSet; fromLadder: boolean } | null {
   const sp = lookup.getSpecies(name);
   if (!sp) return null;
   const mon = usage?.get(sp.name);
   const ladder = mon ? usageMonToSet(mon, lookup) : null;
-  if (ladder && ladder.moves.filter(Boolean).length >= 2) return { set: ladder, fromLadder: true };
-  return { set: tuneMoves(generatedSet(sp, lookup), fill, lookup, gameType).set, fromLadder: false };
+  // Swift Swim & co. when the roster brings the weather, unless the ladder all but never runs it.
+  const fast = sp.abilities.find((a) => {
+    const w = speedStateOf(a);
+    return !!w && fields.includes(w) && (mon?.abilities.find(([n]) => n === a)?.[1] ?? (mon ? 0 : 1)) >= 0.1;
+  });
+  const withAbility = (s: ChampionsSet) => (fast ? { ...s, ability: fast } : s);
+  if (ladder && ladder.moves.filter(Boolean).length >= 2) return { set: withAbility(ladder), fromLadder: true };
+  const start = withAbility(generatedSet(sp, lookup, gameType));
+  const up = fast ? speedStateOf(fast) : undefined;
+  return {
+    set: tuneMoves(start, fill, lookup, gameType, up && !isTerrain(up) ? up : undefined).set,
+    fromLadder: false,
+  };
 }
 
 /* --------------------------------------------------------- spread search */
@@ -219,6 +256,7 @@ function spreadCandidates(
   lookup: DexLookup,
   usage: UsageLookup | null | undefined,
   gameType: 'Doubles' | 'Singles',
+  weather?: Weather,
 ): Candidate[] {
   const off = offenseOf(set, sp, lookup);
   const slow =
@@ -266,13 +304,13 @@ function spreadCandidates(
     } catch {
       continue;
     }
-    const field = autoField(me, foe, gameType);
+    const field = autoField(me, foe, gameType, weather ?? f.weather);
 
     // Speed creep.
     if (!slow) {
       const fsp = lookup.getSpecies(f.set.megaStone ?? f.set.species);
       if (fsp) {
-        const conditions = autoFieldOptions(me, foe);
+        const conditions = autoFieldOptions(me, foe, weather ?? f.weather);
         const theirs = speedOnField(foe, conditions);
         const mine = (s: number) => speedOnField(calcMon({ ...set, sp: { ...set.sp, spe: s } }), conditions);
         if (mine(base.spe) <= theirs) {
@@ -373,6 +411,10 @@ export function optimizeSet(
   usage: UsageLookup | null | undefined,
   gameType: 'Doubles' | 'Singles',
   fromLadder = true,
+  /** weather this mon's own team sets for it (it has the Speed ability) */
+  weather?: Weather,
+  /** terrain a teammate sets, with that teammate's bring odds */
+  team?: TeamTerrain,
 ): OptimizedSet {
   const sp = lookup.getSpecies(base.megaStone ?? base.species);
   const unchanged: OptimizedSet = {
@@ -391,24 +433,27 @@ export function optimizeSet(
   const score = (s: ChampionsSet) => {
     let total = 0;
     for (const f of targets) {
-      const a = safeAudit(s, f.set, gameType);
-      if (a) total += f.weight * auditValue(a);
+      const q = team?.odds ?? 0;
+      const plain = q < 1 && safeAudit(s, f.set, gameType, weather ?? f.weather);
+      if (plain) total += f.weight * (1 - q) * auditValue(plain);
+      const boosted = q > 0 && safeAudit(s, f.set, gameType, weather ?? f.weather, team!.terrain);
+      if (boosted) total += f.weight * q * auditValue(boosted);
     }
     return total;
   };
 
   // Moves for the ladder spread, then the best spread for those moves,
   // then moves again for the chosen investment.
-  const moved = tuneMoves(base, targets, lookup, gameType).set;
+  const moved = tuneMoves(base, targets, lookup, gameType, weather, team).set;
   const totalWeight = targets.reduce((s, f) => s + f.weight, 0);
   let best: { set: ChampionsSet; label: string; score: number } | null = null;
-  for (const c of spreadCandidates(moved, sp, targets, lookup, usage, gameType)) {
+  for (const c of spreadCandidates(moved, sp, targets, lookup, usage, gameType, weather)) {
     const trial: ChampionsSet = { ...moved, alignment: c.alignment, sp: c.sp };
     const isBase = spKey(c) === spKey({ alignment: base.alignment, sp: base.sp, label: '' });
     const s = score(trial) + (isBase ? OPT.ladderStickiness * totalWeight : 0);
     if (!best || s > best.score) best = { set: trial, label: isBase ? 'ladder' : c.label, score: s };
   }
-  const final = tuneMoves(best?.set ?? moved, targets, lookup, gameType).set;
+  const final = tuneMoves(best?.set ?? moved, targets, lookup, gameType, weather, team).set;
 
   const baseMoves = base.moves.filter((m): m is string => !!m);
   const finalMoves = final.moves.filter((m): m is string => !!m);
@@ -420,8 +465,9 @@ export function optimizeSet(
   const reasons: SetReason[] = [];
   for (const f of [...targets].sort((a, b) => b.weight - a.weight)) {
     if (f.weight < 0.25) continue;
-    const before = safeAudit(base, f.set, gameType);
-    const after = safeAudit(final, f.set, gameType);
+    const terrain = team && team.odds >= 0.5 ? team.terrain : undefined;
+    const before = safeAudit(base, f.set, gameType, weather ?? f.weather, terrain);
+    const after = safeAudit(final, f.set, gameType, weather ?? f.weather, terrain);
     if (!before || !after) continue;
     const push = (kind: SetReason['kind'], text: string) => reasons.push({ foe: f.name, kind, text });
 
@@ -440,9 +486,12 @@ export function optimizeSet(
     const outBefore = hitsToKO(before.outgoing?.maxPercent ?? 0);
     const outAfter = hitsToKO(after.outgoing?.maxPercent ?? 0);
     if (outAfter < outBefore && after.outgoing) {
+      // Say so when the KO needs the teammate's terrain.
+      const alone = terrain && safeAudit(final, f.set, gameType, weather ?? f.weather)?.outgoing?.maxPercent;
+      const needs = alone !== undefined && hitsToKO(alone) > outAfter ? ` in ${terrain} Terrain` : '';
       push(
         'gain',
-        `${koLabel(after.outgoing.maxPercent)}s ${f.name} with ${after.outgoing.move} (was ${koLabel(before.outgoing?.maxPercent ?? 0)})`,
+        `${koLabel(after.outgoing.maxPercent)}s ${f.name} with ${after.outgoing.move}${needs} (was ${koLabel(before.outgoing?.maxPercent ?? 0)})`,
       );
     } else if (outAfter > outBefore && before.outgoing) {
       push('cost', `only ${koLabel(after.outgoing?.maxPercent ?? 0)}s ${f.name} (was ${koLabel(before.outgoing.maxPercent)})`);

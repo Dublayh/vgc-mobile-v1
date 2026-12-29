@@ -149,6 +149,29 @@ Full project plan: `champions-teambuilder-plan.md` (domain model, data pipeline,
   your best 6 is ranked against theirs. In/Out locks re-plan (their locks also
   re-optimize); "Optimized / Ladder standard" toggle; matchup grid deep-links into
   Calc; "Copy paste" / "Save as team" export the 6 with their optimized sets.
+  **Support and speed** (`support.ts` rules + `gamePlan.ts`): grid verdicts are a
+  damage race where turn order decides even trades (`raceVerdict`, draft only; the
+  Threats tab keeps the engine's audit verdict), shown per speed field (neutral,
+  either Tailwind, Trick Room). Setters score in the bring odds for what the field
+  changes in this pairing, less when the other side can stop them. Panels: how to
+  play the six (field, leads, back, what can stop it), their support with your
+  answers (priority, immunities and turn order checked), and one-tap tech swaps.
+  **Team weather**: one matrix per weather either roster can set (damage and Swift
+  Swim-style Speed), feeding bring odds, lines and a weather picker on the grid; a
+  mon with the Speed ability is tuned in its own team's weather. **Spread moves**
+  earn what they do to the second foe when sets are tuned (`TUNE.collateral`,
+  `spreadSticky`) and when six are picked (`spreadScore`).
+  **Priority**: the race compares the bracket of the move that finishes the KO
+  before Speed (`finisher`), so Grassy Glide or Aqua Jet beats Tailwind and Trick
+  Room; Sucker Punch counts as close at best, turn-1 moves only on turn 1.
+  **Team terrain** gets matrices like weather (power, Grassy Glide priority,
+  Psychic Terrain blocking priority, Surge Surfer). Sets are tuned with a
+  teammate's terrain weighted by that teammate's bring odds, which can suggest
+  Expanding Force, Rising Voltage or Grassy Glide. `attackPriority`
+  (championsRules.ts) also lets Armor Tail and Psychic Terrain block raised
+  priority in every calc. Not modeled: Protect turns, Grassy Terrain healing, a
+  partner's Armor Tail. Weather and terrain can be picked together on the grid
+  (`matchupMatrixNow` re-audits with both up).
   `?seed` adds demo rosters (`#draft/demo-opponent/plan`).
 - ✅ **Champions move data everywhere**: build-dex applies Showdown's champions mod
   `moves.ts` (vendored `scripts/vendor/champions-moves.ts`): ~190 removed moves

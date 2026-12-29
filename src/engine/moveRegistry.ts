@@ -13,6 +13,8 @@ export interface RegisteredMove {
   basePower: number;
   type: string;
   category: string;
+  /** natural bracket (the library drops negative ones) */
+  priority?: number;
   /** crit stage when above 1 */
   critRatio?: number;
   /** full flag list, when Champions changed it */
@@ -24,8 +26,8 @@ export interface RegisteredMove {
 const registry = new Map<string, RegisteredMove>();
 
 export function registerMoves(entries: Iterable<RegisteredMove & { id: string }>): void {
-  for (const { id, basePower, type, category, critRatio, flags, noSecondary } of entries) {
-    registry.set(id, { basePower, type, category, critRatio, flags, noSecondary });
+  for (const { id, basePower, type, category, priority, critRatio, flags, noSecondary } of entries) {
+    registry.set(id, { basePower, type, category, priority, critRatio, flags, noSecondary });
   }
 }
 

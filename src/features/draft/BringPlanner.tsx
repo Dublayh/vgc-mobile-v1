@@ -4,6 +4,9 @@
  * ladder standard → each side optimized vs. the other's likely bring →
  * re-audited → bring plan. Locks re-plan instantly; their locks also
  * re-optimize (my sets should prepare for a mon they WILL bring).
+ * Around the grid: speed fields, lines to play and answers to their support
+ * (gamePlan.ts); a suggested tech move can be swapped in, which re-audits
+ * that mon and carries into the exports.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../../app/settings';
@@ -18,14 +21,30 @@ import { useCopy } from '../../app/ui/useCopy';
 import { useDesktop } from '../../app/ui/useDesktop';
 import type { DexLookup } from '../../data/dex';
 import { useUsage } from '../../data/useUsage';
+import { fieldOf, isTerrain, type FieldState, type Terrain, type Weather } from '../../engine/autoField';
 import type { ChampionsSet } from '../../engine/types';
 import type { DraftRoster } from '../../storage/rosters';
 import { putTeam } from '../../storage/teams';
 import { VERDICT_STYLE } from '../analysis/verdictStyle';
 import { useCalc } from '../calc/calcStore';
 import { serializeTeam } from '../import-export/showdown';
-import { explainBring, planBring, type Lock } from './benchPlan';
+import { explainBring, matchupMatrixNow, planBring, withMySet, type Lock, type SpeedMode } from './benchPlan';
 import { analyzeDraftMatchup, type DraftAnalysis } from './draftPipeline';
+import {
+  allVerdicts,
+  applyTech,
+  gameLines,
+  priorityEdges,
+  speedContext,
+  speedLadder,
+  speedModes,
+  supportThreats,
+  toActors,
+  fieldSummaries,
+  type Tech,
+  type FieldMatrices,
+} from './gamePlan';
+import { GameLinesPanel, MODE_LABEL, STATE_LABEL, SpeedPanel, SupportPanel, type MonLabel } from './GamePlanPanels';
 import { moveCaveat } from './moveTuning';
 import { spriteIdOf, toPlanSide } from './planInputs';
 import type { OptimizedSet } from './setOptimizer';
@@ -36,6 +55,7 @@ const VERDICT_MARK = { safe: 'W', shaky: '~', loses: 'L' } as const;
 const VERDICT_WORD = { safe: 'Win', shaky: 'Close', loses: 'Loss' } as const;
 
 type SetMode = 'optimized' | 'ladder';
+type Swap = Pick<Tech, 'move' | 'replaces'>;
 
 const fitLocks = (locks: Lock[], n: number): Lock[] =>
   Array.from({ length: n }, (_, i) => locks[i] ?? 'auto');
@@ -62,19 +82,24 @@ function LockChip({ lock, onClick }: { lock: Lock; onClick: () => void }) {
 /** Item · ability · alignment · spread, then moves (changes vs. ladder in gold) + why. */
 function SetBlock({
   opt,
+  tech,
   showChanges,
   lookup,
   maxGains = 3,
   maxCosts = 2,
 }: {
   opt: OptimizedSet;
+  /** a support move the user swapped in */
+  tech?: Swap;
   showChanges: boolean;
   lookup: DexLookup;
   maxGains?: number;
   maxCosts?: number;
 }) {
-  const set = showChanges ? opt.set : opt.base;
+  const plain = showChanges ? opt.set : opt.base;
+  const set = tech ? applyTech(plain, tech) : plain;
   const added = new Set(showChanges ? opt.movesIn : []);
+  if (tech && set !== plain) added.add(tech.move);
   const gains = showChanges ? opt.reasons.filter((r) => r.kind === 'gain').slice(0, maxGains) : [];
   const costs = showChanges ? opt.reasons.filter((r) => r.kind === 'cost').slice(0, maxCosts) : [];
   return (
@@ -143,8 +168,13 @@ export function BringPlanner({
   const [running, setRunning] = useState<{ pct: number; phase: string } | null>(null);
   const [myLocks, setMyLocks] = useState<Lock[]>([]);
   const [theirLocks, setTheirLocks] = useState<Lock[]>([]);
-  const [optionIdx, setOptionIdx] = useState(0);
+  /** chosen sheet (its indices joined); null = the best one */
+  const [selected, setSelected] = useState<string | null>(null);
   const [mode, setMode] = useState<SetMode>('optimized');
+  const [speedMode, setSpeedMode] = useState<SpeedMode>('neutral');
+  const [weatherPick, setWeatherPick] = useState<Weather | null>(null);
+  const [terrainPick, setTerrainPick] = useState<Terrain | null>(null);
+  const [techs, setTechs] = useState<Record<string, Swap>>({});
 
   // Only picks the dex knows take part (lock indices follow these lists).
   const myPicks = useMemo(() => mine.picks.filter((p) => lookup.getSpecies(p)), [mine.picks, lookup]);
@@ -184,17 +214,74 @@ export function BringPlanner({
   const view = useMemo(() => {
     if (!analysis || usage === undefined) return null;
     const optimized = mode === 'optimized';
-    const mySets = optimized ? analysis.mine.optimized.map((o) => o.set) : analysis.mine.base;
+    const planned = optimized ? analysis.mine.optimized.map((o) => o.set) : analysis.mine.base;
     const theirSets = optimized ? analysis.theirs.optimized.map((o) => o.set) : analysis.theirs.base;
-    if (mySets.length !== myPicks.length || theirSets.length !== theirPicks.length) return null; // stale
-    const matrix = optimized ? analysis.matrix : analysis.baseMatrix;
+    if (planned.length !== myPicks.length || theirSets.length !== theirPicks.length) return null; // stale
+    let matrix = optimized ? analysis.matrix : analysis.baseMatrix;
+    const fields: FieldMatrices = { ...(optimized ? analysis.fields : analysis.baseFields) };
+    const mySets = planned.map((set, i) => {
+      const tech = techs[myPicks[i]];
+      const next = tech ? applyTech(set, tech) : set;
+      if (next !== set) {
+        matrix = withMySet(matrix, i, next, theirSets, { gameType: gameMode });
+        for (const w of Object.keys(fields) as FieldState[])
+          fields[w] = withMySet(fields[w]!, i, next, theirSets, { gameType: gameMode, ...fieldOf(w) });
+      }
+      return next;
+    });
     const me = toPlanSide(mySets, lookup, usage, fitLocks(myLocks, mySets.length));
     const them = toPlanSide(theirSets, lookup, usage, fitLocks(theirLocks, theirSets.length));
-    return { me, them, matrix, ...planBring(me, them, matrix) };
-  }, [analysis, usage, mode, lookup, myLocks, theirLocks, myPicks.length, theirPicks.length]);
+    const myActors = toActors(me, lookup, usage);
+    const theirActors = toActors(them, lookup, usage);
+    const speed = speedContext(myActors, theirActors, matrix, lookup, fields);
+    return { me, them, matrix, myActors, theirActors, speed, ...planBring(me, them, matrix, speed) };
+  }, [analysis, usage, mode, lookup, myLocks, theirLocks, techs, gameMode, myPicks, theirPicks]);
 
-  // A re-plan can shrink the option list; reset the selection with it.
-  useEffect(() => setOptionIdx(0), [view]);
+  // A re-plan starts from its best sheet; a tech swap keeps the sheet it was made for.
+  useEffect(() => setSelected(null), [analysis, mode, myLocks, theirLocks]);
+
+  const optionIdx = Math.max(0, view?.myOptions.findIndex((o) => o.bring.join() === selected) ?? 0);
+  const plan = useMemo(() => {
+    if (!view) return null;
+    const { me, them, matrix, speed, myActors, theirActors, theirBringProb } = view;
+    const bring = view.myOptions[optionIdx].bring;
+    const likely = theirBringProb
+      .map((p, j) => [p, j] as const)
+      .sort((a, b) => b[0] - a[0])
+      .slice(0, 6)
+      .map(([, j]) => j);
+    const fields = fieldSummaries(bring, likely, myActors, theirActors, speed);
+    // A field picked for another sheet may have no setter in this one.
+    const has = (s: FieldState | null) => fields.some((w) => w.state === s);
+    const weather = has(weatherPick) ? weatherPick : null;
+    const terrain = has(terrainPick) ? terrainPick : null;
+    // Weather and terrain together: re-audited, not guessed from the two apart.
+    const picked = weather ?? terrain;
+    const shownMatrix =
+      weather && terrain
+        ? matchupMatrixNow(me.mons.map((m) => m.set), them.mons.map((m) => m.set), { gameType: gameMode, weather, terrain })
+        : (speed.fields.find((w) => w.state === picked)?.matrix ?? matrix);
+    const shown = picked ? { ...speed, verdicts: allVerdicts(shownMatrix) } : speed;
+    return {
+      fields,
+      likely,
+      weather,
+      terrain,
+      shown,
+      shownMatrix,
+      modes: speedModes(bring, likely, shownMatrix, shown),
+      plainModes: speedModes(bring, likely, matrix, speed),
+      ladderMons: {
+        mine: bring.map((index) => ({ index, set: me.mons[index].set, name: me.mons[index].name })),
+        theirs: likely.map((index) => ({ index, set: them.mons[index].set, name: them.mons[index].name })),
+      },
+      threats: supportThreats(bring, myActors, theirActors, theirBringProb, matrix, lookup, gameMode),
+      lines:
+        gameMode === 'Doubles'
+          ? gameLines(bring, myActors, theirActors, theirBringProb, matrix, speed, lookup)
+          : [],
+    };
+  }, [view, optionIdx, lookup, gameMode, weatherPick, terrainPick]);
 
   const header = (
     <div className="flex items-center justify-between gap-2">
@@ -215,7 +302,7 @@ export function BringPlanner({
     </div>
   );
 
-  if (!view || !analysis) {
+  if (!view || !plan || !analysis) {
     return (
       <div className="flex flex-col gap-3">
         {header}
@@ -231,7 +318,25 @@ export function BringPlanner({
 
   const optimized = mode === 'optimized';
   const { me, them, matrix, theirBringProb, theirOptions, myOptions } = view;
-  const chosen = myOptions[Math.min(optionIdx, myOptions.length - 1)];
+  const chosen = myOptions[optionIdx];
+  // The field picked may not exist for another sheet (no setter in it).
+  const field: SpeedMode = plan.modes.some((m) => m.mode === speedMode) ? speedMode : 'neutral';
+  const labels = (side: typeof me): MonLabel[] =>
+    side.mons.map((m) => ({ name: m.name, spriteId: spriteIdOf(m.set, lookup) }));
+  const myLabels = labels(me);
+  const theirLabels = labels(them);
+  const swaps = me.mons.flatMap((m, i) => {
+    const tech = techs[myPicks[i]];
+    return tech && m.set.moves.includes(tech.move) ? [{ pick: myPicks[i], name: m.name, tech }] : [];
+  });
+  const applySwap = (t: Tech) => {
+    setSelected(chosen.bring.join());
+    setTechs({ ...techs, [myPicks[t.index]]: { move: t.move, replaces: t.replaces } });
+  };
+  const undoSwap = (pick: string) => {
+    setSelected(chosen.bring.join());
+    setTechs(Object.fromEntries(Object.entries(techs).filter(([k]) => k !== pick)));
+  };
   const best = myOptions[0];
   const { members, uncovered } = explainBring(chosen.bring, matrix, theirBringProb);
   const theirOrder = theirBringProb
@@ -372,6 +477,14 @@ export function BringPlanner({
           Item clause: {item} on {holders.join(' and ')} — change one in the team editor.
         </p>
       ))}
+      {swaps.map((s) => (
+        <p key={s.pick} className="mt-2 flex items-center gap-2 text-xs text-gold-300">
+          {s.name}: {s.tech.move} {s.tech.replaces ? `over ${s.tech.replaces}` : 'added'}
+          <Chip active={false} size="xs" onClick={() => undoSwap(s.pick)}>
+            Undo
+          </Chip>
+        </p>
+      ))}
       {multiMega && (
         <p className="mt-2 text-xs text-ink-400">
           Brings more than one mega — only one can Mega Evolve per battle.
@@ -402,6 +515,7 @@ export function BringPlanner({
               )}
               <SetBlock
                 opt={analysis.mine.optimized[m.index]}
+                tech={techs[myPicks[m.index]]}
                 showChanges={optimized}
                 lookup={lookup}
               />
@@ -416,7 +530,7 @@ export function BringPlanner({
           {myOptions.slice(0, 4).map((o, k) => (
             <button
               key={k}
-              onClick={() => setOptionIdx(k)}
+              onClick={() => setSelected(o.bring.join())}
               className={`mt-1 flex w-full items-center gap-1 border px-1 py-0.5 text-left ${
                 k === optionIdx
                   ? 'border-gold-600 bg-gold-950/40'
@@ -441,6 +555,15 @@ export function BringPlanner({
       title="Matchup grid"
       aside={<span className="label-caps">{desktop ? 'click' : 'tap'} → calc</span>}
     >
+      {(field !== 'neutral' || plan.weather || plan.terrain) && (
+        <p className="mb-2 text-xs text-gold-300">
+          With{' '}
+          {[field !== 'neutral' && MODE_LABEL[field], plan.weather && STATE_LABEL[plan.weather], plan.terrain && STATE_LABEL[plan.terrain]]
+            .filter(Boolean)
+            .join(' and ')}{' '}
+          up
+        </p>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
@@ -473,8 +596,8 @@ export function BringPlanner({
                   </span>
                 </td>
                 {likelySix.map((j) => {
-                  const v = matrix.mine[i][j];
-                  const a = matrix.audits[i][j];
+                  const v = plan.shown.verdicts[field].mine[i][j];
+                  const a = plan.shownMatrix.audits[i][j];
                   return (
                     <td key={j} className="p-0.5">
                       <button
@@ -499,8 +622,8 @@ export function BringPlanner({
         </table>
       </div>
       <p className="mt-2 text-xs text-ink-500">
-        {desktop ? 'Each cell is a 1v1' : 'W = wins the 1v1, ~ = close, L = loses'} — best moves
-        both ways and speed order ({gameMode === 'Doubles' ? 'doubles' : 'singles'} calcs).
+        {desktop ? 'Each cell is a 1v1' : 'W = wins the 1v1, ~ = close, L = loses'}: best moves
+        both ways, and moving first (priority, then Speed) wins an even trade ({gameMode === 'Doubles' ? 'doubles' : 'singles'} calcs).
       </p>
     </Panel>
   );
@@ -540,6 +663,39 @@ export function BringPlanner({
     </Panel>
   );
 
+  const linesPanel = plan.lines.length > 0 && (
+    <GameLinesPanel lines={plan.lines} mine={myLabels} theirs={theirLabels} />
+  );
+  const speedPanel = (
+    <SpeedPanel
+      modes={plan.modes}
+      mode={field}
+      onMode={setSpeedMode}
+      fields={plan.fields}
+      picked={[plan.weather, plan.terrain]}
+      onState={(kind, s) =>
+        kind === 'terrain' ? setTerrainPick(s && isTerrain(s) ? s : null) : setWeatherPick(s && !isTerrain(s) ? s : null)
+      }
+      ladder={speedLadder(plan.ladderMons.mine, plan.ladderMons.theirs, field, {
+        weather: plan.weather ?? undefined,
+        terrain: plan.terrain ?? undefined,
+      })}
+      priority={priorityEdges(chosen.bring, plan.likely, plan.shownMatrix, field)}
+      mine={myLabels}
+      theirs={theirLabels}
+    />
+  );
+  const supportPanel = (
+    <SupportPanel
+      threats={plan.threats}
+      modes={plan.plainModes}
+      fields={plan.fields}
+      mine={myLabels}
+      theirs={theirLabels}
+      onTech={applySwap}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-3">
       {header}
@@ -567,10 +723,13 @@ export function BringPlanner({
         <div className="grid grid-cols-[20rem_minmax(0,1fr)] items-start gap-4 xl:grid-cols-[26rem_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">
             {theirPanel}
+            {speedPanel}
             {rosterPanel}
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             {gridPanel}
+            {linesPanel}
+            {supportPanel}
             {bringPanel}
           </div>
         </div>
@@ -578,6 +737,9 @@ export function BringPlanner({
         <>
           {theirPanel}
           {bringPanel}
+          {linesPanel}
+          {supportPanel}
+          {speedPanel}
           {gridPanel}
           {rosterPanel}
         </>
@@ -590,7 +752,8 @@ export function BringPlanner({
         and the spread adjusted to hit benchmarks — Speed to move before a likely foe, bulk to survive
         its best hit, offense for the next KO tier (never at the cost of the speed tier). Their bring
         odds come from scoring every 6-of-{them.mons.length} sheet against your roster; your 6 is
-        scored against those odds.
+        scored against those odds. Tailwind, Trick Room, weather and terrain count for what they change in this pairing,
+        less when the other side can stop the setter.
         {usage
           ? ` Ladder data: ${usage.staleRegulation ? `Reg ${usage.staleRegulation.toUpperCase()} ` : ''}${usage.data.month}.`
           : ' No ladder data loaded — sets generated from learnsets.'}

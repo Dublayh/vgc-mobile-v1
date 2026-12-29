@@ -13,9 +13,11 @@
  */
 import type { DexLookup } from '../../data/dex';
 import type { UsageLookup } from '../../data/usage';
+import { fieldOf, isTerrain, speedStateOf, type FieldState, type Weather } from '../../engine/autoField';
 import type { ChampionsSet } from '../../engine/types';
 import { buildMatchupMatrix, planBring, type Lock, type MatchupMatrix } from './benchPlan';
-import type { Foe } from './moveTuning';
+import { rosterFields, speedContext, toActors, type FieldMatrices } from './gamePlan';
+import type { Foe, TeamTerrain } from './moveTuning';
 import { toPlanSide } from './planInputs';
 import { baseSetFor, optimizeSet, type OptimizedSet } from './setOptimizer';
 
@@ -33,6 +35,9 @@ export interface DraftAnalysis {
   baseMatrix: MatchupMatrix;
   /** audit matrix on the optimized sets */
   matrix: MatchupMatrix;
+  /** the same two matrices re-audited under each weather and terrain a roster can set */
+  baseFields: FieldMatrices;
+  fields: FieldMatrices;
   /** picks that didn't resolve to a dex species */
   unknown: string[];
 }
@@ -50,11 +55,19 @@ export interface PipelineInput {
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-const toFoes = (sets: ChampionsSet[], weights: number[], lookup: DexLookup): Foe[] =>
-  sets.map((set, i) => {
+/** The weather a mon should be judged in: its Speed ability's, if its roster sets it. */
+const ownWeather = (set: ChampionsSet, roster: FieldState[]): Weather | undefined => {
+  const w = speedStateOf(set.ability);
+  return w && !isTerrain(w) && roster.includes(w) ? w : undefined;
+};
+
+const toFoes = (sets: ChampionsSet[], weights: number[], lookup: DexLookup): Foe[] => {
+  const roster = rosterFields(sets, lookup);
+  return sets.map((set, i) => {
     const sp = lookup.getSpecies(set.megaStone ?? set.species);
-    return { name: sp?.name ?? set.species, set, types: sp?.types ?? [], weight: weights[i] ?? 0 };
+    return { name: sp?.name ?? set.species, set, types: sp?.types ?? [], weight: weights[i] ?? 0, weather: ownWeather(set, roster) };
   });
+};
 
 export async function analyzeDraftMatchup(input: PipelineInput): Promise<DraftAnalysis | null> {
   const { lookup, usage, gameType, onProgress, cancelled } = input;
@@ -75,8 +88,19 @@ export async function analyzeDraftMatchup(input: PipelineInput): Promise<DraftAn
   const flat = (sets: ChampionsSet[]) => toFoes(sets, sets.map(() => 0.5), lookup);
   const myLadder = ladderOnly(myPicks);
   const theirLadder = ladderOnly(theirPicks);
-  const myBase = myPicks.map((p) => baseSetFor(p, lookup, usage, flat(theirLadder), gameType)!);
-  const theirBase = theirPicks.map((p) => baseSetFor(p, lookup, usage, flat(myLadder), gameType)!);
+  const myFields = rosterFields(myLadder, lookup);
+  const theirFields = rosterFields(theirLadder, lookup);
+  const myBase = myPicks.map((p) => baseSetFor(p, lookup, usage, flat(theirLadder), gameType, myFields)!);
+  const theirBase = theirPicks.map((p) => baseSetFor(p, lookup, usage, flat(myLadder), gameType, theirFields)!);
+  const fieldMatrices = async (a: ChampionsSet[], b: ChampionsSet[]): Promise<FieldMatrices | null> => {
+    const out: FieldMatrices = {};
+    for (const w of new Set([...rosterFields(a, lookup), ...rosterFields(b, lookup)])) {
+      const m = await buildMatchupMatrix(a, b, { gameType, ...fieldOf(w) }, { cancelled });
+      if (!m) return null;
+      out[w] = m;
+    }
+    return out;
+  };
   onProgress?.(2, 'Standard sets');
   await tick();
 
@@ -88,31 +112,52 @@ export async function analyzeDraftMatchup(input: PipelineInput): Promise<DraftAn
     { cancelled, onProgress: (p) => onProgress?.(2 + p * 0.08, 'Auditing standard sets') },
   );
   if (!baseMatrix || cancelled?.()) return null;
-  const first = planBring(
-    toPlanSide(myBase.map((b) => b.set), lookup, usage, []),
-    toPlanSide(theirBase.map((b) => b.set), lookup, usage, input.theirLocks ?? []),
-    baseMatrix,
+  const baseFields = await fieldMatrices(
+    myBase.map((b) => b.set),
+    theirBase.map((b) => b.set),
   );
+  if (!baseFields) return null;
+  const me = toPlanSide(myBase.map((b) => b.set), lookup, usage, []);
+  const them = toPlanSide(theirBase.map((b) => b.set), lookup, usage, input.theirLocks ?? []);
+  const speed = speedContext(toActors(me, lookup, usage), toActors(them, lookup, usage), baseMatrix, lookup, baseFields);
+  const first = planBring(
+    me,
+    them,
+    baseMatrix,
+    speed,
+  );
+  /** The terrain mon i can count on: its likeliest teammate that sets one. */
+  const teamTerrain = (who: 'mine' | 'theirs', probs: number[], i: number): TeamTerrain | undefined => {
+    let best: TeamTerrain | undefined;
+    for (const f of speed.fields) {
+      if (!isTerrain(f.state)) continue;
+      for (const [k, carry] of f[who].carry.entries()) {
+        const odds = k === i ? 0 : carry * probs[k];
+        if (odds > (best?.odds ?? 0.1)) best = { terrain: f.state, odds: Math.min(1, odds) };
+      }
+    }
+    return best;
+  };
 
   // 3. Optimize each side vs. the other's likely bring.
   const theirFoes = toFoes(theirBase.map((b) => b.set), first.theirBringProb, lookup);
   const myFoes = toFoes(myBase.map((b) => b.set), first.myBringProb, lookup);
   const total = myBase.length + theirBase.length;
   let done = 0;
-  const optimizeAll = async (bases: typeof myBase, foes: Foe[]) => {
+  const optimizeAll = async (bases: typeof myBase, foes: Foe[], roster: FieldState[], terrainOf: (i: number) => TeamTerrain | undefined) => {
     const out: OptimizedSet[] = [];
-    for (const b of bases) {
+    for (const [i, b] of bases.entries()) {
       if (cancelled?.()) return null;
-      out.push(optimizeSet(b.set, foes, lookup, usage, gameType, b.fromLadder));
+      out.push(optimizeSet(b.set, foes, lookup, usage, gameType, b.fromLadder, ownWeather(b.set, roster), terrainOf(i)));
       done++;
       onProgress?.(10 + (done / total) * 80, 'Optimizing sets');
       await tick();
     }
     return out;
   };
-  const myOpt = await optimizeAll(myBase, theirFoes);
+  const myOpt = await optimizeAll(myBase, theirFoes, myFields, (i) => teamTerrain('mine', first.myBringProb, i));
   if (!myOpt) return null;
-  const theirOpt = await optimizeAll(theirBase, myFoes);
+  const theirOpt = await optimizeAll(theirBase, myFoes, theirFields, (i) => teamTerrain('theirs', first.theirBringProb, i));
   if (!theirOpt) return null;
 
   // 4. Final matrix on the optimized sets.
@@ -123,12 +168,19 @@ export async function analyzeDraftMatchup(input: PipelineInput): Promise<DraftAn
     { cancelled, onProgress: (p) => onProgress?.(90 + p * 0.1, 'Auditing optimized sets') },
   );
   if (!matrix || cancelled?.()) return null;
+  const fields = await fieldMatrices(
+    myOpt.map((o) => o.set),
+    theirOpt.map((o) => o.set),
+  );
+  if (!fields || cancelled?.()) return null;
 
   return {
     mine: { base: myBase.map((b) => b.set), optimized: myOpt },
     theirs: { base: theirBase.map((b) => b.set), optimized: theirOpt },
     baseMatrix,
     matrix,
+    baseFields,
+    fields,
     unknown,
   };
 }

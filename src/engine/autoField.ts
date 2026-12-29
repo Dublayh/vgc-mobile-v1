@@ -5,6 +5,7 @@
  */
 import type { Pokemon } from '@smogon/calc';
 import { buildField, type FieldOptions } from './calc';
+import { isGrounded } from './championsRules';
 import { effectiveSpeed } from './speed';
 
 const WEATHER: Record<string, FieldOptions['weather']> = {
@@ -20,15 +21,42 @@ const TERRAIN: Record<string, FieldOptions['terrain']> = {
   'Misty Surge': 'Misty',
 };
 
-/** With two setters the slower one's activates last and stays. */
-export function autoFieldOptions(a: Pokemon, b: Pokemon): Pick<FieldOptions, 'weather' | 'terrain'> {
+export type Weather = NonNullable<FieldOptions['weather']>;
+export type Terrain = NonNullable<FieldOptions['terrain']>;
+/** Weather or terrain, for code that treats "what a team can put up" alike. */
+export type FieldState = Weather | Terrain;
+
+const TERRAINS = new Set<string | undefined>(Object.values(TERRAIN));
+export const isTerrain = (s: FieldState): s is Terrain => TERRAINS.has(s);
+/** What a teammate set, as audit options. */
+export const fieldOf = (s: FieldState | undefined): { weather?: Weather; terrain?: Terrain } =>
+  !s ? {} : isTerrain(s) ? { terrain: s } : { weather: s };
+
+/** The weather or terrain whose Speed ability (Swift Swim, Surge Surfer…) this is, if any. */
+export const speedStateOf = (ability: string): FieldState | undefined =>
+  ability === 'Surge Surfer' ? 'Electric' : SPEED_WEATHER[ability];
+
+/** Single-target on its own, hits both foes from a grounded user on Psychic Terrain. */
+export const hitsBothFoes = (move: { name: string; target?: string }, user: Pokemon, terrain?: Terrain): boolean =>
+  /^allAdjacent/.test(move.target ?? '') || (move.name === 'Expanding Force' && terrain === 'Psychic' && isGrounded(user));
+
+/**
+ * With two setters the slower one's activates last and stays. `weather`
+ * and `terrain` override both: a teammate set it.
+ */
+export function autoFieldOptions(
+  a: Pokemon,
+  b: Pokemon,
+  weather?: Weather,
+  terrain?: Terrain,
+): Pick<FieldOptions, 'weather' | 'terrain'> {
   const [slow, fast] = a.rawStats.spe <= b.rawStats.spe ? [a, b] : [b, a];
   const from = <T>(table: Record<string, T>) => table[slow.ability ?? ''] ?? table[fast.ability ?? ''];
-  return { weather: from(WEATHER), terrain: from(TERRAIN) };
+  return { weather: weather ?? from(WEATHER), terrain: terrain ?? from(TERRAIN) };
 }
 
-export const autoField = (a: Pokemon, b: Pokemon, gameType: 'Doubles' | 'Singles') =>
-  buildField({ gameType, ...autoFieldOptions(a, b) });
+export const autoField = (a: Pokemon, b: Pokemon, gameType: 'Doubles' | 'Singles', weather?: Weather, terrain?: Terrain) =>
+  buildField({ gameType, ...autoFieldOptions(a, b, weather, terrain) });
 
 const SPEED_WEATHER: Record<string, FieldOptions['weather']> = {
   Chlorophyll: 'Sun',
