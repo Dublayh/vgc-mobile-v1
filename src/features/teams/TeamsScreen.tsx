@@ -13,9 +13,10 @@ import { TeamList } from './TeamList';
 const PreviewScreen = lazy(() =>
   import('../preview/PreviewScreen').then((m) => ({ default: m.PreviewScreen })),
 );
+const BuildScreen = lazy(() => import('../build/BuildScreen').then((m) => ({ default: m.BuildScreen })));
 
 export function TeamsScreen({ lookup }: { lookup: DexLookup }) {
-  const { teamId, slot, teamPreview, shareBlob } = useUI();
+  const { teamId, slot, teamPreview, teamBuild, shareBlob } = useUI();
   const desktop = useDesktop();
   const team = useLiveQuery(() => (teamId ? db.teams.get(teamId) : undefined), [teamId]);
 
@@ -24,6 +25,13 @@ export function TeamsScreen({ lookup }: { lookup: DexLookup }) {
       <div className="mx-auto max-w-xl">
         <SharePreview blob={shareBlob} lookup={lookup} />
       </div>
+    );
+  }
+  if (teamBuild) {
+    return (
+      <Suspense fallback={<p className="label-caps">Loading…</p>}>
+        <BuildScreen lookup={lookup} />
+      </Suspense>
     );
   }
   if (!teamId) {

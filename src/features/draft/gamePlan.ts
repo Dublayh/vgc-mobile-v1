@@ -323,7 +323,7 @@ export interface SupportThreat {
 }
 
 /** How much each kind decides games: orders the list. */
-const SEVERITY: Record<SupportKind, number> = {
+export const SEVERITY: Record<SupportKind, number> = {
   trickRoom: 1, tailwind: 1, sleep: 0.85, redirection: 0.75, setup: 0.75, fakeOut: 0.7, screens: 0.65,
   disruption: 0.6, spread: 0.55, priority: 0.5, speedDrop: 0.5, status: 0.5, weather: 0.5, intimidate: 0.45, terrain: 0.4,
 };

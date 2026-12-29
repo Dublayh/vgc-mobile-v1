@@ -11,7 +11,7 @@ import { createTeam, deleteTeam, duplicateTeam } from '../../storage/teams';
 
 export function TeamList({ lookup }: { lookup: DexLookup }) {
   const teams = useLiveQuery(() => db.teams.toArray(), []);
-  const { openTeam, openPreview } = useUI();
+  const { openTeam, openPreview, openBuild } = useUI();
   const ctx = lookup.legalityContext();
 
   if (!teams) return null;
@@ -31,9 +31,12 @@ export function TeamList({ lookup }: { lookup: DexLookup }) {
         title="No teams yet"
         hint={`Build your first ${lookup.regulation.label} squad.`}
         action={
-          <Button variant="primary" onClick={newTeam}>
-            New team
-          </Button>
+          <div className="flex flex-col gap-2">
+            <Button variant="primary" onClick={newTeam}>
+              New team
+            </Button>
+            <Button onClick={() => openBuild(true)}>Build to beat</Button>
+          </div>
         }
       />
     );
@@ -45,9 +48,12 @@ export function TeamList({ lookup }: { lookup: DexLookup }) {
         <span className="label-caps">
           {teams.length} team{teams.length === 1 ? '' : 's'}
         </span>
-        <Button variant="primary" onClick={newTeam}>
-          New team
-        </Button>
+        <span className="flex gap-2">
+          <Button onClick={() => openBuild(true)}>Build to beat</Button>
+          <Button variant="primary" onClick={newTeam}>
+            New team
+          </Button>
+        </span>
       </div>
 
       {teams.map((team) => {
