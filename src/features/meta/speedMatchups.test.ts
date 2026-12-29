@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { DexLookup, type RegulationData } from '../../data/dex';
 import type { UsageData, UsageMon } from '../../data/usage';
 import { EMPTY_SP, type ChampionsSet } from '../../engine/types';
-import { foeSpeeds, mySpeed, speedMatchups, teamSpeedStates } from './speedMatchups';
+import { foeSpeeds, mySpeed, speedMatchups, teamSpeedStates, teamTriggers } from './speedMatchups';
 import dexJson from '../../../public/data/dex.json';
 import regJson from '../../../public/data/regulations/m-c.json';
 import usageJson from '../../../public/data/usage/m-c.json';
@@ -36,11 +36,26 @@ describe('foeSpeeds', () => {
   test('a common Choice Scarf gets its own line; a rare or universal one does not add one', () => {
     const lines = (scarf: number) => foeSpeeds([foe('Garchomp', scarf)], lookup, {});
     const [plain, scarfed] = lines(0.49);
-    expect(plain.scarf).toBeUndefined();
-    expect(scarfed.scarf).toBe(0.49);
+    expect(plain.boost).toBeUndefined();
+    expect(scarfed.boost).toMatchObject({ kind: 'item', share: 0.49 });
     expect(scarfed.speed).toBe(Math.floor(plain.speed * 1.5));
     expect(lines(0.02).map((l) => l.key)).toEqual(['Garchomp']);
-    expect(lines(0.95).map((l) => l.key)).toEqual(['Garchomp-scarf']);
+    expect(lines(0.95).map((l) => l.key)).toEqual(['Garchomp-Scarf']);
+  });
+
+  test('conditional Speed abilities get a line, unless the field settles it', () => {
+    const real = (name: string, field = {}) =>
+      foeSpeeds(usage.mons.filter((m) => m.name === name), lookup, field);
+    const [plain, unburden] = real('Sneasler');
+    expect(unburden.boost).toMatchObject({ label: 'Unburden', when: 'once its item is used' });
+    expect(unburden.boost!.share).toBeGreaterThan(0.5);
+    expect(unburden.speed).toBe(plain.speed * 2);
+    // megas report through their forme ability
+    expect(real('Swampert-Mega').map((l) => l.boost?.label)).toEqual([undefined, 'Swift Swim']);
+    // Sand up: Excadrill's one line is already doubled, and rain can't be
+    expect(real('Excadrill', { state: 'Sand' })).toHaveLength(1);
+    expect(real('Excadrill', { state: 'Sand' })[0].speed).toBe(real('Excadrill')[1].speed);
+    expect(real('Swampert-Mega', { state: 'Sand' })).toHaveLength(1);
   });
 
   test('every real ladder mon resolves to at least one line', () => {
@@ -59,10 +74,10 @@ describe('speedMatchups', () => {
     const me = set('Garchomp');
     const normal = speedMatchups(me, foes, {});
     expect(normal.ties.map((f) => f.key)).toEqual(['Garchomp']);
-    expect(normal.after.map((f) => f.key)).toEqual(['Garchomp-scarf']);
+    expect(normal.after.map((f) => f.key)).toEqual(['Garchomp-Scarf']);
     const tr = speedMatchups(me, foes, { trickRoom: true });
     expect(tr.ties.map((f) => f.key)).toEqual(['Garchomp']);
-    expect(tr.before.map((f) => f.key)).toEqual(['Garchomp-scarf']);
+    expect(tr.before.map((f) => f.key)).toEqual(['Garchomp-Scarf']);
   });
 
   test('spNeeded is the smallest investment that passes the foe', () => {
@@ -88,5 +103,11 @@ describe('teamSpeedStates', () => {
     expect(teamSpeedStates([drill])).toEqual([]);
     expect(teamSpeedStates([drill, set('Tyranitar', { ability: 'Sand Stream' })])).toEqual(['Sand']);
     expect(mySpeed(drill, { state: 'Sand' })).toBe(mySpeed(drill, {}) * 2);
+  });
+  test('abilities without a team setter become their own toggle', () => {
+    const cat = set('Sneasler', { ability: 'Unburden', item: 'White Herb' });
+    expect(teamTriggers([drill, cat])).toEqual(['Sand Rush', 'Unburden']);
+    expect(teamTriggers([drill, cat, set('Tyranitar', { ability: 'Sand Stream' })])).toEqual(['Unburden']);
+    expect(mySpeed(cat, { triggered: ['Unburden'] })).toBe(mySpeed(cat, {}) * 2);
   });
 });

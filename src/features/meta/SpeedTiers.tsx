@@ -6,7 +6,7 @@ import { pct } from '../../app/ui/format';
 import { Sprite } from '../../app/ui/Sprite';
 import type { DexLookup, DexSpecies } from '../../data/dex';
 import type { UsageLookup } from '../../data/usage';
-import type { FieldState } from '../../engine/autoField';
+import { SPEED_CONDITION, type FieldState } from '../../engine/autoField';
 import { effectiveSpeed } from '../../engine/speed';
 import type { ChampionsSet } from '../../engine/types';
 import { db } from '../../storage/db';
@@ -17,8 +17,10 @@ import {
   mySpeed,
   speedMatchups,
   teamSpeedStates,
+  teamTriggers,
   type FoeMatchup,
   type FoeSpeed,
+  type SpeedBoost,
   type SpeedField,
 } from './speedMatchups';
 
@@ -38,6 +40,7 @@ export function SpeedTiers({ usage, lookup }: { usage: UsageLookup; lookup: DexL
   const [myTailwind, setMyTailwind] = useState(false);
   const [theirTailwind, setTheirTailwind] = useState(false);
   const [state, setState] = useState<FieldState | undefined>();
+  const [triggered, setTriggered] = useState<string[]>([]);
 
   const team = teams?.find((t) => t.id === metaTeamId) ?? teams?.[0];
   const mine = useMemo<TeamMon[]>(
@@ -49,11 +52,12 @@ export function SpeedTiers({ usage, lookup }: { usage: UsageLookup; lookup: DexL
     [team, lookup],
   );
   const states = useMemo(() => teamSpeedStates(mine.map((m) => m.set)), [mine]);
+  const triggers = useMemo(() => teamTriggers(mine.map((m) => m.set)), [mine]);
   // A state picked for one team must not linger on another that can't set it.
   const activeState = state && states.includes(state) ? state : undefined;
   const field = useMemo<SpeedField>(
-    () => ({ trickRoom, myTailwind, theirTailwind, state: activeState }),
-    [trickRoom, myTailwind, theirTailwind, activeState],
+    () => ({ trickRoom, myTailwind, theirTailwind, state: activeState, triggered }),
+    [trickRoom, myTailwind, theirTailwind, activeState, triggered],
   );
 
   if (!teams) return null;
@@ -103,6 +107,18 @@ export function SpeedTiers({ usage, lookup }: { usage: UsageLookup; lookup: DexL
               onClick={() => setState(activeState === s ? undefined : s)}
             >
               {s}
+            </Chip>
+          ))}
+          {triggers.map((a) => (
+            <Chip
+              key={a}
+              active={triggered.includes(a)}
+              title={`Your ${a} mons ${SPEED_CONDITION[a]}`}
+              onClick={() =>
+                setTriggered((on) => (on.includes(a) ? on.filter((x) => x !== a) : [...on, a]))
+              }
+            >
+              My {a}
             </Chip>
           ))}
         </div>
@@ -226,8 +242,8 @@ function TeamMatchups({
       })}
 
       <p className="text-xs text-ink-500">
-        Each mon's most common ladder spread. Choice Scarf sets (underlined in blue) count
-        separately when at least 10% hold one. Tap a card for speeds and the SP needed to pass each one.
+        Each mon's most common ladder spread. Common Choice Scarf sets (underlined blue) and
+        Speed abilities like Unburden or Swift Swim (gold) count separately, at their boosted speed. Tap a card for speeds and the SP needed to pass each one.
       </p>
     </>
   );
@@ -236,10 +252,13 @@ function TeamMatchups({
 const spNote = (f: FoeMatchup, field: SpeedField): string | null =>
   field.trickRoom ? null : f.spNeeded === null ? 'out of reach' : `+${f.spNeeded} SP passes`;
 
-function ScarfTag({ share }: { share: number }) {
+const BOOST_TAG = { item: 'bg-info/15 text-info', ability: 'bg-gold-950 text-gold-300' };
+const BOOST_LINE = { item: 'border-info', ability: 'border-gold-500' };
+
+function BoostTag({ boost }: { boost: SpeedBoost }) {
   return (
-    <span className="chamfer-sm bg-info/15 px-1 font-display text-[0.7rem] font-semibold text-info uppercase">
-      Scarf {pct(share, 0)}
+    <span className={`chamfer-sm px-1 font-display text-[0.7rem] font-semibold uppercase ${BOOST_TAG[boost.kind]}`}>
+      {boost.label} {pct(boost.share, 0)}
     </span>
   );
 }
@@ -255,8 +274,8 @@ function SpriteRow({ label, tone, foes }: { label: string; tone: string; foes: F
         {foes.map((f) => (
           <span
             key={f.key}
-            title={`${f.name}${f.scarf ? ' (Choice Scarf)' : ''} · ${f.speed}`}
-            className={f.scarf ? 'border-b-2 border-info' : 'border-b-2 border-transparent'}
+            title={`${f.name}${f.boost ? ` (${[f.boost.label, f.boost.when].filter(Boolean).join(' ')})` : ''} · ${f.speed}`}
+            className={`border-b-2 ${f.boost ? BOOST_LINE[f.boost.kind] : 'border-transparent'}`}
           >
             <Sprite spriteId={f.spriteId} size={28} />
           </span>
@@ -290,9 +309,12 @@ function FoeList<F extends FoeSpeed>({
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-1.5">
                 <span className="font-display text-sm font-semibold tracking-wide uppercase">{f.name}</span>
-                {f.scarf !== undefined && <ScarfTag share={f.scarf} />}
+                {f.boost && <BoostTag boost={f.boost} />}
               </span>
-              <span className="block text-xs text-ink-500">{f.spread}</span>
+              <span className="block text-xs text-ink-500">
+                {f.spread}
+                {f.boost?.when && ` · ${f.boost.when}`}
+              </span>
             </span>
             <span className="text-right text-xs text-ink-400">{note(f)}</span>
             <span className="stat-num w-9 text-right text-sm">{f.speed}</span>
@@ -312,10 +334,10 @@ interface Row {
   spriteId: string;
   speed: number;
   mine?: boolean;
-  scarf?: number;
+  boost?: SpeedBoost;
 }
 
-/** Every forme on one speed ladder, my team slotted in. One row per forme (plus scarfed sets). */
+/** Every forme on one speed ladder, my team slotted in. One row per forme (plus boosted sets). */
 function Ladder({
   mine,
   usage,
@@ -397,7 +419,7 @@ function Ladder({
               >
                 {r.name}
               </span>
-              {r.scarf !== undefined && <ScarfTag share={r.scarf} />}
+              {r.boost && <BoostTag boost={r.boost} />}
               <span className="text-xs text-ink-500">{r.sub}</span>
             </span>
             <span className="stat-num w-9 text-right text-sm">{r.speed}</span>

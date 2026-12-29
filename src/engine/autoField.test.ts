@@ -26,6 +26,22 @@ describe('field set by the two mons themselves', () => {
     expect(speedOnField(venu, { weather: 'Rain' })).toBe(speedOnField(venu, {}));
   });
 
+  test('triggered abilities: doubled, staged, and Unburden drops the item', () => {
+    const ratio = (species: string, ability: string, item?: string) => {
+      const p = mon(species, ability, { item });
+      return speedOnField(p, {}, false, true) / p.rawStats.spe;
+    };
+    expect(ratio('Sneasler', 'Unburden', 'White Herb')).toBe(2);
+    expect(ratio('Sneasler', 'Unburden', 'Iron Ball')).toBe(2);
+    expect(ratio('Venusaur', 'Chlorophyll')).toBe(2);
+    expect(ratio('Blaziken', 'Speed Boost')).toBeCloseTo(1.5, 1);
+    expect(ratio('Armarouge', 'Weak Armor')).toBe(2);
+    expect(ratio('Garchomp', 'Rough Skin')).toBe(1);
+    // already up on the field: not doubled twice
+    const venu = mon('Venusaur', 'Chlorophyll');
+    expect(speedOnField(venu, { weather: 'Sun' }, false, true)).toBe(venu.rawStats.spe * 2);
+  });
+
   test('threat audits use the weather a setter brings', () => {
     const target = set('Snorlax', 'Immunity', { moves: ['Body Slam'] });
     const hit = (ability: string) =>

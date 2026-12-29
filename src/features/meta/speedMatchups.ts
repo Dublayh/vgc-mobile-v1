@@ -8,6 +8,8 @@ import type { UsageMon } from '../../data/usage';
 import {
   autoFieldOptions,
   fieldOf,
+  isTerrain,
+  SPEED_CONDITION,
   speedOnField,
   speedStateOf,
   type FieldState,
@@ -17,8 +19,8 @@ import { computeStats } from '../../engine/stats';
 import { EMPTY_SP, type ChampionsSet } from '../../engine/types';
 import { usageMonToSet } from './threatSet';
 
-/** Below this share of sets a Choice Scarf isn't worth its own line. */
-const SCARF_MIN = 0.1;
+/** Below this share of sets a Scarf or Speed ability isn't worth its own line. */
+const BOOST_MIN = 0.1;
 /** Above this share the unscarfed line is the oddity, so it is dropped. */
 const SCARF_ONLY = 0.9;
 
@@ -28,9 +30,11 @@ export interface SpeedField {
   theirTailwind?: boolean;
   /** weather/terrain my team put up */
   state?: FieldState;
+  /** conditional Speed abilities (Unburden…) to count as triggered on MY mons */
+  triggered?: readonly string[];
 }
 
-/** One speed a meta mon is commonly seen at (scarfed sets are a separate line). */
+/** One speed a meta mon is commonly seen at (Scarf and ability boosts are separate lines). */
 export interface FoeSpeed {
   key: string;
   name: string;
@@ -40,8 +44,16 @@ export interface FoeSpeed {
   maxSpeed: number;
   /** "26 SP Careful"; "est. …" for tournament mons, whose SP isn't published */
   spread: string;
-  /** share of sets holding Choice Scarf; only on the scarfed line */
-  scarf?: number;
+  /** what makes this line faster than the mon's plain one */
+  boost?: SpeedBoost;
+}
+
+export interface SpeedBoost {
+  kind: 'item' | 'ability';
+  label: string; // "Scarf", "Unburden"
+  share: number; // of the mon's sets
+  /** abilities only: when it kicks in ("in rain") */
+  when?: string;
 }
 
 export interface FoeMatchup extends FoeSpeed {
@@ -59,7 +71,17 @@ export interface SpeedMatchups {
 const calcMon = (set: ChampionsSet) => toCalcPokemon(set, { formeName: set.megaStone });
 
 export function mySpeed(set: ChampionsSet, field: SpeedField): number {
-  return speedOnField(calcMon(set), fieldOf(field.state), field.myTailwind);
+  const p = calcMon(set);
+  const triggered = !!field.triggered?.includes(p.ability ?? '');
+  return speedOnField(p, fieldOf(field.state), field.myTailwind, triggered);
+}
+
+/** Whether an ability's boost is still pending: not already up, nor ruled out by the field. */
+function canTrigger(ability: string, state: FieldState | undefined): boolean {
+  if (!SPEED_CONDITION[ability]) return false;
+  const needs = speedStateOf(ability);
+  // One weather and one terrain at a time: with Sand up, nobody is in rain.
+  return !needs || !state || isTerrain(needs) !== isTerrain(state);
 }
 
 export function foeSpeeds(mons: UsageMon[], lookup: DexLookup, field: SpeedField): FoeSpeed[] {
@@ -68,23 +90,33 @@ export function foeSpeeds(mons: UsageMon[], lookup: DexLookup, field: SpeedField
     const set = usageMonToSet(mon, lookup);
     if (!species || !set) return [];
     const scarf = mon.items.find(([item]) => item === 'Choice Scarf')?.[1] ?? 0;
-    const speedOf = (s: ChampionsSet) => speedOnField(calcMon(s), fieldOf(field.state), field.theirTailwind);
-    const line = (item: string | undefined): FoeSpeed => {
-      const held = { ...set, item };
-      const scarfed = item === 'Choice Scarf';
+    const line = (over: Partial<ChampionsSet>, boost?: SpeedBoost): FoeSpeed => {
+      const held = { ...set, ...over };
+      const speedOf = (s: ChampionsSet) =>
+        speedOnField(calcMon(s), fieldOf(field.state), field.theirTailwind, boost?.kind === 'ability');
       return {
-        key: scarfed ? `${mon.name}-scarf` : mon.name,
+        key: boost ? `${mon.name}-${boost.label}` : mon.name,
         name: mon.name,
         spriteId: species.spriteId,
         speed: speedOf(held),
         maxSpeed: speedOf({ ...held, sp: { ...EMPTY_SP, spe: 32 }, alignment: 'Timid' }),
         spread: `${mon.tournament ? 'est. ' : ''}${set.sp.spe} SP ${set.alignment}`,
-        ...(scarfed ? { scarf } : {}),
+        ...(boost ? { boost } : {}),
       };
     };
     const lines: FoeSpeed[] = [];
-    if (scarf < SCARF_ONLY) lines.push(line(set.item === 'Choice Scarf' ? undefined : set.item));
-    if (scarf >= SCARF_MIN) lines.push(line('Choice Scarf'));
+    const plain = { item: set.item === 'Choice Scarf' ? undefined : set.item };
+    if (scarf < SCARF_ONLY) lines.push(line(plain));
+    if (scarf >= BOOST_MIN) {
+      lines.push(line({ item: 'Choice Scarf' }, { kind: 'item', label: 'Scarf', share: scarf }));
+    }
+    // A mega has one ability whatever the set lists; others go by ladder share.
+    const abilities: [string, number][] = set.megaStone ? [[calcMon(set).ability ?? '', 1]] : mon.abilities;
+    for (const [ability, share] of abilities) {
+      if (share < BOOST_MIN || !canTrigger(ability, field.state)) continue;
+      const when = SPEED_CONDITION[ability];
+      lines.push(line({ ...plain, ability }, { kind: 'ability', label: ability, share, when }));
+    }
     return lines;
   });
 }
@@ -124,6 +156,16 @@ export function teamSpeedStates(sets: ChampionsSet[]): FieldState[] {
     if (terrain) set.add(terrain);
   }
   return [...set].filter((s) => mons.some((p) => speedStateOf(p.ability ?? '') === s));
+}
+
+/** Conditional Speed abilities on this team that no field toggle already covers. */
+export function teamTriggers(sets: ChampionsSet[]): string[] {
+  const states = teamSpeedStates(sets);
+  const abilities = new Set(sets.map((s) => calcMon(s).ability ?? ''));
+  return [...abilities].filter((a) => {
+    const state = speedStateOf(a);
+    return !!SPEED_CONDITION[a] && !(state && states.includes(state));
+  });
 }
 
 /** A forme's Speed stat at an extreme: 32 SP and +Spe, or 0 SP and −Spe. */

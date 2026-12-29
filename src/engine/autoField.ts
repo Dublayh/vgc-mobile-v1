@@ -65,22 +65,43 @@ const SPEED_WEATHER: Record<string, FieldOptions['weather']> = {
   'Slush Rush': 'Snow',
 };
 
-/** Speed including item, ability and status under the given field. */
+/** Abilities that raise Speed only once something happens, and what that is. */
+export const SPEED_CONDITION: Record<string, string> = {
+  Unburden: 'once its item is used',
+  Chlorophyll: 'in sun',
+  'Swift Swim': 'in rain',
+  'Sand Rush': 'in sand',
+  'Slush Rush': 'in snow',
+  'Surge Surfer': 'on Electric Terrain',
+  'Speed Boost': 'after one turn',
+  'Weak Armor': 'after a physical hit',
+  'Quick Feet': 'while statused',
+};
+
+/**
+ * Speed including item, ability and status under the given field. `triggered`
+ * assumes the ability's own condition (SPEED_CONDITION) has been met.
+ */
 export function speedOnField(
   p: Pokemon,
   field: Pick<FieldOptions, 'weather' | 'terrain'>,
   tailwind?: boolean,
+  triggered = false,
 ): number {
   const ability = p.ability ?? '';
-  const itemWorks = ability !== 'Klutz';
+  const itemGone = triggered && ability === 'Unburden';
+  const itemWorks = ability !== 'Klutz' && !itemGone;
   return effectiveSpeed(p.rawStats.spe, {
     tailwind,
+    stage: !triggered ? 0 : ability === 'Speed Boost' ? 1 : ability === 'Weak Armor' ? 2 : 0,
     choiceScarf: itemWorks && p.item === 'Choice Scarf',
-    ironBall: p.item === 'Iron Ball', // slows even Klutz holders
+    ironBall: p.item === 'Iron Ball' && !itemGone, // slows even Klutz holders
     swiftSwimLike:
+      itemGone ||
+      (triggered && !!speedStateOf(ability)) ||
       (!!field.weather && SPEED_WEATHER[ability] === field.weather) ||
       (ability === 'Surge Surfer' && field.terrain === 'Electric'),
-    quickFeet: ability === 'Quick Feet' && !!p.status,
+    quickFeet: ability === 'Quick Feet' && (triggered || !!p.status),
     slowStart: ability === 'Slow Start',
   });
 }
