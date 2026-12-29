@@ -64,7 +64,8 @@ const PROTECTS = new Set(['protect', 'detect', 'spikyshield', 'kingsshield', 'ba
 
 const VERDICT_VALUE = { safe: 1, shaky: 0, loses: -1 } as const;
 
-function auditValue(a: MatchupAudit): number {
+/** One matchup as a number: who wins the race, plus how close each side is to a KO. */
+export function auditValue(a: MatchupAudit): number {
   return (
     VERDICT_VALUE[raceVerdict(a)] +
     OPT.koTerm * (koValue(a.outgoing?.maxPercent ?? 0) - koValue(a.incoming?.maxPercent ?? 0))
@@ -152,13 +153,13 @@ export function baseSetFor(
 
 /* --------------------------------------------------------- spread search */
 
-interface Candidate {
+export interface SpreadCandidate {
   alignment: AlignmentName;
   sp: SPSpread;
   label: string;
 }
 
-const spKey = (c: Candidate) => `${c.alignment}|${Object.values(c.sp).join('/')}`;
+const spKey = (c: SpreadCandidate) => `${c.alignment}|${Object.values(c.sp).join('/')}`;
 
 function offenseOf(set: ChampionsSet, sp: DexSpecies, lookup: DexLookup): Off {
   let phys = 0;
@@ -249,7 +250,7 @@ function bestHit(
  *   KO tier      — SP into the attacking stat for the next KO tier
  * Bulk and offense benchmarks never take from Speed: the speed tier holds.
  */
-function spreadCandidates(
+export function spreadCandidates(
   set: ChampionsSet,
   sp: DexSpecies,
   foes: Foe[],
@@ -257,7 +258,7 @@ function spreadCandidates(
   usage: UsageLookup | null | undefined,
   gameType: 'Doubles' | 'Singles',
   weather?: Weather,
-): Candidate[] {
+): SpreadCandidate[] {
   const off = offenseOf(set, sp, lookup);
   const slow =
     sp.baseStats.spe <= 55 || set.moves.some((m) => m?.toLowerCase() === 'trick room');
@@ -265,7 +266,7 @@ function spreadCandidates(
     const mv = m ? lookup.getMove(m) : undefined;
     return mv && nominalPower(mv) > 0;
   }).length;
-  const out: Candidate[] = [];
+  const out: SpreadCandidate[] = [];
   const add = (alignment: AlignmentName, s: SPSpread | null, label: string) => {
     if (!s || !validateSP(s).valid) return;
     const c = { alignment, sp: s, label };
@@ -403,6 +404,53 @@ export interface OptimizedSet {
 
 const koLabel = (p: number) => (p >= 100 ? 'OHKO' : p > 0 ? `${hitsToKO(p)}HKO` : 'no damage');
 
+/** What `final` does better and worse than `base`, likeliest foes first. */
+export function changeReasons(
+  base: ChampionsSet,
+  final: ChampionsSet,
+  foes: Foe[],
+  gameType: 'Doubles' | 'Singles',
+  weather?: Weather,
+  team?: TeamTerrain,
+): SetReason[] {
+  const reasons: SetReason[] = [];
+  for (const f of [...foes].sort((a, b) => b.weight - a.weight)) {
+    if (f.weight < 0.25) continue;
+    const terrain = team && team.odds >= 0.5 ? team.terrain : undefined;
+    const before = safeAudit(base, f.set, gameType, weather ?? f.weather, terrain);
+    const after = safeAudit(final, f.set, gameType, weather ?? f.weather, terrain);
+    if (!before || !after) continue;
+    const push = (kind: SetReason['kind'], text: string) => reasons.push({ foe: f.name, kind, text });
+
+    if (!before.actsFirst && after.actsFirst) push('gain', `moves before ${f.name}`);
+    if (before.actsFirst && !after.actsFirst) push('cost', `now moves after ${f.name}`);
+
+    const inBefore = hitsToKO(before.incoming?.maxPercent ?? 0);
+    const inAfter = hitsToKO(after.incoming?.maxPercent ?? 0);
+    const theirMove = after.incoming?.move ?? before.incoming?.move ?? 'attack';
+    if (inAfter > inBefore) {
+      push('gain', inBefore === 1 ? `survives ${f.name}'s ${theirMove}` : `takes an extra ${theirMove} from ${f.name}`);
+    } else if (inAfter < inBefore) {
+      push('cost', inAfter === 1 ? `now OHKO'd by ${f.name}'s ${theirMove}` : `takes one fewer ${theirMove} from ${f.name}`);
+    }
+
+    const outBefore = hitsToKO(before.outgoing?.maxPercent ?? 0);
+    const outAfter = hitsToKO(after.outgoing?.maxPercent ?? 0);
+    if (outAfter < outBefore && after.outgoing) {
+      // Say so when the KO needs the teammate's terrain.
+      const alone = terrain && safeAudit(final, f.set, gameType, weather ?? f.weather)?.outgoing?.maxPercent;
+      const needs = alone !== undefined && hitsToKO(alone) > outAfter ? ` in ${terrain} Terrain` : '';
+      push(
+        'gain',
+        `${koLabel(after.outgoing.maxPercent)}s ${f.name} with ${after.outgoing.move}${needs} (was ${koLabel(before.outgoing?.maxPercent ?? 0)})`,
+      );
+    } else if (outAfter > outBefore && before.outgoing) {
+      push('cost', `only ${koLabel(after.outgoing?.maxPercent ?? 0)}s ${f.name} (was ${koLabel(before.outgoing.maxPercent)})`);
+    }
+  }
+  return reasons;
+}
+
 /** Matchup-optimize a base set against weighted foes. */
 export function optimizeSet(
   base: ChampionsSet,
@@ -461,43 +509,6 @@ export function optimizeSet(
     final.alignment !== base.alignment ||
     Object.entries(final.sp).some(([k, v]) => base.sp[k as keyof SPSpread] !== v);
 
-  // Explain vs. the base set, likeliest foes first — gains AND costs.
-  const reasons: SetReason[] = [];
-  for (const f of [...targets].sort((a, b) => b.weight - a.weight)) {
-    if (f.weight < 0.25) continue;
-    const terrain = team && team.odds >= 0.5 ? team.terrain : undefined;
-    const before = safeAudit(base, f.set, gameType, weather ?? f.weather, terrain);
-    const after = safeAudit(final, f.set, gameType, weather ?? f.weather, terrain);
-    if (!before || !after) continue;
-    const push = (kind: SetReason['kind'], text: string) => reasons.push({ foe: f.name, kind, text });
-
-    if (!before.actsFirst && after.actsFirst) push('gain', `moves before ${f.name}`);
-    if (before.actsFirst && !after.actsFirst) push('cost', `now moves after ${f.name}`);
-
-    const inBefore = hitsToKO(before.incoming?.maxPercent ?? 0);
-    const inAfter = hitsToKO(after.incoming?.maxPercent ?? 0);
-    const theirMove = after.incoming?.move ?? before.incoming?.move ?? 'attack';
-    if (inAfter > inBefore) {
-      push('gain', inBefore === 1 ? `survives ${f.name}'s ${theirMove}` : `takes an extra ${theirMove} from ${f.name}`);
-    } else if (inAfter < inBefore) {
-      push('cost', inAfter === 1 ? `now OHKO'd by ${f.name}'s ${theirMove}` : `takes one fewer ${theirMove} from ${f.name}`);
-    }
-
-    const outBefore = hitsToKO(before.outgoing?.maxPercent ?? 0);
-    const outAfter = hitsToKO(after.outgoing?.maxPercent ?? 0);
-    if (outAfter < outBefore && after.outgoing) {
-      // Say so when the KO needs the teammate's terrain.
-      const alone = terrain && safeAudit(final, f.set, gameType, weather ?? f.weather)?.outgoing?.maxPercent;
-      const needs = alone !== undefined && hitsToKO(alone) > outAfter ? ` in ${terrain} Terrain` : '';
-      push(
-        'gain',
-        `${koLabel(after.outgoing.maxPercent)}s ${f.name} with ${after.outgoing.move}${needs} (was ${koLabel(before.outgoing?.maxPercent ?? 0)})`,
-      );
-    } else if (outAfter > outBefore && before.outgoing) {
-      push('cost', `only ${koLabel(after.outgoing?.maxPercent ?? 0)}s ${f.name} (was ${koLabel(before.outgoing.maxPercent)})`);
-    }
-  }
-
   return {
     base,
     set: final,
@@ -506,6 +517,6 @@ export function optimizeSet(
     movesOut: baseMoves.filter((m) => !finalMoves.includes(m)),
     spreadChanged,
     spreadLabel: spreadChanged ? (best?.label ?? 'ladder') : 'ladder',
-    reasons,
+    reasons: changeReasons(base, final, targets, gameType, weather, team),
   };
 }

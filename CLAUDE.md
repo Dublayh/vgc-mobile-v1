@@ -180,6 +180,23 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   other stone holders in base forme, `withoutMega`) and `megaLines` keeps the
   best; use them instead of `gameLines` for anything shown to the user.
   Their pick odds are a heuristic, never checked against recorded games.
+- Build to beat (`src/features/build/`): full teams of six designed for a list of
+  targets, which are SEPARATE ladder threats, not one opposing team. `pairPlay.ts`
+  plays any two of mine vs. one target for three turns (Fake Out, redirection,
+  Tailwind / Trick Room, Icy Wind, Helping Hand, Intimidate both ways), so
+  support is worth what it does in that matchup, never a flat bonus. The target's
+  unknown partner is steady damage (`PARTNER`) and each action spent on the
+  target costs (`EFFORT`): without both, any two mons "beat" everything and
+  every team scores the same. `buildToBeat.ts` searches WHOLE teams (beam +
+  swaps); final teams are re-checked with settled items, then spreads are tuned:
+  candidates come from the draft's `spreadCandidates`, but are chosen by team score
+  plus the mon's own matchups, and only as a clear win (`worthIt`: nothing lost on
+  any target). Loosening that rule made teams worse; as is it is about break-even on
+  `planPreview` (27 better / 20 worse / 57 same vs. teams with the targets), so
+  treat it as polish for named benchmarks. Doubles only. Judge
+  scoring changes with `planPreview` against real tournament teams that carry
+  the targets (2026-12: better than a random tournament team ~90% of the time),
+  AND read the teams: that number missed Final Gambit counting as a free KO.
 - App-wide game mode: `src/app/settings.ts` (`useSettings().gameMode`,
   persisted). ANY new damage-calc consumer must pass it as `gameType`
   (spread penalties differ); combined-damage/partner UI is doubles-only.
@@ -188,7 +205,7 @@ base resolution, and `useOhkoSweep` + `SweepResults` behind both OHKO sweeps.
   back to doubles — check `isSinglesData(lookup)`. Tournament data is
   doubles-only.
 - Navigation is hash-based via the zustand store in `src/app/store.ts`
-  (`#teams/<id>/<slot>`, `#teams/<id>/preview`, `#calc[/sweep]`, `#dex/<speciesId>[/<forme>]`,
+  (`#teams/<id>/<slot>`, `#teams/<id>/preview`, `#teams/build`, `#calc[/sweep]`, `#dex/<speciesId>[/<forme>]`,
   `#meta/<segment>/<mon>`, `#meta/threats/browse`, `#meta/speed/ladder`, `#draft/<id>/plan[/lines|speed|matchups]` = phone tabs
   of the bring planner, desktop shows all of them at once) — no router library;
   extend the store, don't add one. The Meta tab's team selection

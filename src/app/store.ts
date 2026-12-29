@@ -11,7 +11,7 @@ export type DraftTab = 'bring' | 'lines' | 'speed' | 'matchups';
 /**
  * Navigation state, mirrored to the URL hash with REAL history entries —
  * the browser/phone back button pops one nested level at a time:
- *   #teams · #teams/<teamId> · #teams/<teamId>/<slot> · #teams/<teamId>/preview
+ *   #teams · #teams/build · #teams/<teamId> · #teams/<teamId>/<slot> · #teams/<teamId>/preview
  *   #calc · #calc/sweep
  *   #dex · #dex/<speciesId> · #dex/<speciesId>/<forme>
  *   #meta/<segment> · #meta/usage/<mon> · #meta/threats/<mon> · #meta/threats/browse
@@ -28,6 +28,8 @@ interface NavState {
   slot: number | null;
   /** team preview helper for teamId */
   teamPreview: boolean;
+  /** Build to beat: teams designed for a list of targets */
+  teamBuild: boolean;
   calcScreen: CalcScreen;
   dexSpecies: string | null;
   /** forme name shown on the dex detail (null = base) */
@@ -66,6 +68,12 @@ interface UIState extends NavState {
   /** the opponent's team there, as forme names — session-scoped */
   previewFoes: string[];
   setPreviewFoes: (names: string[]) => void;
+  openBuild: (open: boolean) => void;
+  /** mons to beat / to use there (usage names) — session-scoped */
+  buildTargets: string[];
+  buildKeep: string[];
+  setBuildTargets: (names: string[]) => void;
+  setBuildKeep: (names: string[]) => void;
   openCalc: (screen: CalcScreen) => void;
   openDexSpecies: (id: string | null) => void;
   openDexForme: (name: string | null) => void;
@@ -86,6 +94,7 @@ const DEFAULT_NAV: NavState = {
   teamId: null,
   slot: null,
   teamPreview: false,
+  teamBuild: false,
   calcScreen: 'matchup',
   dexSpecies: null,
   dexForme: null,
@@ -125,7 +134,9 @@ function parseHash(): NavState {
   const tab = TABS.find((t) => t === parts[0]);
   if (!tab) return nav;
   nav.tab = tab;
-  if (tab === 'teams') {
+  if (tab === 'teams' && parts[1] === 'build') {
+    nav.teamBuild = true;
+  } else if (tab === 'teams') {
     nav.teamId = parts[1] ?? null;
     nav.teamPreview = !!parts[1] && parts[2] === 'preview';
     nav.slot = parts[2] !== undefined && !nav.teamPreview ? Number(parts[2]) : null;
@@ -153,7 +164,9 @@ function parseHash(): NavState {
 function toHash(s: NavState): string {
   if (s.shareBlob) return `#share/${s.shareBlob}`;
   let hash = `#${s.tab}`;
-  if (s.tab === 'teams' && s.teamId) {
+  if (s.tab === 'teams' && s.teamBuild) {
+    hash += '/build';
+  } else if (s.tab === 'teams' && s.teamId) {
     hash += `/${s.teamId}`;
     if (s.teamPreview) hash += '/preview';
     else if (s.slot !== null) hash += `/${s.slot}`;
@@ -194,8 +207,13 @@ export const useUI = create<UIState>((set, get) => {
     dexSort: 'usage',
     setDexSort: (dexSort) => set({ dexSort }),
     setTab: (tab) => apply({ tab, shareBlob: null }),
-    openTeam: (teamId) => apply({ tab: 'teams', teamId, slot: null, teamPreview: false, shareBlob: null }),
+    openTeam: (teamId) => apply({ tab: 'teams', teamId, slot: null, teamPreview: false, teamBuild: false, shareBlob: null }),
     openPreview: (teamPreview, teamId) => apply({ teamPreview, slot: null, ...(teamId ? { teamId } : {}) }),
+    openBuild: (teamBuild) => apply({ tab: 'teams', teamBuild, teamId: null, slot: null, teamPreview: false }),
+    buildTargets: [],
+    buildKeep: [],
+    setBuildTargets: (buildTargets) => set({ buildTargets }),
+    setBuildKeep: (buildKeep) => set({ buildKeep }),
     previewFoes: [],
     setPreviewFoes: (previewFoes) => set({ previewFoes }),
     openSlot: (slot) => apply({ slot }),

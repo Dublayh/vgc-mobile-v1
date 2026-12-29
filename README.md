@@ -173,6 +173,16 @@ Full project plan: `champions-teambuilder-plan.md` (domain model, data pipeline,
   partner's Armor Tail. Weather and terrain can be picked together on the grid
   (`matchupMatrixNow` re-audits with both up).
   `?seed` adds demo rosters (`#draft/demo-opponent/plan`).
+- ✅ **Build to beat** (Teams → Build to beat, `#teams/build`): pick up to six Pokémon
+  that give you trouble, plus up to four you want to use, and get three different
+  doubles teams. Teams are scored whole: the best pair of leads per target and a
+  backup pair, who moves first, Fake Out, redirection, Tailwind / Trick Room,
+  Intimidate, stopping the target's own support, shared weaknesses, the wider meta
+  and how often the mons are really used together. Each target gets a plan in words;
+  one tap saves the team. Spreads are tuned to the targets when it is a clear win
+  (outspeed, survive a hit, reach a KO), with the gain, the cost and the usual spread
+  shown. Estimates, not win rates: Protect, switching and the
+  target's real partner aren't modeled.
 - ✅ **Champions move data everywhere**: build-dex applies Showdown's champions mod
   `moves.ts` (vendored `scripts/vendor/champions-moves.ts`): ~190 removed moves
   (Tera Blast…) dropped from learnsets, and rebalanced power/accuracy/type/effect
@@ -195,7 +205,8 @@ fresh tournament results.
   `smoke-advisor.mjs` (counters, deep link, completer loop),
   `smoke-share.mjs` (share URL round trip), `smoke-tourney.mjs` (tournament
   list → import → editor, mega-from-stone inference), `smoke-multisweep.mjs`
-  (Calc › Who can OHKO?: multi-target intersection + cell verify).
+  (Calc › Who can OHKO?: multi-target intersection + cell verify),
+  `smoke-build.mjs` (Build to beat: pick, build, save, back button).
 - Append `?seed` to any dev URL to (re)create the demo team, then deep-link:
   `/?seed#teams/demo-team` (team editor) · `/?seed#teams/demo-team/0` (set editor) ·
   `#dex/garchomp` (dex detail).
